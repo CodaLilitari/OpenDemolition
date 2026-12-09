@@ -1,0 +1,33 @@
+# Never commit game files. Point the tools at your own disc image instead.
+*.[cC][hH][dD]
+*.[gG][dD][iI]
+*.[cC][dD][iI]
+*.[iI][sS][oO]
+*.[bB][iI][nN]
+*.[rR][aA][wW]
+*.[eE][xX][pP]
+*.[sS][fF][dD]
+*.[sS][tT][aA]
+*.[sS][tT][rR]
+*.[pP][vV][rR]
+*.[dD][rR][vV]
+*.[kK][aA][tT]
+*.[sS][nN][dD]
+*.[fF][nN][tT]
+*.[tT][bB][lL]
+*.[dD][aA]
+*.[aA][dD][xX]
+*.[wW][aA][vV]
+*.[fF][lL][aA][cC]
+*.[oO][gG][gG]
+/disc/
+/extracted/
+/game/
+
+# Output of the recompiler is derived from the game's code: generate it locally, never commit it.
+/generated/
+
+# Build and tool output
+/build/
+__pycache__/
+*.pyc

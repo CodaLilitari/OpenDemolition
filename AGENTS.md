@@ -1,0 +1,33 @@
+# Working on demolition-dc-recomp
+
+These rules apply to human contributors and AI agents alike.
+
+Where the work stands and what to pick up next: [docs/handoff.md](docs/handoff.md).
+
+## Never commit game files
+
+No disc images, no files extracted from the disc (executables, `.EXP`, movies, streams, textures, sound banks, drivers), no CDDA audio, no screenshots of game art. **Recompiler output is derived from the game's code: generate it locally under `generated/` and never commit it.** Code, documentation, hashes, addresses and short identifying strings are fine. `.gitignore` blocks the common extensions, but check what you stage anyway.
+
+## Clean room: no GPL code
+
+The project is Apache-2.0 with an attribution addendum, so it cannot take code from GPL projects. Do not copy, translate or closely paraphrase code from Flycast, Reicast, redream, lxdream, nullDC, sp00nznet/dcrecomp or bwalsh321/dc-recomp (the last two are GPL-2.0 Dreamcast recompilers). Work from hardware documentation and the game binary itself, and cite the documents you used in `docs/`. Permissively licensed code (BSD, MIT, zlib, public domain), such as libchdr (BSD-3-Clause) or dr_flac, can be vendored with its licence kept intact.
+
+## Addresses
+
+- Plain addresses are SH-4 virtual addresses in the US v1.001 `1ST_READ.BIN` (SHA-256 `5a2e46e7…efbace0f`), loaded at `0x8C010000`.
+- Addresses inside other files get the file as a prefix, e.g. `COMMON.EXP+0x1234` (file offset) until we know how and where the file is loaded.
+- Disc positions are LBAs of the US v1.001 GD-ROM (`data/disc-files-us-v1.001.tsv`).
+
+## Evidence
+
+Every claim in `docs/` should point at something checkable: an address, a string, a hash, a file, or a source link. Mark guesses as guesses. When something turns out wrong, correct the doc rather than adding a contradicting note.
+
+## Code
+
+- Python tools target Python 3.10+ and prefer the standard library; name any extra dependency at the top of the script.
+- Tools that read game files must be read-only.
+- Runtime and recompiler output are C (C11) unless the handoff says otherwise.
+
+## Credits
+
+Add yourself to the Credits section of `README.md` when you contribute. AI collaborators also go in `NOTICE`, whose credits the license addendum protects (`LICENSE-ADDENDUM.md`).

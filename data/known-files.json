@@ -1,0 +1,34 @@
+{
+  "builds": [
+    {
+      "name": "Star Wars: Demolition, Dreamcast, USA, V1.001 (T23003N)",
+      "images": [
+        {
+          "format": "chd",
+          "name": "Star Wars - Demolition v1.001 (2000)(Lucas Arts)(US)[!].chd",
+          "size": 553731827,
+          "sha256": "d9094c2b0a9e82a6bc0fad013ff39ccfb68fa193dfe046f483938c57406256b7",
+          "chd_sha1": "553bdf2180e1caa07ad2723aa280e91bcc98f5d0",
+          "chd_raw_sha1": "3eb5948e11be4bbfe2cfc2a7715e1746f05b3abb",
+          "note": "TOSEC-style name; CHD v5 using cdlz, cdzl and cdfl"
+        }
+      ],
+      "ipbin": {
+        "sha256": "44a0dfdf44d9356a9b50bbad089a9d985ea3850f9dfe49073d2fb9869555e5a9",
+        "product_number": "T23003N",
+        "product_version": "V1.001",
+        "release_date": "20001101",
+        "area_symbols": " U",
+        "boot_filename": "1ST_READ.BIN"
+      },
+      "boot_file": {
+        "path": "/1ST_READ.BIN",
+        "lba": 547138,
+        "size": 3813220,
+        "sha256": "5a2e46e7b4c0937837923552592319b00f06cf49e433a7da97e24327efbace0f",
+        "load_address": "0x8C010000"
+      },
+      "file_table": "disc-files-us-v1.001.tsv"
+    }
+  ]
+}
