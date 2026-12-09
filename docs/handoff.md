@@ -22,8 +22,7 @@ Phase 0 of the [roadmap](roadmap.md), partly done:
 - [disc-notes.md](disc-notes.md) has the track layout, IP.BIN, the file system and the libraries in `1ST_READ.BIN`.
 - [code-layout.md](code-layout.md) has the first analysis of `1ST_READ.BIN` with katana-recomp's new tools. The game's own code (GCC, `0x8C04D740`–`0x8C0C13D0`, 1,447 functions) sits between two library blocks built with another compiler. It calls 180 library functions directly. It touches no hardware except the store queues and the tile accelerator, which it uses to send graphics data itself. So graphics needs a tile-accelerator command translator in katana-recomp; everything else can be replaced at the library boundary.
 - [symbols/swd_us_v1.001.csv](../symbols/swd_us_v1.001.csv) starts the symbol map in OpenOutwars' format.
-
-No recompiler or runtime code exists yet.
+- **First headless run.** With katana-recomp's emitter and minimal runtime, the whole of `1ST_READ.BIN` recompiles to C (4,507 functions), compiles, links and runs through the Katana start-up (cache set-up, exception vectors, timers) into Kamui2's device initialisation. There it waits for a vertical-blank interrupt, which the runtime cannot deliver yet. Run it with `katana-recomp/tools/headless.sh path/to/1ST_READ.BIN`.
 
 ## Setting up
 
@@ -33,7 +32,7 @@ No recompiler or runtime code exists yet.
 
 ## Open threads, roughly in order
 
-1. **The recompiler's C emitter in katana-recomp** (its handoff). The analysis tools exist and have run on `1ST_READ.BIN`.
+1. **Interrupts and timing in katana-recomp** (its handoff, threads 1 and 2), which is where the headless run stops now.
 2. **The graphics path.** Identify `0x8C0C6604` and `0x8C039FCA`, list every store-queue destination the game uses, and work out how its tile-accelerator data relates to its Kamui2 calls ([code-layout.md](code-layout.md)). This shapes katana-recomp's tile-accelerator translator.
 3. **Symbol map.** Grow `symbols/swd_us_v1.001.csv`. The 600 unresolved indirect calls in game code are the next big gap.
 4. **The `.EXP` containers.** IFF-style `FORM` files of type `TERR` with `TITL`, `TEXT` and `HEAD` chunks, and in `COMMON.EXP` and `SHELL.EXP` a nested `FORM` of type `XOBF` with a `BIN ` chunk. Prologue counts suggest little or no SH-4 code in them, but find the loader before deciding whether the game loads code at run time.

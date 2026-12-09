@@ -16,7 +16,9 @@ Andrei's goals: the Dreamcast release as the base, online PC multiplayer with mo
 
 ## Phase 1: bring-up on katana-recomp
 
+- [x] Recompile, compile and link the whole boot executable; run headless into Kamui2's initialisation
 - [ ] The game's config: entry point, library versions, any code loaded at run time
+- [ ] Interrupts and timing, so start-up gets past its vertical-blank waits
 - [ ] Boot through the logo movies and the warning screen to the front end
 
 ## Phase 2: playable
