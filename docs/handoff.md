@@ -20,6 +20,8 @@ Phase 0 of the [roadmap](roadmap.md), partly done:
 
 - The disc tools live in katana-recomp (moved there from this repository's first commit, `4e499bd`). `tools/swd_disc.py` here wraps them and checks `identify` against [data/known-files.json](../data/known-files.json).
 - [disc-notes.md](disc-notes.md) has the track layout, IP.BIN, the file system and the libraries in `1ST_READ.BIN`.
+- [code-layout.md](code-layout.md) has the first analysis of `1ST_READ.BIN` with katana-recomp's new tools. The game's own code (GCC, `0x8C04D740`–`0x8C0C13D0`, 1,447 functions) sits between two library blocks built with another compiler. It calls 180 library functions directly. It touches no hardware except the store queues and the tile accelerator, which it uses to send graphics data itself. So graphics needs a tile-accelerator command translator in katana-recomp; everything else can be replaced at the library boundary.
+- [symbols/swd_us_v1.001.csv](../symbols/swd_us_v1.001.csv) starts the symbol map in OpenOutwars' format.
 
 No recompiler or runtime code exists yet.
 
@@ -31,11 +33,12 @@ No recompiler or runtime code exists yet.
 
 ## Open threads, roughly in order
 
-1. **Analysis tools in katana-recomp** (its handoff, threads 1 and 2): the SH-4 decoder and disassembler, function discovery, and the hardware-access scanner. Run them on `1ST_READ.BIN` first. The scan decides how much register-level fallback Demolition needs. On the PlayStation, Luxoflux replaced nearly all of Sony's libraries with its own code, so expect some.
-2. **Symbol map.** CRI's error strings name their functions (`…(ADXF_LoadPartition)` and dozens more), which seeds it. Use OpenOutwars' CSV format with honest confidences.
-3. **The `.EXP` containers.** IFF-style `FORM` files of type `TERR` with `TITL`, `TEXT` and `HEAD` chunks, and in `COMMON.EXP` and `SHELL.EXP` a nested `FORM` of type `XOBF` with a `BIN ` chunk. Prologue counts suggest little or no SH-4 code in them, but find the loader before deciding whether the game loads code at run time.
-4. **The compiler.** One hint so far that it is GCC: what looks like libgcc's FPU-based integer division routine at `0x8C0D9256`. Pin down the version; the decompilation track depends on it.
-5. **Bring-up,** once katana-recomp's recompiler and runtime core exist ([roadmap](roadmap.md), phase 1).
+1. **The recompiler's C emitter in katana-recomp** (its handoff). The analysis tools exist and have run on `1ST_READ.BIN`.
+2. **The graphics path.** Identify `0x8C0C6604` and `0x8C039FCA`, list every store-queue destination the game uses, and work out how its tile-accelerator data relates to its Kamui2 calls ([code-layout.md](code-layout.md)). This shapes katana-recomp's tile-accelerator translator.
+3. **Symbol map.** Grow `symbols/swd_us_v1.001.csv`. The 600 unresolved indirect calls in game code are the next big gap.
+4. **The `.EXP` containers.** IFF-style `FORM` files of type `TERR` with `TITL`, `TEXT` and `HEAD` chunks, and in `COMMON.EXP` and `SHELL.EXP` a nested `FORM` of type `XOBF` with a `BIN ` chunk. Prologue counts suggest little or no SH-4 code in them, but find the loader before deciding whether the game loads code at run time.
+5. **The GCC version** behind the game code; the decompilation track depends on it.
+6. **Bring-up,** once katana-recomp's recompiler and runtime core exist ([roadmap](roadmap.md), phase 1).
 
 ## Gotchas
 

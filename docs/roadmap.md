@@ -8,10 +8,11 @@ Andrei's goals: the Dreamcast release as the base, online PC multiplayer with mo
 
 - [x] Identify the build; hash the image, IP.BIN, the boot file and every file ([disc-notes.md](disc-notes.md))
 - [x] Identify the linked libraries and their versions
-- [ ] Map direct hardware access by game code with katana-recomp's scanner. This sets how much register-level fallback Demolition needs, and it may be a lot: on the PlayStation, Luxoflux replaced nearly all of Sony's libraries with its own code ([Vigilante 8, Development](https://en.wikipedia.org/wiki/Vigilante_8))
+- [x] First pass at direct hardware access by game code ([code-layout.md](code-layout.md)). Timing, interrupts, the disc, input, saves and sound stay behind the libraries; graphics does not: the game pushes tile-accelerator data through the store queues itself, much as Luxoflux bypassed Sony's libraries on the PlayStation ([Vigilante 8, Development](https://en.wikipedia.org/wiki/Vigilante_8)). So katana-recomp needs a tile-accelerator command translator for this game
 - [ ] Find the `.EXP` loader and settle whether those files hold code
-- [ ] Confirm the compiler and its version. So far one hint: what looks like GCC's FPU-based integer division routine at `0x8C0D9256`. This matters for the decompilation track
-- [ ] Start the symbol map, seeded from CRI's error strings, which name their own functions
+- [x] Compilers: GCC for the game code (libgcc helpers and GCC's register-save order), a different one for the libraries, probably Hitachi's SHC ([code-layout.md](code-layout.md)). The GCC version is still open; it matters for the decompilation track
+- [x] Symbol map started ([symbols/swd_us_v1.001.csv](../symbols/swd_us_v1.001.csv)), seeded from CRI's error strings
+- [ ] Identify `0x8C0C6604` and `0x8C039FCA`, which the game calls around its store-queue transfers, and every store-queue destination the game uses
 
 ## Phase 1: bring-up on katana-recomp
 
