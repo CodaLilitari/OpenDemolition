@@ -4,7 +4,7 @@ Everything here was read from the image whose hashes are in [data/known-files.js
 
 ## Image
 
-The reference image is a CHD v5 (`Star Wars - Demolition v1.001 (2000)(Lucas Arts)(US)[!].chd`, SHA-256 `d9094c2b…6256b7`). Its hunks are 19,584 bytes (8 frames of 2,352 + 96 bytes), 68,645 of them, compressed with `cdlz` (32,902 hunks), `cdzl` (9,495) and `cdfl` (20,506, the audio tracks); 5,742 hunks are references to identical hunks. `tools/chd.py` checks decoded hunks against the CRC16 stored in the map, after restoring the sync pattern and P/Q parity that chdman strips.
+The reference image is a CHD v5 (`Star Wars - Demolition v1.001 (2000)(Lucas Arts)(US)[!].chd`, SHA-256 `d9094c2b…6256b7`). Its hunks are 19,584 bytes (8 frames of 2,352 + 96 bytes), 68,645 of them, compressed with `cdlz` (32,902 hunks), `cdzl` (9,495) and `cdfl` (20,506, the audio tracks); 5,742 hunks are references to identical hunks. katana-recomp's `tools/chd.py` checks decoded hunks against the CRC16 stored in the map, after restoring the sync pattern and P/Q parity that chdman strips.
 
 ## Tracks
 
@@ -16,7 +16,7 @@ The reference image is a CHD v5 (`Star Wars - Demolition v1.001 (2000)(Lucas Art
 | 4–14 | audio | 209763 … 362168 | 10,576 … 18,635 each | 11 CD audio tracks, the music (guess: one per arena plus menus) |
 | 15 | data | 375479 | 173,671 | the rest of the file system, at the outer edge |
 
-Gotcha for anyone mapping LBAs to CHD frames: each track's `FRAMES` count already includes its `PAD` frames, so physical LBAs run on from track to track, but chdman also rounds every track up to a multiple of 4 frames inside the CHD. From track 4 on, the CHD frame index is therefore a few frames ahead of the LBA (`tools/gdrom.py` keeps both).
+Gotcha for anyone mapping LBAs to CHD frames: each track's `FRAMES` count already includes its `PAD` frames, so physical LBAs run on from track to track, but chdman also rounds every track up to a multiple of 4 frames inside the CHD. From track 4 on, the CHD frame index is therefore a few frames ahead of the LBA (katana-recomp's `tools/gdrom.py` keeps both).
 
 ## IP.BIN
 

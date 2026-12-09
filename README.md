@@ -1,8 +1,8 @@
 # demolition-dc-recomp
 
-A static recompilation of **Star Wars: Demolition** (Luxoflux / LucasArts, 2000), built from the **Sega Dreamcast** release, to run natively on modern PCs. The idea: the game's SH-4 machine code is translated ahead of time into C and built together with a runtime that stands in for the Dreamcast hardware. It is not an emulator.
+A native PC port of **Star Wars: Demolition** (Luxoflux / LucasArts, 2000), built from the **Sega Dreamcast** release by static recompilation. Luxoflux's SH-4 game code is translated ahead of time into C, and the Dreamcast SDK libraries it calls (Shinobi, Kamui2, CRI ADX and Sofdec) are replaced with native code, so the game runs as a PC program, not on an emulated console. The generic machinery lives in [katana-recomp](https://github.com/CodaLilitari/katana-recomp), included here as a submodule.
 
-**Status: day one, disc tooling and first survey.** The disc reader works and verifies its own output, the executable is fingerprinted, and its middleware is identified (Katana SDK: Shinobi 1.68 and Kamui2, CRI ADX and Sofdec). The recompiler and the runtime do not exist yet. See [docs/roadmap.md](docs/roadmap.md) and [docs/handoff.md](docs/handoff.md).
+**Status: day one, disc tooling and first survey.** The disc reader works and verifies its own output, the executable is fingerprinted, and its middleware is identified (Katana SDK: Shinobi 1.68 and Kamui2, CRI ADX and Sofdec). The recompiler and runtime (in katana-recomp) do not exist yet. See [docs/roadmap.md](docs/roadmap.md) and [docs/handoff.md](docs/handoff.md).
 
 ## Goals
 
@@ -15,7 +15,7 @@ A static recompilation of **Star Wars: Demolition** (Luxoflux / LucasArts, 2000)
 
 This repository contains **code, documentation and file hashes only**. It never ships the game's executable, data, movies, music or textures, and it never ships code generated from the game's executable. You need your own copy of the US Dreamcast disc (T-23003N, V1.001) as a CHD or GDI image.
 
-Check what you have (Python 3.10+, standard library only):
+Clone with `git clone --recursive` (or run `git submodule update --init` afterwards), then check what you have (Python 3.10+, standard library only):
 
 ```
 python tools/swd_disc.py identify "Star Wars - Demolition v1.001 (2000)(Lucas Arts)(US)[!].chd"
@@ -41,12 +41,11 @@ Details: [disc notes](docs/disc-notes.md) · [roadmap](docs/roadmap.md) · [hand
 ## Repository layout
 
 ```
+katana-recomp/                    the generic toolkit (submodule): recompiler, runtime, library replacements, disc tools
 data/known-files.json             hashes of the supported disc image, IP.BIN and boot file
 data/disc-files-us-v1.001.tsv     LBA, size and SHA-256 of every file on the disc
-docs/                             research notes and plans
-tools/chd.py                      CHD v5 reader for CD/GD-ROM images (cdlz, cdzl; CRC-checked)
-tools/gdrom.py                    GD-ROM access for CHD and GDI images: LBAs, IP.BIN, ISO 9660
-tools/swd_disc.py                 identify, list, extract and hash a disc image
+docs/                             disc notes, roadmap and handoff
+tools/swd_disc.py                 identify, list, extract and hash a disc image (wraps katana-recomp's dcdisc.py)
 ```
 
 ## Related work

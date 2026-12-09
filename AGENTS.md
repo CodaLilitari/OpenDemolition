@@ -4,6 +4,10 @@ These rules apply to human contributors and AI agents alike.
 
 Where the work stands and what to pick up next: [docs/handoff.md](docs/handoff.md).
 
+## Generic or game-specific
+
+Anything every Katana game can use goes to [katana-recomp](https://github.com/CodaLilitari/katana-recomp), a submodule here: the recompiler, the runtime, the library replacements and the tools. Its own rules are in `katana-recomp/AGENTS.md`. This repository keeps what is Demolition's own: hashes, notes, config, symbol names, patches and feature glue. Change the toolkit in its own repository, then update the submodule here.
+
 ## Never commit game files
 
 No disc images, no files extracted from the disc (executables, `.EXP`, movies, streams, textures, sound banks, drivers), no CDDA audio, no screenshots of game art. **Recompiler output is derived from the game's code: generate it locally under `generated/` and never commit it.** Code, documentation, hashes, addresses and short identifying strings are fine. `.gitignore` blocks the common extensions, but check what you stage anyway.
@@ -26,7 +30,7 @@ Every claim in `docs/` should point at something checkable: an address, a string
 
 - Python tools target Python 3.10+ and prefer the standard library; name any extra dependency at the top of the script.
 - Tools that read game files must be read-only.
-- Runtime and recompiler output are C (C11) unless the handoff says otherwise.
+- Game-specific code (config, patches, feature glue) is C11, built against katana-recomp.
 
 ## Credits
 

@@ -1,113 +1,30 @@
 #!/usr/bin/env python3
 """Inspect a Star Wars: Demolition Dreamcast disc image (CHD or GDI). Read-only.
 
+A thin wrapper around katana-recomp's tools/dcdisc.py that checks `identify`
+against this project's data/known-files.json by default.
+
     python tools/swd_disc.py identify  game.chd
     python tools/swd_disc.py ls        game.chd
     python tools/swd_disc.py extract   game.chd out_dir [/1ST_READ.BIN ...]
-    python tools/swd_disc.py hashes    game.chd            # TSV: lba, size, sha256, path
+    python tools/swd_disc.py hashes    game.chd
 
-Standard library only. Never writes to the image.
+Clone with --recursive, or run `git submodule update --init`, so that katana-recomp/ is there.
 """
 
-from __future__ import annotations
-
-import argparse
-import hashlib
-import json
 import os
 import sys
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(HERE)
+TOOLKIT = os.path.join(ROOT, "katana-recomp", "tools")
 
-from gdrom import open_image, parse_ipbin  # noqa: E402
+if not os.path.isfile(os.path.join(TOOLKIT, "dcdisc.py")):
+    sys.exit("katana-recomp/ is missing: run `git submodule update --init` first.")
 
-KNOWN = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data", "known-files.json")
+sys.path.insert(0, TOOLKIT)
 
-
-def _sha256(data: bytes) -> str:
-    return hashlib.sha256(data).hexdigest()
-
-
-def cmd_identify(args) -> int:
-    with open_image(args.image) as disc:
-        ip = parse_ipbin(disc.read_ipbin())
-        print("Tracks:")
-        for t in disc.tracks:
-            kind = "audio" if t.is_audio else "data"
-            print(f"  {t.number:2d}  LBA {t.lba:6d}  {t.frames:6d} frames  {kind}")
-        print("IP.BIN:")
-        for k, v in ip.items():
-            print(f"  {k:16} {v}")
-        print(f"Volume: {disc.volume_id()}")
-        boot = disc.read_file("/" + ip["boot_filename"])
-        digest = _sha256(boot)
-        print(f"Boot file {ip['boot_filename']}: {len(boot)} bytes, sha256 {digest}")
-    try:
-        with open(KNOWN, encoding="utf-8") as f:
-            known = json.load(f)
-    except OSError:
-        known = {}
-    for build in known.get("builds", []):
-        if build["boot_file"]["sha256"] == digest:
-            print(f"Known build: {build['name']}")
-            return 0
-    print("Unknown build: its addresses will not match the project's symbol map.")
-    return 1
-
-
-def cmd_ls(args) -> int:
-    with open_image(args.image) as disc:
-        for e in disc.walk():
-            if e.is_dir:
-                print(f"{'':7} {'<dir>':>10}  {e.path}/")
-            else:
-                print(f"{e.lba:7d} {e.size:10d}  {e.path}")
-    return 0
-
-
-def cmd_extract(args) -> int:
-    with open_image(args.image) as disc:
-        wanted = {p.upper() for p in args.files} if args.files else None
-        for e in disc.walk():
-            if e.is_dir or (wanted and e.path.upper() not in wanted):
-                continue
-            dst = os.path.join(args.out, *e.path.strip("/").split("/"))
-            os.makedirs(os.path.dirname(dst), exist_ok=True)
-            with open(dst, "wb") as f:
-                f.write(disc.read_file(e))
-            print(e.path)
-    return 0
-
-
-def cmd_hashes(args) -> int:
-    with open_image(args.image) as disc:
-        print("lba\tsize\tsha256\tpath")
-        for e in disc.walk():
-            if not e.is_dir:
-                print(f"{e.lba}\t{e.size}\t{_sha256(disc.read_file(e))}\t{e.path}")
-    return 0
-
-
-def main() -> int:
-    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    sub = p.add_subparsers(dest="cmd", required=True)
-    s = sub.add_parser("identify", help="tracks, IP.BIN fields and build match")
-    s.add_argument("image")
-    s.set_defaults(func=cmd_identify)
-    s = sub.add_parser("ls", help="list the file system")
-    s.add_argument("image")
-    s.set_defaults(func=cmd_ls)
-    s = sub.add_parser("extract", help="extract files (all, or the paths given)")
-    s.add_argument("image")
-    s.add_argument("out")
-    s.add_argument("files", nargs="*")
-    s.set_defaults(func=cmd_extract)
-    s = sub.add_parser("hashes", help="SHA-256 of every file, as TSV")
-    s.add_argument("image")
-    s.set_defaults(func=cmd_hashes)
-    args = p.parse_args()
-    return args.func(args)
-
+import dcdisc  # noqa: E402
 
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(dcdisc.main(default_known=os.path.join(ROOT, "data", "known-files.json")))
