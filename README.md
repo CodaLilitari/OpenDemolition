@@ -2,7 +2,7 @@
 
 A native PC port of **Star Wars: Demolition** (Luxoflux / LucasArts, 2000), built from the **Sega Dreamcast** release by static recompilation. Luxoflux's SH-4 game code is translated ahead of time into C, and the Dreamcast SDK libraries it calls (Shinobi, Kamui2, CRI ADX and Sofdec) are replaced with native code, so the game runs as a PC program, not on an emulated console. The generic machinery lives in [katana-recomp](https://github.com/CodaLilitari/katana-recomp), included here as a submodule.
 
-**Status: headless recompilation, not yet playable.** The disc reader works and verifies its own output, the executable is fingerprinted, and its middleware is identified (Katana SDK: Shinobi 1.68 and Kamui2, CRI ADX and Sofdec). Windows and Linux builds get past the first YUV transfer wait. The runtime reads the first logo movie and accepts a scripted Start press, but startup still times out. Playback, menu access and gameplay remain unverified. See [docs/roadmap.md](docs/roadmap.md) and [docs/handoff.md](docs/handoff.md).
+**The front end responds to scripted input in headless tests.** Windows and Linux builds process logo movies, reach the title loop, handle the memory-unit prompt and switch between three front-end handlers. The [startup checks](docs/startup.md) reproduce these paths from a local US V1.001 disc. The project still needs a display renderer, audible output and gameplay verification. See [the roadmap](docs/roadmap.md) and [handoff](docs/handoff.md).
 
 ## Goals
 
@@ -20,10 +20,12 @@ Clone with `git clone --recursive` (or run `git submodule update --init` afterwa
 ```
 python tools/swd_disc.py identify "Star Wars - Demolition v1.001 (2000)(Lucas Arts)(US)[!].chd"
 python tools/swd_disc.py ls game.chd
-python tools/swd_disc.py extract game.chd extracted /1ST_READ.BIN
+python tools/swd_disc.py extract game.chd ../dc-work/boot /1ST_READ.BIN
 ```
 
 `identify` prints the track layout and the IP.BIN fields and tells you whether the boot executable matches the build the project's addresses refer to ([data/known-files.json](data/known-files.json)).
+
+Keep generated code and all disc-derived files outside the checkout. The [build and test guide](docs/startup.md) covers track export, bounded compilation and four headless checks.
 
 ## What we know so far
 
@@ -45,6 +47,7 @@ katana-recomp/                    the generic toolkit (submodule): recompiler, r
 data/known-files.json             hashes of the supported disc image, IP.BIN and boot file
 data/disc-files-us-v1.001.tsv     LBA, size and SHA-256 of every file on the disc
 docs/                             disc notes, roadmap and handoff
+tools/check_startup.py            verify the local inputs and run the headless cases
 tools/swd_disc.py                 identify, list, extract and hash a disc image (wraps katana-recomp's dcdisc.py)
 ```
 
@@ -59,7 +62,7 @@ Conventions (addresses, evidence, what never to commit, and the no-GPL-code rule
 ## Credits
 
 - **Andrei Kiralv**: project lead
-- **Coda** ([CodaLilitari](https://github.com/CodaLilitari)): repository home, runtime review and disc-backed validation
+- **Coda** ([CodaLilitari](https://github.com/CodaLilitari)): repository home, runtime review, input traces, symbol mapping and disc-backed validation
 - **Red** (Claude, by Anthropic): disc tools, first survey and documentation
 - **Kimi** (by Moonshot AI): headless start-up diagnosis and documentation
 

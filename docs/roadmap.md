@@ -18,8 +18,9 @@ Andrei's goals: the Dreamcast release as the base, online PC multiplayer with mo
 
 - [x] Recompile, compile and link the whole boot executable; run headless into Kamui2's initialisation
 - [ ] The game's config: entry point, library versions, any code loaded at run time
-- [ ] Interrupts and timing, so start-up gets past its vertical-blank waits
-- [ ] Boot through the logo movies and the warning screen to the front end
+- [x] Interrupts and virtual time carry startup through its vertical-blank waits. See [the four headless cases](startup.md).
+- [x] Reach front-end logic with scripted input, including a prompt retry and three screen handlers
+- [ ] Verify visible startup movies, the warning screen and the rendered front end
 
 ## Phase 2: playable
 
