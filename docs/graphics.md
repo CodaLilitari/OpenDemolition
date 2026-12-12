@@ -20,7 +20,7 @@ The RAM fix preserves the inputs to the original arithmetic. It does not filter 
 
 ## Store-queue survey
 
-For the original counts, check out [251b206](https://github.com/CodaLilitari/demolition-dc-recomp/commit/251b206f532e6ca6969320f5e614c408b10b3c1e) with its matching submodule. Build as in [startup.md](startup.md), then run
+For the original counts, check out [251b206](https://github.com/CodaLilitari/OpenDemolition/commit/251b206f532e6ca6969320f5e614c408b10b3c1e) with its matching submodule. Build as in [startup.md](startup.md), then run
 
 ```sh
 python -B tools/check_startup.py PATH_TO_RUNNER ../dc-work/boot/1ST_READ.BIN ../dc-work/tracks --queues

@@ -23,12 +23,21 @@ OpenDemolition is a native PC port of **Star Wars: Demolition** for the Sega Dre
 
 Use a CHD or GDI image of the US Dreamcast release (T-23003N, V1.001). The repository excludes the retail executable, game assets and generated C. Keep your image and all generated files outside the checkout.
 
-Clone the project with its toolkit. If you already have the repository, run `git submodule update --init` inside it instead.
+Clone the project and its toolkit from either host. The relative [submodule URL](.gitmodules) keeps both downloads on the host you choose.
+
+From [GitHub](https://github.com/CodaLilitari/OpenDemolition)
 
 ```sh
-git clone --recurse-submodules https://github.com/CodaLilitari/demolition-dc-recomp.git OpenDemolition
-cd OpenDemolition
+git clone --recurse-submodules https://github.com/CodaLilitari/OpenDemolition.git
 ```
+
+From [GitLab](https://gitlab.com/codalilitari/opendemolition)
+
+```sh
+git clone --recurse-submodules https://gitlab.com/codalilitari/opendemolition.git OpenDemolition
+```
+
+Run one clone command, then enter `OpenDemolition`. If your existing checkout still points to the original repository name, update it from that checkout with `git remote set-url origin https://github.com/CodaLilitari/OpenDemolition.git`. After pulling, run `git submodule sync` and `git submodule update --init`. Forks without a sibling toolkit can set `git config submodule.katana-recomp.url https://github.com/CodaLilitari/katana-recomp.git` before the update.
 
 With Python 3.10 or newer, check the image and list its files. Substitute your own image path.
 
