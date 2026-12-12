@@ -145,6 +145,40 @@ class TraceTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     observe("frames", log.replace(old, new))
 
+    def test_reject_duplicate_or_malformed_summary_lines(self):
+        log = trace("frames")
+        headers = ("cycle target", "yuv_textures=", "ta polygons=", "ta orphans=",
+                   "ta geometry ", "ta textures ", "watch ")
+        for header in headers:
+            row = next(s for s in log.splitlines() if s.startswith(header))
+            for extra in (row, row + "x"):
+                with self.subTest(header=header, extra=extra):
+                    with self.assertRaises(ValueError):
+                        observe("frames", log + "\nkatana-recomp: " + extra)
+        # A real stop line includes the final PR and SR values.
+        windows = log.replace("(frame 4650)", "(frame 4650), pr 8c000012 sr 00000001")
+        windows = windows.replace("\n", "\r\n")
+        self.assertEqual(observe("frames", windows), observe("frames", log))
+
+    def test_reject_contradictory_timestamps(self):
+        log = trace("frames")
+        for old, new in (("frame 4650", "frame 4651"),
+                         ("last=12833332001", "last=12833332000"),
+                         ("last=12833332001", "last=16000000000"),
+                         ("last_pr=8c078d9e", "last_pr=8c010002"),
+                         ("hits=0 first=0", "hits=0 first=1")):
+            with self.subTest(old=old, new=new):
+                self.assertIn(old, log)
+                with self.assertRaises(ValueError):
+                    observe("frames", log.replace(old, new, 1))
+
+    def test_store_queues_require_one_complete_summary(self):
+        log = "sq pc=8c010080 low=0c100000 high=0c100020 q0=2 q1=1\nsq untracked=0\n"
+        for extra in ("sq untracked=1", "sq untracked=0", "sq pc=bad", "sq untracked=0x"):
+            with self.subTest(extra=extra):
+                with self.assertRaises(ValueError):
+                    check.store_queues(log + extra)
+
     def test_geometry_separates_polygon_vertices(self):
         original = trace("frames")
         mixed = original.replace("vertices=15 strips=5", "vertices=24 strips=5").replace(

@@ -19,6 +19,7 @@ else:
 
 
 ROOT = Path(__file__).resolve().parents[1]
+FRAME_CYCLES = 200_000_000 // 60  # KR_FRAME_CYCLES in kr/kr.h
 WATCH = ("8c061640,8c060ec0,8c05fec0,8c06a340,8c061c80,8c069020,8c068820,8c0668a0,8c07f840,8c01555c,8c0d0ce6,"
          "8c0d35a4,8c0d7b60,8c0d7330,8c0d2098,8c0543e0,8c05bd20,8c04ee40,8c078900,8c075e40,"
          "8c052a00,8c05bb40,8c05bbe0,8c0c0f00,8c0c0f60,8c055d40,8c03507e," + arena_checks.WATCH)
@@ -95,13 +96,30 @@ def verify_hash(path, expected):
         raise ValueError(f"{path.name} does not match the tested US V1.001 input")
 
 
+def trace_rows(log, prefix, pattern):
+    """Require every line with this prefix to match the complete record format."""
+    lines = re.findall(r"^(?:katana-recomp: )?" + re.escape(prefix) + r"([^\n]*)", log, re.MULTILINE)
+    rows = []
+    for line in lines:
+        match = re.fullmatch(pattern, line.removesuffix("\r"))
+        if not match:
+            raise ValueError(f"malformed {prefix.rstrip(' =')} record")
+        rows.append(match)
+    return rows
+
+
+def summary_row(log, prefix, pattern):
+    rows = trace_rows(log, prefix, pattern)
+    if len(rows) != 1:
+        raise ValueError(f"expected one {prefix.rstrip(' =')} summary, rebuild with the pinned Katana runtime")
+    return rows[0]
+
+
 def texture_references(log, headers):
     names = ("slots", "secondary", "bases", "high", "linear", "stride", "mip", "vq", "invalid_dual")
-    pattern = r"ta textures " + " ".join(name + r"=(\d+)" for name in names)
-    rows = re.findall(pattern + r" formats=" + ",".join([r"(\d+)"] * 8) + r"(?=\s|$)", log)
-    if len(rows) != 1:
-        raise ValueError("expected one TA texture summary, rebuild with the pinned Katana runtime")
-    values = list(map(int, rows[0]))
+    pattern = " ".join(name + r"=(\d+)" for name in names)
+    row = summary_row(log, "ta textures ", pattern + r" formats=" + ",".join([r"(\d+)"] * 8))
+    values = list(map(int, row.groups()))
     fields = dict(zip(names, values))
     formats = values[len(names):]
     slots = fields["slots"]
@@ -116,12 +134,10 @@ def texture_references(log, headers):
 
 
 def geometry(log):
-    summary = re.search(r"ta polygons=(\d+) sprites=(\d+) modifiers=(\d+) textured=(\d+) vertices=(\d+) "
-                        r"strips=(\d+) lists=(\d+),(\d+),(\d+),(\d+),(\d+)", log)
-    issues = re.search(r"ta orphans=(\d+) invalid_lists=(\d+) partial=(\d+) reserved=(\d+) "
-                       r"nonfinite_xyz=(\d+) short_strips=(\d+) pending=([01])", log)
-    if not summary or not issues:
-        raise ValueError("missing TA parameter counters")
+    summary = summary_row(log, "ta polygons=", r"(\d+) sprites=(\d+) modifiers=(\d+) textured=(\d+) "
+                          r"vertices=(\d+) strips=(\d+) lists=(\d+),(\d+),(\d+),(\d+),(\d+)")
+    issues = summary_row(log, "ta orphans=", r"(\d+) invalid_lists=(\d+) partial=(\d+) reserved=(\d+) "
+                         r"nonfinite_xyz=(\d+) short_strips=(\d+) pending=([01])")
     counts = list(map(int, summary.groups()))
     warnings = list(map(int, issues.groups()))
     if not counts[0] or not counts[4] or not any(counts[6:]):
@@ -131,10 +147,8 @@ def geometry(log):
     names = ("complete_strips", "short_one", "short_two", "interrupted_strips", "dropped_vertices",
              "open_vertices", "triangle_candidates", "nonfinite_triangles", "zero_area_xy", "polygon_vertices",
              "repeated_xy")
-    rows = re.findall(r"ta geometry " + " ".join(name + r"=(\d+)" for name in names) + r"\b", log)
-    if len(rows) != 1:
-        raise ValueError("expected one TA geometry summary, rebuild with the pinned Katana runtime")
-    g = dict(zip(names, map(int, rows[0])))
+    row = summary_row(log, "ta geometry ", " ".join(name + r"=(\d+)" for name in names))
+    g = dict(zip(names, map(int, row.groups())))
     short = g["short_one"] + g["short_two"]
     if short != warnings[-2] or short + g["complete_strips"] != counts[5]:
         raise ValueError("inconsistent polygon strip counts")
@@ -225,15 +239,28 @@ def check_errors(log):
 def observations(case, log, files=None):
     check_errors(log)
     target, script = CASES[case]
-    stop = re.search(r"cycle target at virtual cycle (\d+) \(frame (\d+)\)", log)
-    metrics = re.search(r"yuv_textures=(\d+) ta_blocks=(\d+) render_requests=(\d+)", log)
-    if not stop or int(stop[1]) < target or not metrics:
-        raise ValueError("missing device counters or cycle target")
+    stop = summary_row(log, "cycle target at virtual cycle ",
+                       r"(\d+) \(frame (\d+)\)(?:, pr [0-9a-f]{8} sr [0-9a-f]{8})?")
+    cycles, stop_frame = int(stop[1]), int(stop[2])
+    if cycles < target or stop_frame != cycles // FRAME_CYCLES:
+        raise ValueError("inconsistent cycle target or virtual frame")
+    metrics = summary_row(log, "yuv_textures=", r"(\d+) ta_blocks=(\d+) render_requests=(\d+)")
     yuv, blocks, renders = map(int, metrics.groups())
-    watches = re.findall(r"watch ([0-9a-f]{8}) hits=(\d+) first=(\d+) last=(\d+) "
-                         r"first_pr=([0-9a-f]{8}) last_pr=([0-9a-f]{8})", log)
-    hits = {pc: int(count) for pc, count, *_ in watches}
-    if len(watches) != len(hits) or set(hits) != set(WATCH.split(",")):
+    watches = trace_rows(log, "watch ", r"([0-9a-f]{8}) hits=(\d+) first=(\d+) last=(\d+) "
+                         r"first_pr=([0-9a-f]{8}) last_pr=([0-9a-f]{8})")
+    hits, trace = {}, {}
+    for row in watches:
+        pc, count, first, last, start_pr, end_pr = row.groups()
+        count, first, last = int(count), int(first), int(last)
+        if pc in hits:
+            raise ValueError(f"duplicate watch {pc}")
+        if (first > last or last > cycles or
+                (count == 0 and (first or last or start_pr != "00000000" or end_pr != "00000000")) or
+                (count == 1 and (first != last or start_pr != end_pr))):
+            raise ValueError(f"inconsistent watch times or return addresses for {pc}")
+        hits[pc] = count
+        trace[pc] = first, last, start_pr, end_pr
+    if set(hits) != set(WATCH.split(",")):
         raise ValueError("watch set differs from the requested one")
     presses = re.findall(r"Maple frame (\d+) sampled script entry (\d+) \(0x([0-9A-F]+)\)", log)
     expected = [change.split(":") for change in script.split(",") if change]
@@ -243,7 +270,6 @@ def observations(case, log, files=None):
     transfers = re.findall(r"gdrom: (dma|pio) fad (\d+) count (\d+)", log)
     reads = [(int(a), int(n)) for _, a, n in transfers]
     dma = sum(kind == "dma" for kind, _, _ in transfers)
-    trace = {pc: (int(first), int(last), start, end) for pc, _, first, last, start, end in watches}
 
     def covers(first, sectors):
         end = first
@@ -291,15 +317,15 @@ def observations(case, log, files=None):
         if (not hits["8c0543e0"] or trace["8c0543e0"][3] != "8c050efc" or
                 not trace["8c06bf00"][1] < trace["8c0543e0"][1]):
             raise ValueError("missing post-load input service after object processing")
-        gate, frame, pairs = (hits[pc] for pc in ("8c05bd20", "8c04ee40", "8c078900"))
+        gate, frame_calls, pairs = (hits[pc] for pc in ("8c05bd20", "8c04ee40", "8c078900"))
         if case == "desert":
-            if gate or frame or pairs or hits["8c075e40"] or trace["8c0543e0"][3] != "8c050efc":
+            if gate or frame_calls or pairs or hits["8c075e40"] or trace["8c0543e0"][3] != "8c050efc":
                 raise ValueError("expected to wait for input after loading")
         else:
-            if gate != 1 or frame < 700 or pairs < 1 or hits["8c075e40"] < pairs:
+            if gate != 1 or frame_calls < 700 or pairs < 1 or hits["8c075e40"] < pairs:
                 raise ValueError("missing repeated frame or object-pair passes")
             if (trace["8c05bd20"][2] != "8c05107e" or
-                    trace["8c05bd20"][0] < 3850 * (200_000_000 // 60) or
+                    trace["8c05bd20"][0] < 3850 * FRAME_CYCLES or
                     trace["8c04ee40"][2:] != ("8c051096", "8c051096") or
                     not trace["8c0543e0"][1] < trace["8c05bd20"][0] < trace["8c04ee40"][0]):
                 raise ValueError("unexpected caller or ordering at the post-load input gate")
@@ -310,20 +336,21 @@ def observations(case, log, files=None):
         if files is None:
             raise ValueError("missing verified EXP layouts")
         extra["resources"] = arena_checks.check(case, log, hits, files, reads)
-    return dict(cycles=int(stop[1]), frame=int(stop[2]), yuv=yuv, ta_blocks=blocks,
+    return dict(cycles=cycles, frame=stop_frame, yuv=yuv, ta_blocks=blocks,
                 render_requests=renders, dma_reads=dma, hits=hits, ta=geometry(log), music=music, **extra)
 
 
 def store_queues(log):
     """Summarize store-queue flushes without retaining command data."""
-    if not re.search(r"sq untracked=0\b", log):
-        raise ValueError("missing or incomplete store-queue trace")
-    rows = re.findall(r"sq pc=([0-9a-f]{8}) low=([0-9a-f]{8}) high=([0-9a-f]{8}) q0=(\d+) q1=(\d+)", log)
+    if summary_row(log, "sq untracked=", r"\d+")[0] != "0":
+        raise ValueError("incomplete store-queue trace")
+    rows = trace_rows(log, "sq pc=", r"([0-9a-f]{8}) low=([0-9a-f]{8}) high=([0-9a-f]{8}) q0=(\d+) q1=(\d+)")
     if not rows:
         raise ValueError("empty store-queue trace")
     windows = {}
     seen = set()
-    for pc, low, high, q0, q1 in rows:
+    for row in rows:
+        pc, low, high, q0, q1 = row.groups()
         start, end = int(low, 16), int(high, 16)
         base = start & 0xFF800000
         key = pc, base
@@ -341,10 +368,8 @@ def store_queues(log):
 
 
 def texture_probes(log, slots):
-    rows = re.findall(r"ta probe sampled=(\d+) differing=(\d+) unsupported=(\d+) unavailable=(\d+)(?=\s|$)", log)
-    if len(rows) != 1:
-        raise ValueError("expected one texture probe summary, rebuild with the pinned Katana runtime")
-    sampled, differing, unsupported, unavailable = map(int, rows[0])
+    row = summary_row(log, "ta probe ", r"sampled=(\d+) differing=(\d+) unsupported=(\d+) unavailable=(\d+)")
+    sampled, differing, unsupported, unavailable = map(int, row.groups())
     if sampled + unsupported + unavailable != slots or differing > sampled:
         raise ValueError("inconsistent texture probe counts")
     return dict(sampled=sampled, differing=differing, unsupported=unsupported, unavailable=unavailable)

@@ -27,6 +27,13 @@ python -B tools/check_startup.py PATH_TO_RUNNER ../dc-work/boot/1ST_READ.BIN ../
 
 The checker verifies the track layout in `disc.toc` and hashes the boot file and all three data tracks before running. Run `python -B -m unittest discover tests` to test the checker itself with synthetic traces and no disc. It clears inherited `KR_*` settings, launches each case in a fresh process, checks that every input change was sampled and verifies branch-specific reads and function entries. It writes one JSON object per successful case and exits nonzero on failure. Use `--case retry`, for example, to isolate one path.
 
+Each run must have one cycle stop and one set of device and graphics
+summaries. The [trace checks](../tests/test_startup.py) reject duplicate
+or malformed counters, watches extending past the stop, and a single hit
+with inconsistent return addresses. The stop frame must agree with
+Katana's integer clock of 3,333,333 cycles per virtual frame. Queue
+tracing requires one complete summary with zero untracked sites.
+
 | Option | Coverage |
 | --- | --- |
 | No options or `--suite startup` | Nine cases from the logos through Desert pause and resume |
