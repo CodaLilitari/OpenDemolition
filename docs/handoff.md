@@ -20,7 +20,7 @@ Andrei wants a port, not "a glorified emulation". The two public Dreamcast recom
 - [disc-notes.md](disc-notes.md) has the track layout, IP.BIN, the file system and the libraries in `1ST_READ.BIN`.
 - [code-layout.md](code-layout.md) has the first analysis of `1ST_READ.BIN` with katana-recomp's tools. The game's own code (GCC, `0x8C04D740`–`0x8C0C13D0`, 1,447 functions) sits between two library blocks built with another compiler. It calls 180 library functions directly. It touches no hardware except the store queues and the tile accelerator, which it uses to send graphics data itself. So graphics needs a tile-accelerator command translator in katana-recomp; everything else can be replaced at the library boundary.
 - [symbols/swd_us_v1.001.csv](../symbols/swd_us_v1.001.csv) starts the symbol map in OpenOutwars' format.
-- **Headless startup.** The US V1.001 executable recompiles to 4,480 functions across 16 C files. The [six checks](startup.md) cover logo reads, a retry, three front-end screens, stream events and the post-load gate. One last A press led to 796 level-frame calls by virtual frame 4,650. Windows and Linux agreed on the results. Display, audio output and playable behavior remain unverified.
+- **Headless startup.** The US V1.001 executable recompiles to 4,480 functions across 16 C files. The [eight checks](startup.md) cover logo reads, a retry, three front-end screens, stream events, the post-load gate, pause and resume. One last A press led to 796 level-frame calls by virtual frame 4,650. Windows and Linux agreed on the results. Display, audio output and playable behavior remain unverified.
 - **Discovery.** Katana [9053f80](https://github.com/CodaLilitari/katana-recomp/commit/9053f80c0c2059bee4cc6a1f023720086ec3f38a) found 610,694 code bytes and 85,127 bytes of literals and tables. All 192 distinct relative branch sites reached by this scan resolve. Seven former speculative entries are now cases within their owning functions, accounting for the smaller function count despite increased coverage. Two undecodable marks and register-indirect calls and jumps remain. See the [initial survey](code-layout.md) for the earlier baseline.
 
 ### What changed on 12 December
@@ -37,9 +37,9 @@ The later 97,736-byte sound-bank upload was clobbering the driver header because
 
 ## Open threads, roughly in order
 
-1. **The level loop.** Compare two runs after the frame 3,850 confirmation. Identify a measurable input-dependent state change after the gate and trace it from the controller poll to a consumer. See [startup.md](startup.md) for the exact control.
+1. **The level loop.** A fresh Start after loading suspends the object pass and the second press resumes it. See [the matched controls](startup.md). Next, trace an input-dependent movement through to a stable transform or camera update.
 2. **Sound and drive requests.** Check command 20, command 40, the subcode payload and request `0xAD`. The stream callback works in the tested path. The timing and device behavior still need independent verification.
-3. **The graphics path.** Identify `0x8C0C6604` and `0x8C039FCA`, list every store-queue destination the game uses, and work out how its tile-accelerator data relates to its Kamui2 calls ([code-layout.md](code-layout.md)). This shapes katana-recomp's tile-accelerator translator.
+3. **The graphics path.** [The queue survey](graphics.md) identifies the five submissions in the quad helper, the temporary geometry state in operand RAM and the remaining short strips. Check texture references and the strip endings before implementing a renderer.
 4. **Symbol map.** Grow `symbols/swd_us_v1.001.csv`. Trace the remaining indirect calls and keep inferred names marked as such.
 5. **The `.EXP` containers.** IFF-style `FORM` files of type `TERR` with `TITL`, `TEXT` and `HEAD` chunks, and in `COMMON.EXP` and `SHELL.EXP` a nested `FORM` of type `XOBF` with a `BIN ` chunk. Prologue counts suggest little or no SH-4 code in them, but find the loader before deciding whether the game loads code at run time.
 6. **The GCC version** behind the game code; the decompilation track depends on it.

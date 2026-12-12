@@ -14,17 +14,23 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 WATCH = ("8c061640,8c060ec0,8c05fec0,8c06a340,8c061c80,8c069020,8c068820,8c0668a0,8c05d440,8c01555c,8c0d0ce6,"
-         "8c0d35a4,8c0d7b60,8c0d7330,8c0d2098,8c0543e0,8c05bd20,8c04ee40,8c078900,8c075e40")
+         "8c0d35a4,8c0d7b60,8c0d7330,8c0d2098,8c0543e0,8c05bd20,8c04ee40,8c078900,8c075e40,"
+         "8c052a00,8c05bb40,8c05bbe0,8c0c0f00,8c0c0f60,8c055d40")
 START = "90:0008,96:0000,300:0008,306:0000"
 LEFT = START + ",420:0040,426:0000,480:0004,486:0000"
 CONFIRM = LEFT + "".join(f",{frame}:0004,{frame + 10}:0000" for frame in range(1000, 3000, 375))
+LEVEL = CONFIRM + ",3850:0004,3860:0000"
+PAUSE = LEVEL + ",4320:0008,4330:0000"
+LOADED = ("desert", "frames", "pause", "resume")
 CASES = {
     "logos": (6_000_000_000, ""),
     "retry": (2_600_000_000, START + ",480:0004,486:0000"),
     "shell": (10_500_000_000, LEFT),
     "select": (10_500_000_000, CONFIRM),
     "desert": (15_500_000_000, CONFIRM),
-    "frames": (15_500_000_000, CONFIRM + ",3850:0004,3860:0000"),
+    "frames": (15_500_000_000, LEVEL),
+    "pause": (15_500_000_000, PAUSE),
+    "resume": (15_500_000_000, PAUSE + ",4550:0008,4560:0000"),
 }
 DATA_TRACKS = {
     "track01.iso": "b5f4ef317f89b02c35a3e9616a8664e5be3dff5f855e7aa77fc3629c69ae3965",
@@ -68,6 +74,44 @@ def verify_hash(path, expected):
             digest.update(block)
     if digest.hexdigest() != expected:
         raise ValueError(f"{path.name} does not match the tested US V1.001 input")
+
+
+def geometry(log):
+    summary = re.search(r"ta polygons=(\d+) sprites=(\d+) modifiers=(\d+) textured=(\d+) vertices=(\d+) "
+                        r"strips=(\d+) lists=(\d+),(\d+),(\d+),(\d+),(\d+)", log)
+    issues = re.search(r"ta orphans=(\d+) invalid_lists=(\d+) partial=(\d+) reserved=(\d+) "
+                       r"nonfinite_xyz=(\d+) short_strips=(\d+) pending=([01])", log)
+    if not summary or not issues:
+        raise ValueError("missing TA parameter counters")
+    counts = list(map(int, summary.groups()))
+    warnings = list(map(int, issues.groups()))
+    if not counts[0] or not counts[4] or not any(counts[6:]):
+        raise ValueError("expected polygon, vertex and nonempty list activity")
+    if any(warnings[:-2]):
+        raise ValueError(f"invalid parameter framing or nonfinite polygon positions: {issues[0]}")
+    return dict(polygons=counts[0], sprites=counts[1], modifiers=counts[2], textured=counts[3],
+                vertices=counts[4], strips=counts[5], lists=counts[6:], short_strips=warnings[-2], pending=warnings[-1])
+
+
+def check_pause(case, hits, trace):
+    frames, pairs, menu = (hits[pc] for pc in ("8c04ee40", "8c078900", "8c052a00"))
+    enter = hits["8c0c0f00"], hits["8c05bb40"]
+    leave = hits["8c05bbe0"], hits["8c0c0f60"]
+    if case == "frames":
+        if abs(frames - pairs) > 1 or menu or any(enter + leave):
+            raise ValueError("unexpected pause without Start")
+        return
+    if (enter != (1, 1) or not menu or menu != hits["8c055d40"] or
+            trace["8c052a00"][2:] != ("8c0502b0", "8c0502b0") or
+            trace["8c0c0f00"][2] != "8c052afa" or trace["8c05bb40"][2] != "8c052b00" or
+            not trace["8c078900"][0] < trace["8c052a00"][0] < trace["8c052a00"][1]):
+        raise ValueError("missing pause entry or menu loop")
+    if case == "pause":
+        if any(leave) or trace["8c078900"][1] >= trace["8c052a00"][0]:
+            raise ValueError("expected the pair pass to remain suspended")
+    elif (leave != (1, 1) or trace["8c05bbe0"][2] != "8c053aec" or trace["8c0c0f60"][2] != "8c053af2" or
+          not trace["8c052a00"][1] < trace["8c05bbe0"][0] < trace["8c0c0f60"][0] < trace["8c078900"][1]):
+        raise ValueError("expected ordered resume and renewed pair passes")
 
 
 def observations(case, log):
@@ -117,14 +161,14 @@ def observations(case, log):
             screens = tuple(bool(hits[pc]) for pc in ("8c069020", "8c068820", "8c0668a0"))
             if case == "shell" and (hits["8c061c80"] != 1 or screens != (True, False, False)):
                 raise ValueError("unexpected shell transition without further input")
-            if case in ("select", "desert", "frames") and (
+            if case in ("select", *LOADED) and (
                     hits["8c061c80"] < 3 or not all(screens) or not covers(384294, 15)):
                 raise ValueError("incomplete shell path or selection stream")
-    if case in ("select", "desert", "frames"):
+    if case in ("select", *LOADED):
         events = tuple(hits[pc] for pc in ("8c0d35a4", "8c0d7b60", "8c0d7330", "8c0d2098"))
         if events != (15, 15, 15, 16):
             raise ValueError("unexpected audio interrupt, callback or rearm count")
-    if case in ("desert", "frames"):
+    if case in LOADED:
         if not covers(540414, 1165) or not covers(531565, 17):
             raise ValueError("incomplete Desert or game font reads")
         trace = {pc: (int(first), int(last), start, end) for pc, _, first, last, start, end in watches}
@@ -133,21 +177,50 @@ def observations(case, log):
             if gate or frame or pairs or hits["8c075e40"] or trace["8c0543e0"][3] != "8c050efc":
                 raise ValueError("expected to wait for input after loading")
         else:
-            if gate != 1 or frame < 700 or abs(frame - pairs) > 1 or hits["8c075e40"] < pairs:
+            if gate != 1 or frame < 700 or pairs < 1 or hits["8c075e40"] < pairs:
                 raise ValueError("missing repeated frame or object-pair passes")
             if (trace["8c05bd20"][2] != "8c05107e" or
                     trace["8c04ee40"][2:] != ("8c051096", "8c051096") or
                     not trace["8c0543e0"][1] < trace["8c05bd20"][0] < trace["8c04ee40"][0]):
                 raise ValueError("unexpected caller or ordering at the post-load input gate")
+            check_pause(case, hits, trace)
     return dict(cycles=int(stop[1]), frame=int(stop[2]), yuv=yuv, ta_blocks=blocks,
-                render_requests=renders, dma_reads=len(reads), hits=hits)
+                render_requests=renders, dma_reads=len(reads), hits=hits, ta=geometry(log))
 
 
-def run_case(case, runner, boot, tracks, timeout):
+def store_queues(log):
+    """Summarize store-queue flushes without retaining command data."""
+    if not re.search(r"sq untracked=0\b", log):
+        raise ValueError("missing or incomplete store-queue trace")
+    rows = re.findall(r"sq pc=([0-9a-f]{8}) low=([0-9a-f]{8}) high=([0-9a-f]{8}) q0=(\d+) q1=(\d+)", log)
+    if not rows:
+        raise ValueError("empty store-queue trace")
+    windows = {}
+    seen = set()
+    for pc, low, high, q0, q1 in rows:
+        start, end = int(low, 16), int(high, 16)
+        base = start & 0xFF800000
+        key = pc, base
+        if (key in seen or start > end or (start | end) & 31 or end - base >= 0x800000 or
+                pc == "00000000" or not (int(q0) + int(q1))):
+            raise ValueError("invalid store-queue site")
+        seen.add(key)
+        window = windows.setdefault(f"{base:08x}", dict(low=low, high=high, q0=0, q1=0, sites=0))
+        window["low"] = min(window["low"], low)
+        window["high"] = max(window["high"], high)
+        window["q0"] += int(q0)
+        window["q1"] += int(q1)
+        window["sites"] += 1
+    return dict(windows=windows, instructions=len({pc for pc, _ in seen}))
+
+
+def run_case(case, runner, boot, tracks, timeout, queues=False):
     target, script = CASES[case]
     env = {k: v for k, v in os.environ.items() if not k.upper().startswith("KR_")}
     env.update(KR_DISC=str(tracks), KR_TIMEOUT=str(timeout), KR_ABORT_ON_MENU="1",
                KR_CYCLES=str(target), KR_WATCH=WATCH, KR_LOG_GDROM="1")
+    if queues:
+        env["KR_LOG_SQ"] = "1"
     if script:
         env["KR_MAPLE_SCRIPT"] = script
     with tempfile.TemporaryDirectory(prefix="swd-test-") as tmp:
@@ -158,7 +231,10 @@ def run_case(case, runner, boot, tracks, timeout):
         detail = [line for line in log.splitlines() if line.startswith("katana-recomp:")
                   and "watch " not in line]
         raise ValueError(f"runner exited {result.returncode}. " + " ".join(detail[-5:]))
-    return observations(case, log)
+    data = observations(case, log)
+    if queues:
+        data["sq"] = store_queues(log)
+    return data
 
 
 def main():
@@ -166,6 +242,7 @@ def main():
     parser.add_argument("runner", type=Path, help="trusted local Katana trace executable built from this boot file")
     parser.add_argument("boot", type=Path, help="local US V1.001 boot executable")
     parser.add_argument("tracks", type=Path, help="track directory produced by dcdisc.py tracks")
+    parser.add_argument("--queues", action="store_true", help="also summarize store-queue address windows")
     parser.add_argument("--case", choices=CASES, help="run one case instead of all cases")
     parser.add_argument("--timeout", type=int, default=60, help="diagnostic seconds per case (default 60)")
     args = parser.parse_args()
@@ -180,7 +257,7 @@ def main():
             verify_hash(args.tracks / name, sha)
         for case in ([args.case] if args.case else CASES):
             data = run_case(case, args.runner.resolve(strict=True), args.boot.resolve(),
-                            args.tracks.resolve(), args.timeout)
+                            args.tracks.resolve(), args.timeout, args.queues)
             print(json.dumps(dict(case=case, **data), sort_keys=True), flush=True)
     except (OSError, ValueError, subprocess.TimeoutExpired) as exc:
         print(f"{case} failed. {exc}", file=sys.stderr)
