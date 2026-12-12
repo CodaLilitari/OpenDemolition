@@ -14,7 +14,7 @@ python -B tools/check_preview.py PATH_TO_RUNNER ../dc-work/boot/1ST_READ.BIN ../
 
 The default case is `frames`, the Desert level loop. The case called `desert` stops on the earlier loading path. Omit `--output` to verify the RGB digest entirely in memory. A normal single-case result reports `"reference": "match"` and the counters below.
 
-For an earlier request, add `--case select --request 2650`. This still checks the full script and the structure of the image. It reports `"reference": "custom"` because the saved image hashes cover only the final request. The request number counts writes to the render-start register from boot, independently of the controller clock. No later request can be selected without extending the script.
+For a [selection preview before the black request](#inspect-the-selection-transition), use `--case select --request 2603` and choose a new output path. This still checks the full script and the structure of the image. It reports `"reference": "custom"` because the saved image hashes cover only the final request. The request number counts writes to the render-start register from boot, independently of the controller clock. The final request is the upper limit for that script.
 
 ## Compare captures locally
 
@@ -33,6 +33,27 @@ Try `--suite arenas` for eight level loops, `--suite motion` for coasting, Up an
 ## From input to pixels
 
 [Compare the Desert response](motion.md#when-the-images-change) to see where steering first changes the image. The check uses 16 requests per run, including the nine consecutive requests where all three images still match. It verifies the selected pixels and the timing of position samples without writing images to disk.
+
+## Inspect the selection transition
+
+The final `select` request writes 2,150 pixels, all black. To find an earlier image with visible content, compare requests 2,603 and 2,604. These commands print the measurements and keep the images in memory. Add `--output` with a different unused PNG path for each image if you want to view them.
+
+```sh
+python -B tools/check_preview.py PATH_TO_RUNNER ../dc-work/boot/1ST_READ.BIN ../dc-work/tracks --case select --request 2603
+python -B tools/check_preview.py PATH_TO_RUNNER ../dc-work/boot/1ST_READ.BIN ../dc-work/tracks --case select --request 2604
+```
+
+The [second selection script](startup.md#cd-audio-and-selection) delays the last A press by 30 virtual frames. Try `--case select1` with the request numbers in the second column. Both scripts produce the same RGB hashes at these paired checkpoints.
+
+| `select` request | `select1` request | Virtual frames, respectively | Nonblack pixels | RGB SHA-256 prefix |
+| ---: | ---: | ---: | ---: | --- |
+| 2,603 | 2,633 | 3,059 and 3,089 | 267,264 | `e6bfe0ba5cdb` |
+| 2,604 | 2,634 | 3,070 and 3,100 | 0 | `0b150fd32588` |
+| 2,605 | 2,635 | 3,071 and 3,101 | 281 | `0b5880e541d4` |
+
+In each script, the first two rows show consecutive requests 11 virtual frames apart. Each frame number is the request cycle divided by 3,333,333 and rounded down. Using the same request number in both scripts can compare different moments. At request 2,604, `select1` still has 291,706 nonblack pixels at frame 3,060.
+
+We compared `select` requests 2,598–2,613 with `select1` requests 2,628–2,643 using [Katana fa04d7c](https://github.com/CodaLilitari/katana-recomp/commit/fa04d7c2d934e4add3d21c8699b96b1d156c2491) on Windows Clang 20, Linux GCC 15 and Linux Clang 21. All 16 pairs matched in RGB and render counters, 30 virtual frames apart. This comparison covers only that interval. It cannot identify a selected character or tell us what a physical display showed between requests.
 
 ## Measurements
 
@@ -67,8 +88,7 @@ A triangle counts before culling, clipping or depth rejection. Textured samples 
 ### Reading the exceptions
 
 - `frames` selected request 3,785 at cycle 15,499,713,964. It covered 750,013 samples, rejected 59,486 on depth and made 690,527 fragment writes. The inclusive framebuffer clip of 0–638 by 0–478 accounts for the 306,081 distinct pixels written. The blank outer edges are part of the fingerprint.
-- `select` ends on a black request even though geometry wrote 2,150 pixels. Request 2,650 in that script produced 372 nonblack pixels. The color of a single request cannot identify the selected character or prove that the transition was displayed correctly.
-- No selected request reported an invalid parameter, an invalid interpolated depth or a missing texture sample. Two strips in `dagobah` and five in `cloudcity` were dropped. A separate count at the [end-of-strip check](https://github.com/CodaLilitari/katana-recomp/blob/4778a50ec1a8f1362c9b955c0e843dc59f54696b/runtime/src/kr_geometry.c#L286-L317) found that all seven ended after two vertices. Both Dagobah strips used the translucent list. All five Cloud City strips used the opaque list. The reason the game submits them remains open.
+- None of the 21 final requests reported an invalid parameter, an invalid interpolated depth or a missing texture sample. Two strips in `dagobah` and five in `cloudcity` were dropped. A separate count at the [end-of-strip check](https://github.com/CodaLilitari/katana-recomp/blob/4778a50ec1a8f1362c9b955c0e843dc59f54696b/runtime/src/kr_geometry.c#L286-L317) found that all seven ended after two vertices. Both Dagobah strips used the translucent list. All five Cloud City strips used the opaque list. The reason the game submits them remains open.
 - The three [motion controls](motion.md) have distinct frame hashes. A pixel difference alone cannot identify camera motion, a particular object or a physics error.
 
 ### What a match means
