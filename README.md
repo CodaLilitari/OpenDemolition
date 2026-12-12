@@ -2,7 +2,7 @@
 
 A native PC port of **Star Wars: Demolition** (Luxoflux / LucasArts, 2000), built from the **Sega Dreamcast** release by static recompilation. Luxoflux's SH-4 game code is translated ahead of time into C, and the Dreamcast SDK libraries it calls (Shinobi, Kamui2, CRI ADX and Sofdec) are replaced with native code, so the game runs as a PC program, not on an emulated console. The generic machinery lives in [katana-recomp](https://github.com/CodaLilitari/katana-recomp), included here as a submodule.
 
-**The front end responds to scripted input in headless tests.** Windows and Linux builds process logo movies, reach the title loop, handle the memory-unit prompt and switch between three front-end handlers. The [startup checks](docs/startup.md) reproduce these paths from a local US V1.001 disc. The project still needs a display renderer, audible output and gameplay verification. See [the roadmap](docs/roadmap.md) and [handoff](docs/handoff.md).
+**The US V1.001 build reaches a level loop headlessly.** After streaming and loading Desert, one more A press starts repeated frame updates and object-pair checks. The [six startup checks](docs/startup.md) gave matching results on Windows and Linux. There is no display renderer or audible output yet. A playable match remains unverified. See [the roadmap](docs/roadmap.md) and [handoff](docs/handoff.md).
 
 ## Goals
 
@@ -15,7 +15,7 @@ A native PC port of **Star Wars: Demolition** (Luxoflux / LucasArts, 2000), buil
 
 This repository contains **code, documentation and file hashes only**. It never ships the game's executable, data, movies, music or textures, and it never ships code generated from the game's executable. You need your own copy of the US Dreamcast disc (T-23003N, V1.001) as a CHD or GDI image.
 
-Clone with `git clone --recursive` (or run `git submodule update --init` afterwards), then check what you have (Python 3.10+, standard library only):
+Clone with `git clone --recursive` (or run `git submodule update --init` afterwards), then check what you have (Python 3.10+ with optional libFLAC for mixed CHD hunks):
 
 ```
 python tools/swd_disc.py identify "Star Wars - Demolition v1.001 (2000)(Lucas Arts)(US)[!].chd"
@@ -25,7 +25,7 @@ python tools/swd_disc.py extract game.chd ../dc-work/boot /1ST_READ.BIN
 
 `identify` prints the track layout and the IP.BIN fields and tells you whether the boot executable matches the build the project's addresses refer to ([data/known-files.json](data/known-files.json)).
 
-Keep generated code and all disc-derived files outside the checkout. The [build and test guide](docs/startup.md) covers track export, bounded compilation and four headless checks.
+Keep generated code and all disc-derived files outside the checkout. The [build and test guide](docs/startup.md) covers track export, bounded compilation and six headless checks.
 
 ## What we know so far
 

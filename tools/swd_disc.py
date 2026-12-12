@@ -8,6 +8,9 @@ against this project's data/known-files.json by default.
     python tools/swd_disc.py ls        game.chd
     python tools/swd_disc.py extract   game.chd out_dir [/1ST_READ.BIN ...]
     python tools/swd_disc.py hashes    game.chd
+    python tools/swd_disc.py tracks    game.chd new_out_dir --require-cdfl
+
+For CHD cdfl hunks, configure libFLAC as described in katana-recomp/docs/chd.md.
 
 Clone with --recursive, or run `git submodule update --init`, so that katana-recomp/ is there.
 """

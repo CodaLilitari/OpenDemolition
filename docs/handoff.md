@@ -20,8 +20,8 @@ Andrei wants a port, not "a glorified emulation". The two public Dreamcast recom
 - [disc-notes.md](disc-notes.md) has the track layout, IP.BIN, the file system and the libraries in `1ST_READ.BIN`.
 - [code-layout.md](code-layout.md) has the first analysis of `1ST_READ.BIN` with katana-recomp's tools. The game's own code (GCC, `0x8C04D740`–`0x8C0C13D0`, 1,447 functions) sits between two library blocks built with another compiler. It calls 180 library functions directly. It touches no hardware except the store queues and the tile accelerator, which it uses to send graphics data itself. So graphics needs a tile-accelerator command translator in katana-recomp; everything else can be replaced at the library boundary.
 - [symbols/swd_us_v1.001.csv](../symbols/swd_us_v1.001.csv) starts the symbol map in OpenOutwars' format.
-- **Headless startup.** The US V1.001 executable recompiles to 4,487 functions across 16 C files. [The startup checks](startup.md) compare a normal boot, a prompt retry, shell entry and screen changes. Windows and Linux reached identical cycle stops and event counts. Visible output, audible playback and gameplay remain unverified.
-- **Discovery.** A scan at Katana [002c9ca](https://github.com/CodaLilitari/katana-recomp/commit/002c9ca5da2036f0ab76b26b20ea328624e092c8) found 609,586 code bytes and 85,012 bytes of literals and tables. It reached two undecodable addresses. Eight distinct unresolved relative-branch sites account for 23 reports, including shared blocks. The earlier survey in [code-layout.md](code-layout.md) remains a dated baseline.
+- **Headless startup.** The US V1.001 executable recompiles to 4,480 functions across 16 C files. The [six checks](startup.md) cover logo reads, a retry, three front-end screens, stream events and the post-load gate. One last A press led to 796 level-frame calls by virtual frame 4,650. Windows and Linux agreed on the results. Display, audio output and playable behavior remain unverified.
+- **Discovery.** Katana [9053f80](https://github.com/CodaLilitari/katana-recomp/commit/9053f80c0c2059bee4cc6a1f023720086ec3f38a) found 610,694 code bytes and 85,127 bytes of literals and tables. All 192 distinct relative branch sites reached by this scan resolve. Seven former speculative entries are now cases within their owning functions, accounting for the smaller function count despite increased coverage. Two undecodable marks and register-indirect calls and jumps remain. See the [initial survey](code-layout.md) for the earlier baseline.
 
 ### What changed on 12 December
 
@@ -37,13 +37,13 @@ The later 97,736-byte sound-bank upload was clobbering the driver header because
 
 ## Open threads, roughly in order
 
-1. **The first selection stream.** After the three screen handlers, `0x8C06A6C4` polls `0x8C05D440`. Check the DMA at FAD 384294 against the subsequent GETSCD request. The host tracks one request and can lose the read completion. Then examine the stream callbacks from the AICA ring.
-2. **Sound and drive requests.** CD playback, the digital response channel, the mixer, and GD-ROM command 40 need further work. Verify every change independently of the scripted movie skip.
+1. **The level loop.** Compare two runs after the frame 3,850 confirmation. Identify a measurable input-dependent state change after the gate and trace it from the controller poll to a consumer. See [startup.md](startup.md) for the exact control.
+2. **Sound and drive requests.** Check command 20, command 40, the subcode payload and request `0xAD`. The stream callback works in the tested path. The timing and device behavior still need independent verification.
 3. **The graphics path.** Identify `0x8C0C6604` and `0x8C039FCA`, list every store-queue destination the game uses, and work out how its tile-accelerator data relates to its Kamui2 calls ([code-layout.md](code-layout.md)). This shapes katana-recomp's tile-accelerator translator.
 4. **Symbol map.** Grow `symbols/swd_us_v1.001.csv`. Trace the remaining indirect calls and keep inferred names marked as such.
 5. **The `.EXP` containers.** IFF-style `FORM` files of type `TERR` with `TITL`, `TEXT` and `HEAD` chunks, and in `COMMON.EXP` and `SHELL.EXP` a nested `FORM` of type `XOBF` with a `BIN ` chunk. Prologue counts suggest little or no SH-4 code in them, but find the loader before deciding whether the game loads code at run time.
 6. **The GCC version** behind the game code; the decompilation track depends on it.
-7. **CD audio.** Tracks 4 to 14 are the music, stored FLAC-compressed in the CHD, which katana-recomp's reader cannot decode yet.
+7. **CD audio.** Tracks 4 through 14 are listed in the track map. The offline reader handles FLAC-compressed hunks, but audio samples are not exported or mixed.
 
 ## Gotchas
 
@@ -51,7 +51,7 @@ The later 97,736-byte sound-bank upload was clobbering the driver header because
 - **Files live in both data tracks.** ISO 9660 records hold absolute LBAs, and `1ST_READ.BIN` sits in track 15 at LBA 547138.
 - **The `0x000B` count is noise.** `rts` is `0x000B`, which is also the 16-bit number 11. `sts.l pr,@-r15` (`0x4F22`) is a better marker.
 - **Raw `ldc rN,vbr` hits (such as `0x8C01ECBC`) are literal-pool data.** The game never sets VBR; Shinobi copies its stubs to the boot ROM's VBR (`0x8C00F400`).
-- **The last 147 sectors of track 3** sit in a FLAC-coded CHD hunk shared with track 4, so `dcdisc.py tracks` writes them as zeros. No file reaches them: the last file in track 3, `/WARNING.DA`, ends before LBA 209463.
+- **Mixed CHD hunks.** Use [strict export](startup.md) to decode data sectors shared with audio. The previous fallback wrote 148 sectors of track 1 and 147 of track 3 as zeros. Strict decoding produced the same data-track hashes on this image. Other images need their own checks.
 
 ## Housekeeping
 

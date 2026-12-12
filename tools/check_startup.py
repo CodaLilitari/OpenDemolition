@@ -13,7 +13,8 @@ import tempfile
 
 
 ROOT = Path(__file__).resolve().parents[1]
-WATCH = "8c061640,8c060ec0,8c05fec0,8c06a340,8c061c80,8c069020,8c068820,8c0668a0,8c05d440,8c01555c,8c0d0ce6"
+WATCH = ("8c061640,8c060ec0,8c05fec0,8c06a340,8c061c80,8c069020,8c068820,8c0668a0,8c05d440,8c01555c,8c0d0ce6,"
+         "8c0d35a4,8c0d7b60,8c0d7330,8c0d2098,8c0543e0,8c05bd20,8c04ee40,8c078900,8c075e40")
 START = "90:0008,96:0000,300:0008,306:0000"
 LEFT = START + ",420:0040,426:0000,480:0004,486:0000"
 CONFIRM = LEFT + "".join(f",{frame}:0004,{frame + 10}:0000" for frame in range(1000, 3000, 375))
@@ -22,12 +23,42 @@ CASES = {
     "retry": (2_600_000_000, START + ",480:0004,486:0000"),
     "shell": (10_500_000_000, LEFT),
     "select": (10_500_000_000, CONFIRM),
+    "desert": (15_500_000_000, CONFIRM),
+    "frames": (15_500_000_000, CONFIRM + ",3850:0004,3860:0000"),
 }
 DATA_TRACKS = {
     "track01.iso": "b5f4ef317f89b02c35a3e9616a8664e5be3dff5f855e7aa77fc3629c69ae3965",
     "track03.iso": "5e57efcdb549cf09ae3c2f6b5af1cb78d8f7056a30f67eb6e2f6c8458e287be4",
     "track15.iso": "069fd840d23b35c89322d2027f781d2ecf141a5edd922ec878643c479142dd52",
 }
+
+
+# Require the same FAD mapping and file names used by the reference runs.
+EXPECTED_TOC = """1 data 0 756 track01.iso
+2 audio 756 44244 -
+3 data 45000 164763 track03.iso
+4 audio 209763 10576 -
+5 audio 220339 17148 -
+6 audio 237487 14759 -
+7 audio 252246 13372 -
+8 audio 265618 15276 -
+9 audio 280894 18635 -
+10 audio 299529 18051 -
+11 audio 317580 16524 -
+12 audio 334104 15321 -
+13 audio 349425 12743 -
+14 audio 362168 13311 -
+15 data 375479 173671 track15.iso""".splitlines()
+
+
+def verify_toc(path):
+    lines = path.read_text(encoding="ascii").split("\n")
+    if any(len(line) > 500 or "\0" in line for line in lines):
+        raise ValueError("invalid disc.toc line")
+    records = [" ".join(line.split()) for line in lines
+               if line.strip() and not line.startswith("#")]
+    if records != EXPECTED_TOC:
+        raise ValueError("disc.toc differs from the US V1.001 track layout")
 
 
 def verify_hash(path, expected):
@@ -46,8 +77,10 @@ def observations(case, log):
     if not stop or int(stop[1]) < target or not metrics:
         raise ValueError("missing device counters or cycle target")
     yuv, blocks, renders = map(int, metrics.groups())
-    hits = {pc: int(count) for pc, count in re.findall(r"watch ([0-9a-f]{8}) hits=(\d+)", log)}
-    if set(hits) != set(WATCH.split(",")):
+    watches = re.findall(r"watch ([0-9a-f]{8}) hits=(\d+) first=(\d+) last=(\d+) "
+                         r"first_pr=([0-9a-f]{8}) last_pr=([0-9a-f]{8})", log)
+    hits = {pc: int(count) for pc, count, *_ in watches}
+    if len(watches) != len(hits) or set(hits) != set(WATCH.split(",")):
         raise ValueError("watch set differs from the requested one")
     presses = re.findall(r"Maple frame (\d+) sampled script entry (\d+) \(0x([0-9A-F]+)\)", log)
     expected = [change.split(":") for change in script.split(",") if change]
@@ -84,8 +117,28 @@ def observations(case, log):
             screens = tuple(bool(hits[pc]) for pc in ("8c069020", "8c068820", "8c0668a0"))
             if case == "shell" and (hits["8c061c80"] != 1 or screens != (True, False, False)):
                 raise ValueError("unexpected shell transition without further input")
-            if case == "select" and (hits["8c061c80"] < 3 or not all(screens) or not covers(384294, 1)):
-                raise ValueError("selection stream was not reached")
+            if case in ("select", "desert", "frames") and (
+                    hits["8c061c80"] < 3 or not all(screens) or not covers(384294, 15)):
+                raise ValueError("incomplete shell path or selection stream")
+    if case in ("select", "desert", "frames"):
+        events = tuple(hits[pc] for pc in ("8c0d35a4", "8c0d7b60", "8c0d7330", "8c0d2098"))
+        if events != (15, 15, 15, 16):
+            raise ValueError("unexpected audio interrupt, callback or rearm count")
+    if case in ("desert", "frames"):
+        if not covers(540414, 1165) or not covers(531565, 17):
+            raise ValueError("incomplete Desert or game font reads")
+        trace = {pc: (int(first), int(last), start, end) for pc, _, first, last, start, end in watches}
+        gate, frame, pairs = (hits[pc] for pc in ("8c05bd20", "8c04ee40", "8c078900"))
+        if case == "desert":
+            if gate or frame or pairs or hits["8c075e40"] or trace["8c0543e0"][3] != "8c050efc":
+                raise ValueError("expected to wait for input after loading")
+        else:
+            if gate != 1 or frame < 700 or abs(frame - pairs) > 1 or hits["8c075e40"] < pairs:
+                raise ValueError("missing repeated frame or object-pair passes")
+            if (trace["8c05bd20"][2] != "8c05107e" or
+                    trace["8c04ee40"][2:] != ("8c051096", "8c051096") or
+                    not trace["8c0543e0"][1] < trace["8c05bd20"][0] < trace["8c04ee40"][0]):
+                raise ValueError("unexpected caller or ordering at the post-load input gate")
     return dict(cycles=int(stop[1]), frame=int(stop[2]), yuv=yuv, ta_blocks=blocks,
                 render_requests=renders, dma_reads=len(reads), hits=hits)
 
@@ -113,7 +166,7 @@ def main():
     parser.add_argument("runner", type=Path, help="trusted local Katana trace executable built from this boot file")
     parser.add_argument("boot", type=Path, help="local US V1.001 boot executable")
     parser.add_argument("tracks", type=Path, help="track directory produced by dcdisc.py tracks")
-    parser.add_argument("--case", choices=CASES, help="run one case instead of all four")
+    parser.add_argument("--case", choices=CASES, help="run one case instead of all cases")
     parser.add_argument("--timeout", type=int, default=60, help="diagnostic seconds per case (default 60)")
     args = parser.parse_args()
     if args.timeout < 1:
@@ -122,6 +175,7 @@ def main():
     try:
         boot = json.loads((ROOT / "data/known-files.json").read_text(encoding="utf-8"))["builds"][0]["boot_file"]
         verify_hash(args.boot, boot["sha256"])
+        verify_toc(args.tracks / "disc.toc")
         for name, sha in DATA_TRACKS.items():
             verify_hash(args.tracks / name, sha)
         for case in ([args.case] if args.case else CASES):
