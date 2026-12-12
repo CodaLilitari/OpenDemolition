@@ -95,6 +95,26 @@ def verify_hash(path, expected):
         raise ValueError(f"{path.name} does not match the tested US V1.001 input")
 
 
+def texture_references(log, headers):
+    names = ("slots", "secondary", "bases", "high", "linear", "stride", "mip", "vq", "invalid_dual")
+    pattern = r"ta textures " + " ".join(name + r"=(\d+)" for name in names)
+    rows = re.findall(pattern + r" formats=" + ",".join([r"(\d+)"] * 8) + r"(?=\s|$)", log)
+    if len(rows) != 1:
+        raise ValueError("expected one TA texture summary, rebuild with the pinned Katana runtime")
+    values = list(map(int, rows[0]))
+    fields = dict(zip(names, values))
+    formats = values[len(names):]
+    slots = fields["slots"]
+    if (fields["secondary"] + fields["invalid_dual"] > headers or slots != headers + fields["secondary"]
+            or sum(formats) != slots):
+        raise ValueError("inconsistent texture header or format counts")
+    if (bool(fields["bases"]) != bool(slots) or fields["bases"] > min(slots, 1 << 21)
+            or fields["high"] > slots or fields["vq"] > slots or fields["stride"] > fields["linear"]
+            or fields["linear"] + fields["mip"] > slots or fields["linear"] > slots - formats[5] - formats[6]):
+        raise ValueError("inconsistent texture address or layout counts")
+    return dict(**fields, formats=formats)
+
+
 def geometry(log):
     summary = re.search(r"ta polygons=(\d+) sprites=(\d+) modifiers=(\d+) textured=(\d+) vertices=(\d+) "
                         r"strips=(\d+) lists=(\d+),(\d+),(\d+),(\d+),(\d+)", log)
@@ -109,7 +129,8 @@ def geometry(log):
     if any(warnings[:-2]):
         raise ValueError(f"invalid parameter framing or nonfinite polygon positions: {issues[0]}")
     names = ("complete_strips", "short_one", "short_two", "interrupted_strips", "dropped_vertices",
-             "open_vertices", "triangle_candidates", "nonfinite_triangles", "zero_area_xy", "polygon_vertices")
+             "open_vertices", "triangle_candidates", "nonfinite_triangles", "zero_area_xy", "polygon_vertices",
+             "repeated_xy")
     rows = re.findall(r"ta geometry " + " ".join(name + r"=(\d+)" for name in names) + r"\b", log)
     if len(rows) != 1:
         raise ValueError("expected one TA geometry summary, rebuild with the pinned Katana runtime")
@@ -123,14 +144,15 @@ def geometry(log):
     triangles = g["triangle_candidates"]
     if triangles < g["complete_strips"] or (triangles and not g["complete_strips"]):
         raise ValueError("inconsistent completed strip counts")
-    if g["nonfinite_triangles"] or g["zero_area_xy"] > triangles:
+    if g["nonfinite_triangles"] or not g["repeated_xy"] <= g["zero_area_xy"] <= triangles:
         raise ValueError("invalid triangle diagnostics")
     expected = (triangles + 2 * g["complete_strips"] + g["short_one"] + 2 * g["short_two"]
                 + dropped + g["open_vertices"])
     if expected != g["polygon_vertices"] or expected > counts[4]:
         raise ValueError("inconsistent polygon vertex counts")
     return dict(polygons=counts[0], sprites=counts[1], modifiers=counts[2], textured=counts[3],
-                vertices=counts[4], strips=counts[5], lists=counts[6:], short_strips=short, pending=warnings[-1], **g)
+                vertices=counts[4], strips=counts[5], lists=counts[6:], short_strips=short, pending=warnings[-1],
+                textures=texture_references(log, counts[3]), **g)
 
 
 def check_music(case, log, hits):

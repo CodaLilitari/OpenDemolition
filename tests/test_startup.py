@@ -71,7 +71,9 @@ def trace(case):
             "ta polygons=5 sprites=0 modifiers=0 textured=0 vertices=15 strips=5 lists=1,0,0,0,0",
             "ta orphans=0 invalid_lists=0 partial=0 reserved=0 nonfinite_xyz=0 short_strips=0 pending=0",
             "ta geometry complete_strips=5 short_one=0 short_two=0 interrupted_strips=0 dropped_vertices=0 "
-            "open_vertices=0 triangle_candidates=5 nonfinite_triangles=0 zero_area_xy=0 polygon_vertices=15"]
+            "open_vertices=0 triangle_candidates=5 nonfinite_triangles=0 zero_area_xy=0 polygon_vertices=15 repeated_xy=0",
+            "ta textures slots=0 secondary=0 bases=0 high=0 linear=0 stride=0 mip=0 vq=0 invalid_dual=0 "
+            "formats=0,0,0,0,0,0,0,0"]
     rows.extend(["gdrom: cdda play tracks 12-12 repeat 0 sectors 15321", "gdrom: cdda pause track 12"] * 2)
     track = check.arena_checks.level(case)[1]
     sectors = check.EXPECTED_TOC[track - 1].split()[3]
@@ -157,6 +159,7 @@ class TraceTests(unittest.TestCase):
                          ("interrupted_strips=2", "interrupted_strips=0"),
                          ("interrupted_strips=2", "interrupted_strips=6"),
                          ("triangle_candidates=5", "triangle_candidates=2"),
+                         ("repeated_xy=0", "repeated_xy=2"),
                          ("zero_area_xy=1", "zero_area_xy=6"), ("nonfinite_triangles=0", "nonfinite_triangles=1")):
             with self.subTest(old=old):
                 self.assertIn(old, mixed)
@@ -164,6 +167,20 @@ class TraceTests(unittest.TestCase):
                     check.geometry(mixed.replace(old, new))
         with self.assertRaises(ValueError):
             check.geometry(original + "\n" + original)
+
+    def test_texture_references(self):
+        line = ("ta textures slots=4 secondary=1 bases=2 high=1 linear=1 stride=1 mip=2 vq=1 "
+                "invalid_dual=0 formats=1,1,0,0,0,1,1,0")
+        data = check.texture_references(line, 3)
+        self.assertEqual(data["formats"], [1, 1, 0, 0, 0, 1, 1, 0])
+        for old, new in (("ta textures", "old textures"), ("secondary=1", "secondary=0"), ("bases=2", "bases=0"),
+                         ("bases=2", "bases=5"), ("high=1", "high=5"), ("linear=1", "linear=3"),
+                         ("stride=1", "stride=2"), ("mip=2", "mip=4"), ("vq=1", "vq=5"),
+                         ("invalid_dual=0", "invalid_dual=3"), ("formats=1", "formats=0"),
+                         ("formats=1", "formats=0,1")):
+            with self.subTest(old=old):
+                with self.assertRaises(ValueError):
+                    check.texture_references(line.replace(old, new), 3)
 
     def test_failure_keeps_the_affected_address(self):
         for error in ("gdrom read failed: fad 540414 count 16", "unresolved jump at 8c000002 to 8c000004"):

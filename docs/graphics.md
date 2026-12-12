@@ -95,3 +95,23 @@ The 21 JSON records agreed on Windows and Linux, including every field from the 
 The [checker](../tools/check_startup.py) accounts for each polygon vertex. For example, subtracting two vertices for each of the 5,237,451 long strips and 3,822 short strips in `frames` leaves exactly 13,422,095 candidate triangles. Every short strip across the suite ended at two vertices. There were no interrupted or open strips, pending second blocks or nonfinite triangle positions at any of the 21 stops.
 
 Zero-area candidates are included in the totals. Dagobah recorded the most, even though Cloud City submitted more triangles. This is a useful pair of cases to compare for repeated points and clipping. These counts alone cannot explain the cause or say what appeared on screen. See [Katana's accounting rules](https://github.com/CodaLilitari/katana-recomp/blob/d931b3480e59c6a5dc4db9b44f8bb8f45866d4cc/docs/graphics-trace.md#how-to-reconcile-the-geometry-line).
+
+### Which triangles have repeated positions?
+
+[Katana 0f84db4](https://github.com/CodaLilitari/katana-recomp/commit/0f84db412896c421065262e9614a867cfbde9f88) adds a `repeated_xy` subset. In Dagobah, all 16,198 zero-area candidates had two or more equal XY positions. The same was true of all 1,171 in Cloud City. Across the suite only three cases had zero-area candidates with three distinct projected positions. Hoth had one, Mos Eisley had ten and `right2450` had eighteen. Equality is measured after projection. Different source geometry can reach the same screen position.
+
+## Texture references
+
+The same 21 cases now report `ta.textures`. Each header contributes at most one reference on this input. The Windows and Linux records matched and all prior fields stayed unchanged. The [layout definitions](https://github.com/CodaLilitari/katana-recomp/blob/0f84db412896c421065262e9614a867cfbde9f88/docs/graphics-trace.md#texture-references) explain how a second volume, stride or palette modifies the interpretation.
+
+| Case | References | Distinct bases | ARGB1555 | ARGB4444 | YUV422 | 4-bit palette | 8-bit palette |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `logos` | 1,691 | 4 | 0 | 0 | 1,689 | 2 | 0 |
+| `shell` | 153,652 | 92 | 135,525 | 0 | 35 | 18,092 | 0 |
+| `frames` | 1,269,233 | 230 | 198,221 | 792 | 35 | 7,062 | 1,063,123 |
+| `dagobah` | 1,208,137 | 289 | 402,275 | 10,108 | 35 | 8,100 | 787,619 |
+| `cloudcity` | 1,860,500 | 422 | 279,990 | 0 | 35 | 7,382 | 1,573,093 |
+
+No case used RGB565, bump, reserved formats or a base at or above 8 MiB. A base can be reused. These totals count submitted references and cannot establish upload sizes, unique texture counts or which texels are visible.
+
+The format mix changes where to start a texture test. For the logo path, all 1,689 YUV422 references select stride. For Desert, 8-bit palette references alone account for about 84% of the total. The same run had 1,226,254 mipmapped references and 150,327 vector-quantized references. Those flags overlap, so keep them separate from the format totals.
