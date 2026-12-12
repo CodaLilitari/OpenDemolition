@@ -10,7 +10,7 @@ from tools import check_startup as check
 def trace(case):
     target, script = check.CASES[case]
     counts = dict.fromkeys(check.WATCH.split(","), 1)
-    counts.update({"8c060ec0": 8, "8c061c80": 3, "8c01555c": 0,
+    counts.update({"8c03507e": 4, "8c060ec0": 8, "8c061c80": 3, "8c01555c": 0,
                    "8c0d35a4": 15, "8c0d7b60": 15, "8c0d7330": 15, "8c0d2098": 16})
     counts.update(dict.fromkeys(("8c052a00", "8c055d40", "8c05bb40", "8c05bbe0", "8c0c0f00", "8c0c0f60"), 0))
     if case in ("frames", "pause", "resume"):
@@ -25,6 +25,13 @@ def trace(case):
             "yuv_textures=18 ta_blocks=100 render_requests=1",
             "ta polygons=5 sprites=0 modifiers=0 textured=0 vertices=15 strips=5 lists=1,0,0,0,0",
             "ta orphans=0 invalid_lists=0 partial=0 reserved=0 nonfinite_xyz=0 short_strips=0 pending=0"]
+    rows.extend(["gdrom: cdda play tracks 12-12 repeat 0 sectors 15321", "gdrom: cdda pause track 12"] * 2)
+    rows.extend(["gdrom: cdda play tracks 4-4 repeat 0 sectors 10576", "gdrom: cdda pause track 4",
+                 "gdrom: cdda play tracks 5-5 repeat 0 sectors 17148"])
+    if case in ("pause", "resume"):
+        rows.append("gdrom: cdda pause track 5")
+    if case == "resume":
+        rows.append("gdrom: cdda resume track 5")
     for i, change in enumerate(script.split(","), 1):
         frame, mask = change.split(":")
         rows.append(f"Maple frame {frame} sampled script entry {i} (0x{mask})")
@@ -43,7 +50,7 @@ def trace(case):
             last = 499 if case == "pause" else 720
         rows.append(f"watch {pc} hits={count} first={tick} last={last} first_pr={caller} last_pr={caller}")
     # Include out-of-order and overlapping reads without hiding a hole.
-    for fad, count in [(376031, 2010), (384294, 15), (541414, 165), (540414, 1001), (531565, 17)]:
+    for fad, count in [(376031, 2010), (384898, 14), (541414, 165), (540414, 1001), (531565, 17)]:
         rows.append(f"gdrom: dma fad {fad} count {count}")
     return "\n".join(rows)
 
@@ -55,7 +62,13 @@ class TraceTests(unittest.TestCase):
 
     def test_reject_incomplete_or_unrelated_activity(self):
         for old, new in [
-                ("384294 count 15", "384294 count 14"),
+                ("384898 count 14", "384898 count 13"),
+                ("8c03507e hits=4", "8c03507e hits=5"),
+                ("play tracks 4-4", "play tracks 3-3"),
+                ("play tracks 5-5", "play tracks 5-6"),
+                ("repeat 0", "repeat 1"),
+                ("sectors 15321", "sectors 15320"),
+                ("384898 count 14", "384898 count 14\ngdrom: dma fad 384294 count 1"),
                 ("540414 count 1001", "540414 count 999"),
                 ("8c0d7330 hits=15", "8c0d7330 hits=14"),
                 ("3850 sampled", "3851 sampled"),
@@ -73,9 +86,15 @@ class TraceTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     check.observations("frames", log.replace(old, new))
 
+    def test_failure_keeps_the_affected_address(self):
+        for error in ("gdrom read failed: fad 540414 count 16", "unresolved jump at 8c000002 to 8c000004"):
+            with self.assertRaisesRegex(ValueError, error):
+                check.observations("frames", f"katana-recomp: {error}\n")
+
     def test_pair_pass_timing(self):
         for case, old, new in [("pause", "last=499", "last=520"),
                                ("resume", "last=720", "last=600"),
+                               ("resume", "resume track 5", "pause track 5"),
                                ("resume", "first_pr=8c053af2", "first_pr=8c053af0")]:
             with self.subTest(case=case, new=new):
                 with self.assertRaises(ValueError):

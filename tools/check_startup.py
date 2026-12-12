@@ -15,10 +15,11 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[1]
 WATCH = ("8c061640,8c060ec0,8c05fec0,8c06a340,8c061c80,8c069020,8c068820,8c0668a0,8c05d440,8c01555c,8c0d0ce6,"
          "8c0d35a4,8c0d7b60,8c0d7330,8c0d2098,8c0543e0,8c05bd20,8c04ee40,8c078900,8c075e40,"
-         "8c052a00,8c05bb40,8c05bbe0,8c0c0f00,8c0c0f60,8c055d40")
+         "8c052a00,8c05bb40,8c05bbe0,8c0c0f00,8c0c0f60,8c055d40,8c03507e")
 START = "90:0008,96:0000,300:0008,306:0000"
 LEFT = START + ",420:0040,426:0000,480:0004,486:0000"
-CONFIRM = LEFT + "".join(f",{frame}:0004,{frame + 10}:0000" for frame in range(1000, 3000, 375))
+EARLY = LEFT + "".join(f",{frame}:0004,{frame + 10}:0000" for frame in range(1000, 2875, 375))
+CONFIRM = EARLY + ",2875:0004,2885:0000"
 LEVEL = CONFIRM + ",3850:0004,3860:0000"
 PAUSE = LEVEL + ",4320:0008,4330:0000"
 LOADED = ("desert", "frames", "pause", "resume")
@@ -27,6 +28,7 @@ CASES = {
     "retry": (2_600_000_000, START + ",480:0004,486:0000"),
     "shell": (10_500_000_000, LEFT),
     "select": (10_500_000_000, CONFIRM),
+    "select1": (10_500_000_000, EARLY + ",2905:0004,2915:0000"),
     "desert": (15_500_000_000, CONFIRM),
     "frames": (15_500_000_000, LEVEL),
     "pause": (15_500_000_000, PAUSE),
@@ -93,6 +95,38 @@ def geometry(log):
                 vertices=counts[4], strips=counts[5], lists=counts[6:], short_strips=warnings[-2], pending=warnings[-1])
 
 
+def check_music(case, log, hits):
+    events = []
+    lengths = {row.split()[0]: row.split()[3] for row in EXPECTED_TOC if " audio " in row}
+    for line in log.splitlines():
+        if not line.startswith("gdrom: cdda "):
+            continue
+        play = re.fullmatch(r"gdrom: cdda play tracks (\d+)-(\d+) repeat 0 sectors (\d+)", line)
+        change = re.fullmatch(r"gdrom: cdda (pause|resume) track (\d+)", line)
+        if play and play[1] == play[2] and play[3] == lengths.get(play[1]):
+            events.append(("play", play[1]))
+        elif change:
+            events.append(change.groups())
+        else:
+            raise ValueError("unexpected CD audio range, duration or state")
+    expected = []
+    if case != "logos":
+        expected.append(("play", "12"))
+    if case not in ("logos", "retry"):
+        expected.extend([("pause", "12"), ("play", "12"), ("pause", "12"), ("play", "4")])
+    if case in ("select", "select1", *LOADED):
+        expected.append(("pause", "4"))
+    if case in LOADED:
+        expected.append(("play", "5"))
+    if case in ("pause", "resume"):
+        expected.append(("pause", "5"))
+    if case == "resume":
+        expected.append(("resume", "5"))
+    if events != expected or hits["8c03507e"] != sum(action == "play" for action, _ in events):
+        raise ValueError("unexpected CD audio requests or drive transitions")
+    return [f"{action} {number}" for action, number in events]
+
+
 def check_pause(case, hits, trace):
     frames, pairs, menu = (hits[pc] for pc in ("8c04ee40", "8c078900", "8c052a00"))
     enter = hits["8c0c0f00"], hits["8c05bb40"]
@@ -114,7 +148,15 @@ def check_pause(case, hits, trace):
         raise ValueError("expected ordered resume and renewed pair passes")
 
 
+def check_errors(log):
+    failure = re.search(r"gdrom read failed(?:: fad [0-9]+ count [0-9]+)?|"
+                        r"unresolved jump(?: at [0-9a-f]{8} to [0-9a-f]{8})?", log)
+    if failure:
+        raise ValueError(failure[0])
+
+
 def observations(case, log):
+    check_errors(log)
     target, script = CASES[case]
     stop = re.search(r"cycle target at virtual cycle (\d+) \(frame (\d+)\)", log)
     metrics = re.search(r"yuv_textures=(\d+) ta_blocks=(\d+) render_requests=(\d+)", log)
@@ -142,8 +184,7 @@ def observations(case, log):
 
     if not blocks or not renders or not yuv or not hits["8c0d0ce6"] or hits["8c01555c"]:
         raise ValueError("expected movie, cursor and graphics activity without a decoder error")
-    if "gdrom read failed" in log or "unresolved jump" in log:
-        raise ValueError("disc read or branch resolution failed")
+    stream = (384294, 15) if case == "select1" else (384898, 14)
     if case == "logos":
         # LBA + 150, sector count rounded up from the manifest.
         if yuv < 800 or not all(covers(f, n) for f, n in ((532002, 2308), (378074, 3335), (381409, 1489))):
@@ -161,10 +202,13 @@ def observations(case, log):
             screens = tuple(bool(hits[pc]) for pc in ("8c069020", "8c068820", "8c0668a0"))
             if case == "shell" and (hits["8c061c80"] != 1 or screens != (True, False, False)):
                 raise ValueError("unexpected shell transition without further input")
-            if case in ("select", *LOADED) and (
-                    hits["8c061c80"] < 3 or not all(screens) or not covers(384294, 15)):
+            if case in ("select", "select1", *LOADED) and (
+                    hits["8c061c80"] < 3 or not all(screens) or not covers(*stream)):
                 raise ValueError("incomplete shell path or selection stream")
-    if case in ("select", *LOADED):
+    if case in ("select", "select1", *LOADED):
+        other = (384898, 14) if case == "select1" else (384294, 15)
+        if any(a < other[0] + other[1] and a + n > other[0] for a, n in reads):
+            raise ValueError("unexpected read from the other selection stream")
         events = tuple(hits[pc] for pc in ("8c0d35a4", "8c0d7b60", "8c0d7330", "8c0d2098"))
         if events != (15, 15, 15, 16):
             raise ValueError("unexpected audio interrupt, callback or rearm count")
@@ -184,8 +228,9 @@ def observations(case, log):
                     not trace["8c0543e0"][1] < trace["8c05bd20"][0] < trace["8c04ee40"][0]):
                 raise ValueError("unexpected caller or ordering at the post-load input gate")
             check_pause(case, hits, trace)
+    music = check_music(case, log, hits)
     return dict(cycles=int(stop[1]), frame=int(stop[2]), yuv=yuv, ta_blocks=blocks,
-                render_requests=renders, dma_reads=len(reads), hits=hits, ta=geometry(log))
+                render_requests=renders, dma_reads=len(reads), hits=hits, ta=geometry(log), music=music)
 
 
 def store_queues(log):
@@ -228,6 +273,7 @@ def run_case(case, runner, boot, tracks, timeout, queues=False):
                                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     log = result.stdout.decode("utf-8", errors="replace")
     if result.returncode:
+        check_errors(log)
         detail = [line for line in log.splitlines() if line.startswith("katana-recomp:")
                   and "watch " not in line]
         raise ValueError(f"runner exited {result.returncode}. " + " ".join(detail[-5:]))

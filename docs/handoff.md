@@ -20,7 +20,7 @@ Andrei wants a port, not "a glorified emulation". The two public Dreamcast recom
 - [disc-notes.md](disc-notes.md) has the track layout, IP.BIN, the file system and the libraries in `1ST_READ.BIN`.
 - [code-layout.md](code-layout.md) has the first analysis of `1ST_READ.BIN` with katana-recomp's tools. The game's own code (GCC, `0x8C04D740`–`0x8C0C13D0`, 1,447 functions) sits between two library blocks built with another compiler. It calls 180 library functions directly. It touches no hardware except the store queues and the tile accelerator, which it uses to send graphics data itself. So graphics needs a tile-accelerator command translator in katana-recomp; everything else can be replaced at the library boundary.
 - [symbols/swd_us_v1.001.csv](../symbols/swd_us_v1.001.csv) starts the symbol map in OpenOutwars' format.
-- **Headless startup.** The US V1.001 executable recompiles to 4,480 functions across 16 C files. The [eight checks](startup.md) cover logo reads, a retry, three front-end screens, stream events, the post-load gate, pause and resume. One last A press led to 796 level-frame calls by virtual frame 4,650. Windows and Linux agreed on the results. Display, audio output and playable behavior remain unverified.
+- **Headless startup.** The US V1.001 executable recompiles to 4,480 functions across 16 C files. The [nine checks](startup.md) cover logo reads, a retry, three front-end screens, stream events, the post-load gate, pause and resume. One last A press led to 793 level-frame calls by virtual frame 4,650. Windows and Linux agreed on the results. Display, audio output and playable behavior remain unverified.
 - **Discovery.** Katana [9053f80](https://github.com/CodaLilitari/katana-recomp/commit/9053f80c0c2059bee4cc6a1f023720086ec3f38a) found 610,694 code bytes and 85,127 bytes of literals and tables. All 192 distinct relative branch sites reached by this scan resolve. Seven former speculative entries are now cases within their owning functions, accounting for the smaller function count despite increased coverage. Two undecodable marks and register-indirect calls and jumps remain. See the [initial survey](code-layout.md) for the earlier baseline.
 
 ### What changed on 12 December
@@ -43,7 +43,7 @@ The later 97,736-byte sound-bank upload was clobbering the driver header because
 4. **Symbol map.** Grow `symbols/swd_us_v1.001.csv`. Trace the remaining indirect calls and keep inferred names marked as such.
 5. **The `.EXP` containers.** IFF-style `FORM` files of type `TERR` with `TITL`, `TEXT` and `HEAD` chunks, and in `COMMON.EXP` and `SHELL.EXP` a nested `FORM` of type `XOBF` with a `BIN ` chunk. Prologue counts suggest little or no SH-4 code in them, but find the loader before deciding whether the game loads code at run time.
 6. **The GCC version** behind the game code; the decompilation track depends on it.
-7. **CD audio.** Tracks 4 through 14 are listed in the track map. The offline reader handles FLAC-compressed hunks, but audio samples are not exported or mixed.
+7. **CD audio.** Tracks 4 through 14 are listed in the track map. The [track clock and selection checks](startup.md#cd-audio-and-selection) cover playback requests, pause and resume. Verify subcode timing and the high-density audio tracks on hardware. Audio samples still need export and mixing.
 
 ## Gotchas
 

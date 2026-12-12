@@ -18,11 +18,12 @@ Andrei's goals: the Dreamcast release as the base, online PC multiplayer with mo
 
 - [x] Recompile, compile and link the whole boot executable; run headless into Kamui2's initialisation
 - [ ] The game's config: entry point, library versions, any code loaded at run time
-- [x] Interrupts and virtual time carry startup through its vertical-blank waits. See [the eight headless cases](startup.md).
+- [x] Interrupts and virtual time carry startup through its vertical-blank waits. See [the headless cases](startup.md).
 - [x] Reach front-end logic with scripted input, including a prompt retry and three screen handlers
 - [x] Observe 15 selection-stream callbacks, all Desert sectors and repeated frame and object-pair work in [matched headless runs](startup.md)
 - [x] Pause and resume object-pair processing with two Start presses in the level loop
-- [x] [Survey store-queue destinations and check polygon positions](graphics.md) in eight headless cases
+- [x] [Survey store-queue destinations and check polygon positions](graphics.md) in the headless cases
+- [x] Confirm two different selection streams and the track 5 pause and resume sequence with [CD audio timing](startup.md#cd-audio-and-selection)
 - [ ] Verify visible startup movies, the warning screen and the rendered front end
 
 ## Phase 2: playable
