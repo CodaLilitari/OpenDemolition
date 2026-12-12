@@ -115,3 +115,23 @@ The same 21 cases now report `ta.textures`. Each header contributes at most one 
 No case used RGB565, bump, reserved formats or a base at or above 8 MiB. A base can be reused. These totals count submitted references and cannot establish upload sizes, unique texture counts or which texels are visible.
 
 The format mix changes where to start a texture test. For the logo path, all 1,689 YUV422 references select stride. For Desert, 8-bit palette references alone account for about 84% of the total. The same run had 1,226,254 mipmapped references and 150,327 vector-quantized references. Those flags overlap, so keep them separate from the format totals.
+
+### Three reads per submitted reference
+
+With [Katana dc94da3](https://github.com/CodaLilitari/katana-recomp/commit/dc94da36d7569d43f29b88e4b82a72cc8c5cf40a) or a compatible successor, add `--texture-probes` to the full run.
+
+```sh
+python -B tools/check_startup.py PATH_TO_RUNNER ../dc-work/boot/1ST_READ.BIN ../dc-work/tracks --suite all --queues --texture-probes
+```
+
+[The reader](https://github.com/CodaLilitari/katana-recomp/blob/dc94da36d7569d43f29b88e4b82a72cc8c5cf40a/docs/texture-points.md#probe-live-memory) checks the first point, the integer midpoint and the last point in the largest texture level. It uses the current palette and stride registers when the header completes. The output records only counts. Both hosts matched across the 21 cases, including all earlier fields with the probe disabled.
+
+| Case | References with three successful reads | At least two colors among the three |
+| --- | ---: | ---: |
+| `logos` | 1,691 | 1,689 |
+| `shell` | 153,652 | 151,154 |
+| `frames` | 1,269,233 | 1,259,791 |
+| `dagobah` | 1,208,137 | 1,198,014 |
+| `cloudcity` | 1,860,500 | 1,850,095 |
+
+The probe reported zero unsupported descriptors and zero unavailable reads in each run. Three equal colors can occur in an ordinary nonuniform texture, and the memory behind a reference can change before rendering. This checks addressability at submission. It leaves texture correctness, UV coordinates, blending and display output open.

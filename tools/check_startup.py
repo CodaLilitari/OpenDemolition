@@ -340,7 +340,17 @@ def store_queues(log):
     return dict(windows=windows, instructions=len({pc for pc, _ in seen}))
 
 
-def run_case(case, runner, boot, tracks, timeout, queues=False, files=None, paths=None):
+def texture_probes(log, slots):
+    rows = re.findall(r"ta probe sampled=(\d+) differing=(\d+) unsupported=(\d+) unavailable=(\d+)(?=\s|$)", log)
+    if len(rows) != 1:
+        raise ValueError("expected one texture probe summary, rebuild with the pinned Katana runtime")
+    sampled, differing, unsupported, unavailable = map(int, rows[0])
+    if sampled + unsupported + unavailable != slots or differing > sampled:
+        raise ValueError("inconsistent texture probe counts")
+    return dict(sampled=sampled, differing=differing, unsupported=unsupported, unavailable=unavailable)
+
+
+def run_case(case, runner, boot, tracks, timeout, queues=False, files=None, paths=None, probes=False):
     target, script = CASES[case]
     env = {k: v for k, v in os.environ.items() if not k.upper().startswith("KR_")}
     env.update(KR_DISC=str(tracks), KR_TIMEOUT=str(timeout), KR_ABORT_ON_MENU="1",
@@ -353,6 +363,8 @@ def run_case(case, runner, boot, tracks, timeout, queues=False, files=None, path
         env["KR_WATCH_VEC"] = motion.VECTORS
     if queues:
         env["KR_LOG_SQ"] = "1"
+    if probes:
+        env["KR_TEX_PROBE"] = "1"
     if script:
         env["KR_MAPLE_SCRIPT"] = script
     with tempfile.TemporaryDirectory(prefix="swd-test-") as tmp:
@@ -374,6 +386,8 @@ def run_case(case, runner, boot, tracks, timeout, queues=False, files=None, path
                 data["comparisons"] = motion.compare(paths)
     if queues:
         data["sq"] = store_queues(log)
+    if probes:
+        data["probes"] = texture_probes(log, data["ta"]["textures"]["slots"])
     return data
 
 
@@ -383,6 +397,8 @@ def main():
     parser.add_argument("boot", type=Path, help="local US V1.001 boot executable")
     parser.add_argument("tracks", type=Path, help="track directory produced by dcdisc.py tracks")
     parser.add_argument("--queues", action="store_true", help="also summarize store-queue address windows")
+    parser.add_argument("--texture-probes", action="store_true",
+                        help="sample three positions per texture reference and report aggregate counts")
     selection = parser.add_mutually_exclusive_group()
     selection.add_argument("--case", choices=CASES, help="run a single case")
     selection.add_argument("--suite", choices=("startup", "arenas", "motion", "all"), default="startup",
@@ -404,7 +420,7 @@ def main():
         files = arena_checks.layout(args.tracks / "track15.iso") if any(n in LOADED for n in cases) else None
         for case in cases:
             data = run_case(case, args.runner.resolve(strict=True), args.boot.resolve(),
-                            args.tracks.resolve(), args.timeout, args.queues, files, paths)
+                            args.tracks.resolve(), args.timeout, args.queues, files, paths, probes=args.texture_probes)
             print(json.dumps(dict(case=case, **data), sort_keys=True), flush=True)
     except (OSError, ValueError, subprocess.TimeoutExpired) as exc:
         print(f"{case} failed. {exc}", file=sys.stderr)

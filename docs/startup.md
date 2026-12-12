@@ -34,6 +34,7 @@ The checker verifies the track layout in `disc.toc` and hashes the boot file and
 | [`--suite motion`](motion.md) | Three matched Desert runs, including `frames` |
 | `--suite all` | All 21 distinct cases, including three selection variants |
 | `--queues` | Include a store-queue summary with any of the above |
+| `--texture-probes` | Check [three points per texture reference](graphics.md#three-reads-per-submitted-reference) and report aggregate counters |
 
 The [cross-platform results](arenas.md#cross-platform-retest) used [Katana 053383d](https://github.com/CodaLilitari/katana-recomp/commit/053383d1996b8b2882cc6fcf7f93b7f1c9f26555) and a fresh trace build. For level cases the checks also verify the [ten EXP layouts](containers.md), the filename and bundle arguments, object counts, the order of screen entries and a post-load input poll. A single motion case reports sample measurements. Run the full motion suite to compare inputs. The default diagnostic timeout is 60 seconds per case. A separate subprocess deadline allows ten more seconds. Use `--timeout` on slower machines.
 

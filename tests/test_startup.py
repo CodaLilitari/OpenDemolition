@@ -168,6 +168,14 @@ class TraceTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             check.geometry(original + "\n" + original)
 
+    def test_texture_probes(self):
+        line = "ta probe sampled=5 differing=3 unsupported=1 unavailable=2"
+        self.assertEqual(check.texture_probes(line, 8),
+                         dict(sampled=5, differing=3, unsupported=1, unavailable=2))
+        for log in ("", line + "\n" + line, line.replace("=3", "=6"), line.replace("=2", "=1")):
+            with self.assertRaises(ValueError):
+                check.texture_probes(log, 8)
+
     def test_texture_references(self):
         line = ("ta textures slots=4 secondary=1 bases=2 high=1 linear=1 stride=1 mip=2 vq=1 "
                 "invalid_dual=0 formats=1,1,0,0,0,1,1,0")
