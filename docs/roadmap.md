@@ -1,6 +1,6 @@
 # OpenDemolition roadmap
 
-[OpenDemolition](../README.md) targets a native PC build of the Dreamcast release. The current [headless tests](startup.md) reach all eight level loops. The next visible milestone is a rendered frame. Online multiplayer, HD texture packs and mouse and keyboard support are longer-term goals.
+[OpenDemolition](../README.md) targets a native PC build of the Dreamcast release. The current [headless tests](startup.md) reach all eight level loops. The [offline preview](preview.md) reconstructs selected frames. The next visual milestone is to compare those frames with console output and verify presentation over time. Online multiplayer, HD texture packs and mouse and keyboard support are longer-term goals.
 
 **The approach** (agreed 9 December 2026) is [katana-recomp](https://github.com/CodaLilitari/katana-recomp)'s design ([architecture](https://github.com/CodaLilitari/katana-recomp/blob/main/docs/architecture.md)): recompile Luxoflux's game code ahead of time, replace the SDK libraries the game calls (Shinobi 1.68, Kamui2, CRI ADX/ADXF and Sofdec) with native code, and handle hardware at register level only where the game's own code touches it directly. The generic work happens in katana-recomp, which this repository uses as a submodule; this repository holds what is specific to Demolition.
 
@@ -28,6 +28,8 @@
 - [x] Reach [all eight level loops](arenas.md) using timed direction changes and verify selected resources
 - [x] Compare [vehicle and camera positions](motion.md) under neutral, Up and Up + Right input
 - [x] Resolve the observed differences in Hoth, Mos Eisley and the steering case on the two tested builds ([FSCA retest](arenas.md#cross-platform-retest))
+- [x] [Inspect offline render requests](preview.md) in all eight arenas and compare 21 RGB hashes across three compiler builds
+- [ ] Compare against independent hardware captures and test framebuffer writes and scanout
 - [ ] Verify visible startup movies, the warning screen and the rendered front end
 
 ## Phase 2: playable

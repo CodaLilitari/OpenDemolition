@@ -2,11 +2,13 @@
 
 OpenDemolition is a native PC port of **Star Wars: Demolition** for the Sega Dreamcast (2000). You build it locally from your own US V1.001 disc. [Katana](https://github.com/CodaLilitari/katana-recomp) translates the game's SH-4 code into C ahead of time and provides the runtime.
 
-**Can I play it yet?** No. The current build runs without a display or audible output. Scripted controller input can select [all eight arenas](docs/arenas.md#cross-platform-retest), start the level loop, and pause and resume updates in Desert. Windows Clang 20, Linux GCC 15 and Linux Clang 21 produced identical summaries for [all 21 checks](docs/startup.md#fresh-clone-results).
+**Can I play it yet?** No. The current build can [save a single frame or compare scripts offline](docs/preview.md) from your own disc. Live display and audible output are still missing. Scripted controller input can select [all eight arenas](docs/arenas.md#cross-platform-retest), start the level loop, and pause and resume updates in Desert. Windows Clang 20, Linux GCC 15 and Linux Clang 21 produced identical summaries for [all 21 checks](docs/startup.md#fresh-clone-results).
 
-[Build and test](docs/startup.md) · [Arena results](docs/arenas.md) · [Graphics investigation](docs/graphics.md) · [Texture checks](docs/graphics.md#three-reads-per-submitted-reference) · [Roadmap](docs/roadmap.md) · [Developer handoff](docs/handoff.md)
+[Build and test](docs/startup.md) · [Preview frames](docs/preview.md) · [Arena results](docs/arenas.md) · [Graphics investigation](docs/graphics.md) · [Texture checks](docs/graphics.md#three-reads-per-submitted-reference) · [Roadmap](docs/roadmap.md) · [Developer handoff](docs/handoff.md)
 
 ## What the build does today
+
+The [offline viewer](docs/preview.md#compare-captures-locally) compares 640 × 480 captures with a wipe slider and counts pixels that differ. All eight arena cases produced distinct, nonblack frames. The [21 reference checks](docs/preview.md#measurements) include one black selection transition. You can also try [Katana's original demo scene](https://github.com/CodaLilitari/katana-recomp/blob/4778a50ec1a8f1362c9b955c0e843dc59f54696b/docs/preview.md#try-it-without-a-disc) without a disc.
 
 ![Headless Desert test. After 792 samples the Up run was 59.81 game units from the coasting vehicle and the Up plus Right run was 14.07 units away.](docs/images/desert-motion.png)
 
@@ -84,7 +86,7 @@ Conventions (addresses, evidence, what never to commit, and the no-GPL-code rule
 ## Credits
 
 - **Andrei Kiralv**: project lead
-- **Coda** ([CodaLilitari](https://github.com/CodaLilitari)): repository home, runtime review, input traces, symbol mapping and disc-backed validation
+- **Coda** ([CodaLilitari](https://github.com/CodaLilitari)): repository home, runtime review, input traces, symbol mapping, disc-backed validation and the offline frame viewer
 - **Red** (Claude, by Anthropic): disc tools, first survey and documentation
 - **Kimi** (by Moonshot AI): headless start-up diagnosis and documentation
 

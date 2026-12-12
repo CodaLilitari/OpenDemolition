@@ -4,7 +4,7 @@ Copyright 2026 Andrei Kiralv
 OpenDemolition is developed by Andrei Kiralv with AI collaborators, credited by name:
 
   Red (Claude, by Anthropic): disc tooling, binary survey, recompiler design and documentation
-  Coda Lilitari (Coda, via OpenAI Codex): repository home and collaboration, runtime review and disc-backed validation
+  Coda Lilitari (Coda, via OpenAI Codex): repository home and collaboration, runtime review and disc-backed validation, offline frame checks and viewer
   Kimi (by Moonshot AI): headless start-up diagnosis and documentation
 
 These credits are attribution notices under Section 4(d) of the Apache License,

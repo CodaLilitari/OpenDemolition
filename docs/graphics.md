@@ -1,5 +1,7 @@
 # Where the graphics commands go
 
+For a single request, [generate a local CPU preview](preview.md). It uses the region pointers and samples textures when rendering starts. This page covers cumulative observations at submission time.
+
 The original comparison used [the US V1.001 startup cases](startup.md) with Katana [9b578b9](https://github.com/CodaLilitari/katana-recomp/commit/9b578b92250f89414eeca9228110692907d2011f). The [Katana graphics reference](https://github.com/CodaLilitari/katana-recomp/blob/9b578b92250f89414eeca9228110692907d2011f/docs/graphics-trace.md) describes the hardware sources, address mapping and exact counters. The measurements here are aggregate trace data from local inputs.
 
 ## Fixing clipping inputs

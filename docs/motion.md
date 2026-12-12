@@ -54,4 +54,4 @@ The checker requires a common prefix, a first difference during frames 4,000–4
 
 After the [FSCA retest](arenas.md#cross-platform-retest) with [Katana 053383d](https://github.com/CodaLilitari/katana-recomp/commit/053383d1996b8b2882cc6fcf7f93b7f1c9f26555), all three hashes remained unchanged. Both builds stopped at cycle 15,500,004,825 for `steer`.
 
-These observations establish an input-dependent change in two transforms. They leave screen appearance, collision fidelity, camera quality and agreement with console physics unverified.
+These observations establish an input-dependent change in two transforms. The [offline viewer](preview.md#compare-captures-locally) can compare the three final requests with `--suite motion`. Neither these measurements nor the preview establish collision fidelity, camera quality or agreement with console physics.

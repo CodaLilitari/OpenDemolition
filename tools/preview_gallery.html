@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<title>OpenDemolition · Frame viewer</title>
+<style>
+:root{color-scheme:dark;--fg:#f1f4fa;--low:#aebaca;--edge:#2c3849;--paper:#131b28;--gold:#ffc865;--aqua:#79e3db}
+*{box-sizing:border-box}
+body{margin:0;background:#0b1019;color:var(--fg);font:15px/1.45 system-ui,sans-serif}
+main{width:min(1224px,94%);margin:0 auto;padding-bottom:24px}
+header,.line,.toolbar,.nav,.modes{display:flex;align-items:center;gap:12px}
+header{padding:16px 0;border-bottom:1px solid var(--edge);margin-bottom:18px;flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:11px;font-size:22px;font-weight:850;letter-spacing:-.8px}
+.logo svg{color:var(--gold);width:34px}
+.tag,.key,dt,.index{font:600 11px/1.5 ui-monospace,Consolas,monospace;letter-spacing:1.15px;text-transform:uppercase;color:var(--low)}
+.tag{padding:3px 8px;border:1px solid var(--edge);border-radius:4px}
+.local{margin-left:auto;display:flex;align-items:center;gap:7px;color:var(--aqua);font-size:13px}
+.local:before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+button,select{font:inherit;color:inherit;cursor:pointer}
+button,select,.modes{border-radius:6px;border:1px solid var(--edge);background:var(--paper)}
+button{padding:7px 13px;font-weight:600;font-size:14px}
+button:hover,select:hover{border-color:#74869a}
+:focus-visible{outline:3px solid var(--aqua);outline-offset:2px}
+select{width:100%;font-weight:600;padding:9px 10px;min-height:43px}
+.toolbar{justify-content:space-between;margin-bottom:14px}
+.nav button{width:38px;height:38px;font-size:21px;line-height:1;padding:0}
+.modes{padding:3px;gap:0}
+.modes button{background:transparent;border:0;color:var(--low);border-radius:4px}
+.modes button[aria-pressed=true]{background:var(--gold);color:#121824}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:22px;align-items:start}
+.stage{background:#03060b;overflow:hidden;border:1px solid var(--edge);border-radius:10px;position:relative;
+       display:grid;place-items:center;background-image:linear-gradient(135deg,#0f1722,#05080e)}
+canvas{display:block;width:min(100%,max(640px,80vh));height:auto;max-width:100%;image-rendering:pixelated;background:#000}
+.caption{display:flex;flex-wrap:wrap;align-items:center;gap:5px 15px;color:var(--low);font-size:13px;padding:11px 0}
+.caption strong{color:var(--fg);font-size:15px}
+#message{margin-left:auto;color:var(--aqua);font-variant-numeric:tabular-nums}
+aside{min-width:0;background:var(--paper);padding:17px 18px;border-radius:10px;border:1px solid var(--edge)}
+.key{display:block;margin-bottom:6px}
+.key b{color:var(--gold);margin-right:7px;font-size:13px}
+.secondary{margin-top:14px}.secondary b{color:var(--aqua)}
+.line{justify-content:space-between}
+input{width:100%;accent-color:var(--gold);margin:0;cursor:ew-resize}
+#slider{margin:9px 0 8px}
+#slider small{display:block;min-width:42px;text-align:right}
+h1{font-size:24px;line-height:1.2;margin:0;letter-spacing:-.5px}
+h2{font-size:16px;line-height:1.2;font-weight:650;margin:18px 0 12px}
+p{margin:10px 0;color:var(--low);font-size:13px}
+dl{margin:16px 0 12px;border-top:1px solid var(--edge);padding-top:14px;display:grid;grid-template-columns:1fr 1fr;gap:12px}
+dt{letter-spacing:.6px;font-size:10px}
+dd{font-size:18px;margin:2px 0 0;font-weight:600;font-variant-numeric:tabular-nums}
+details{border-top:1px solid var(--edge);padding-top:12px}
+summary{cursor:pointer;color:var(--low);font-size:13px}
+code{display:block;color:var(--aqua);font:12px/1.5 ui-monospace,Consolas,monospace;overflow-wrap:anywhere}
+#rail{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x proximity;padding:4px 3px 12px;scrollbar-color:#425168 transparent}
+#rail button{flex:0 0 137px;padding:4px;overflow:hidden;text-align:left;scroll-snap-align:center}
+#rail img{display:block;width:100%;aspect-ratio:4/3;object-fit:contain;background:#000;border-radius:3px}
+#rail span{display:block;padding:5px 3px 1px;font-size:12px;white-space:nowrap}
+#rail [aria-current=true]{border-color:var(--gold);color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold)}
+footer{border-top:1px solid var(--edge);margin-top:7px;padding-top:4px}
+footer p{max-width:96ch}
+[hidden]{display:none!important}
+@media(max-width:920px){
+.layout{grid-template-columns:1fr;gap:4px}aside{display:grid;grid-template-columns:1fr 1fr;gap:10px 16px}
+.secondary{margin-top:0}aside:has(#secondary[hidden])>div:first-child{grid-column:1/-1}dl,details,aside p,#slider{grid-column:1/-1;margin:0}
+dl{grid-template-columns:repeat(4,1fr)}.key{font-size:10px}aside{padding:14px}
+}
+@media(max-width:590px){
+header{margin-bottom:12px;gap:6px}.logo{font-size:18px}.tag{display:none}h1{font-size:21px}
+.toolbar{flex-wrap:wrap;gap:10px}.modes{order:3;width:100%}.modes button{flex:1}.nav{gap:7px}
+#message{margin-left:0;width:100%}.caption{gap:4px 10px}aside{padding:12px;gap:12px}
+select{font-size:14px;padding:9px 5px}dl{grid-template-columns:repeat(2,1fr);gap:8px}
+#rail button{flex-basis:117px}.local{font-size:11px}.index{font-size:10px}.logo svg{width:27px}
+}
+</style>
+</head>
+<body>
+<main>
+<header>
+<div class="logo">
+<svg viewBox="0 0 42 36" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M8 2h25l8 16-8 16H8L0 18zM12 8 7 18l5 10h17l5-10-5-10z"/><path d="M14 12h8l-5 12H9zm10 0h5l3 6-3 6H19z"/></svg>
+OpenDemolition
+</div>
+<span class="tag">US V1.001</span><span class="tag">CPU preview</span>
+<span class="local">Local copy</span>
+</header>
+<div class="toolbar">
+<h1>Frame viewer</h1>
+<div class="modes" role="group" aria-label="View mode">
+<button data-mode="single" aria-pressed="true">Single</button>
+<button data-mode="wipe" aria-pressed="false">Wipe</button>
+<button data-mode="diff" aria-pressed="false">Difference</button>
+</div>
+<div class="nav"><span id="index" class="index"></span>
+<button id="prev" aria-label="Previous capture">←</button>
+<button id="next" aria-label="Next capture">→</button></div>
+</div>
+<div class="layout">
+<section aria-label="Preview">
+<div class="stage"><canvas id="screen" width="640" height="480" role="img" aria-label="Loading preview"></canvas></div>
+<div class="caption" aria-live="polite"><strong id="caption"></strong><span id="size"></span><span id="message"></span></div>
+</section>
+<aside>
+<div><label class="key" for="first"><b>A</b>Capture</label><select id="first"></select></div>
+<div class="secondary" id="secondary"><label class="key" for="second"><b>B</b>Compare with</label><select id="second"></select></div>
+<div id="slider"><label class="key" for="split">Wipe position</label>
+<div class="line"><input id="split" type="range" min="0" max="100" value="50"><small id="percent"></small></div></div>
+<dl id="metrics"></dl>
+<details><summary>Capture A · verification</summary>
+<p id="evidence"></p>
+<p>SHA-256 of RGB bytes</p><code id="signature"></code>
+</details>
+<p id="description"></p>
+</aside>
+</div>
+<section><h2 id="count">Captures</h2><div id="rail" aria-label="Choose capture A"></div></section>
+<footer><p>One render request per script, reconstructed by Katana from local inputs. Timing, viewpoints and content may differ across runs. This file includes game imagery. Keep it outside public repositories.</p></footer>
+<noscript>Enable JavaScript locally to compare frames.</noscript>
+</main>
+<script type="application/json" id="records">__VERIFIED_FRAMES__</script>
+<script>
+"use strict";
+const byId = id => document.getElementById(id);
+const rows = JSON.parse(byId("records").textContent);
+const first = byId("first"), second = byId("second"), split = byId("split");
+const screenEl = byId("screen"), ctx = screenEl.getContext("2d", {willReadFrequently: true});
+const rail = byId("rail"), modes = document.querySelectorAll("[data-mode]");
+const format = n => n.toLocaleString("en-US");
+const titles = {
+  frames:"Desert · Coast", drive:"Desert · Up", steer:"Desert · Up + Right",
+  pause:"Pause", resume:"Resume", logos:"Logos", retry:"Prompt retry", shell:"Front end",
+  select:"Selection", select1:"Selection 2", desert:"Desert load", frames1:"Alternate start",
+  right2450:"Right at 2450", right2700:"Right at 2700", hoth:"Hoth", naboo:"Naboo",
+  deathstar:"Death Star", dagobah:"Dagobah", moseisley:"Mos Eisley", yavin4:"Yavin 4", cloudcity:"Cloud City"
+};
+const label = row => titles[row.case] || row.case;
+const shots = rows.map((row, i) => {
+  const name = label(row);
+  for (const menu of [first, second]) menu.add(new Option(name, i));
+  const button = document.createElement("button"), img = new Image();
+  img.alt = "";
+  img.src = "data:image/png;base64," + row.png;
+  const caption = document.createElement("span");
+  caption.textContent = name;
+  button.append(img, caption);
+  button.addEventListener("click", () => choose(i));
+  rail.append(button);
+  return img;
+});
+let mode = "single", current = null, generation = 0;
+function ref(name, fallback) {
+  const index = rows.findIndex(row => row.case === name);
+  return index < 0 ? fallback : index;
+}
+function centerActive() {
+  const active = rail.children[first.selectedIndex];
+  rail.scrollLeft = active.offsetLeft - rail.offsetLeft - (rail.clientWidth - active.offsetWidth)/2;
+}
+function choose(i) {
+  const old = first.selectedIndex;
+  first.selectedIndex = (i + rows.length) % rows.length;
+  if (first.selectedIndex === second.selectedIndex && first.selectedIndex !== old) second.selectedIndex = old;
+  update();
+}
+function metrics(row) {
+  const table = byId("metrics");
+  table.replaceChildren();
+  for (const [name, value] of [["Request", row.request], ["Triangles", row.triangles],
+      ["Textured samples", row.sampled], ["Sorted fragments", row.sorted],
+      ["Pixels written", row.touched], ["Nonblack pixels", row.nonblack],
+      ["Skipped strips", row.dropped], ["Texture misses", row.missing]]) {
+    const cell = document.createElement("div");
+    const key = document.createElement("dt"), count = document.createElement("dd");
+    key.textContent = name;
+    count.textContent = format(value);
+    cell.append(key, count);
+    table.append(cell);
+  }
+  byId("signature").textContent = row.rgb_sha256;
+  byId("evidence").textContent = row.case + " · cycle " + format(row.cycle)
+    + " · " + row.regions + " region visits · " + row.segments + " segments. "
+    + "RGB, counters and the ordinary trace summary matched the reference.";
+}
+function wipe() {
+  if (!current || mode !== "wipe") return;
+  const x = Math.round(screenEl.width * Number(split.value)/100);
+  byId("percent").textContent = split.value + "%";
+  ctx.drawImage(current.b, 0, 0);
+  if (x) ctx.drawImage(current.a, 0, 0, x, screenEl.height, 0, 0, x, screenEl.height);
+  if (x && x < screenEl.width) {
+    ctx.fillStyle = "#ffcf79";
+    ctx.fillRect(x, 0, 1, screenEl.height);
+  }
+}
+function difference(a, b) {
+  const w = screenEl.width, h = screenEl.height;
+  ctx.drawImage(a, 0, 0);
+  const diff = ctx.getImageData(0, 0, w, h);
+  ctx.drawImage(b, 0, 0);
+  const data = ctx.getImageData(0, 0, w, h).data;
+  let count = 0;
+  for (let p = 0; p < data.length; p += 4) {
+    let changed = 0;
+    for (let j = p; j < p+3; ++j) {
+      const d = Math.abs(diff.data[j] - data[j]);
+      changed |= d;
+      diff.data[j] = d;
+    }
+    if (changed) ++count;
+  }
+  if (mode === "diff") ctx.putImageData(diff, 0, 0);
+  return format(count) + " pixels differ · " + (100*count/(w*h)).toFixed(2) + "%";
+}
+async function update() {
+  const ticket = ++generation;
+  current = null;
+  const i = first.selectedIndex, j = second.selectedIndex;
+  const a = rows[i], b = rows[j];
+  const pair = mode !== "single";
+  const caption = label(a) + (pair ? " / " + label(b) : "");
+  byId("secondary").hidden = !pair;
+  byId("slider").hidden = mode !== "wipe";
+  byId("caption").textContent = caption;
+  byId("index").textContent = (i+1) + " / " + rows.length;
+  byId("size").textContent = a.width + " × " + a.height;
+  byId("count").textContent = "Captures · " + rows.length;
+  byId("description").textContent = mode === "diff"
+      ? "Absolute RGB difference, channel by channel. Black means identical. Counts above refer to A."
+      : mode === "wipe" ? "Drag the slider to see A on the left and B on the right. Counts refer to A."
+      : a.nonblack === 0 ? "This request is entirely black. The capture passed its checks."
+      : "Use ← and → to browse. Switch to Wipe or Difference to compare two captures.";
+  byId("message").textContent = "Loading…";
+  for (const button of modes) button.setAttribute("aria-pressed", button.dataset.mode === mode);
+  for (const [n, tile] of Array.from(rail.children).entries()) tile.setAttribute("aria-current", n === i);
+  metrics(a);
+  centerActive();
+  screenEl.setAttribute("aria-label", caption + " · " + mode);
+  try {
+    await Promise.all([shots[i].decode(), ...(pair ? [shots[j].decode()] : [])]);
+    if (ticket !== generation) return;
+    screenEl.width = a.width;
+    screenEl.height = a.height;
+    if (pair && (a.width !== b.width || a.height !== b.height)) throw Error("Different dimensions");
+    current = {a:shots[i], b:shots[j]};
+    if (pair) {
+      byId("message").textContent = difference(current.a, current.b);
+      wipe();
+    } else {
+      ctx.drawImage(current.a, 0, 0);
+      byId("message").textContent = "Reference matched";
+    }
+  } catch (e) {
+    if (ticket !== generation) return;
+    ctx.clearRect(0, 0, screenEl.width, screenEl.height);
+    byId("message").textContent = "Could not display this capture.";
+  }
+}
+first.selectedIndex = ref("frames", 0);
+second.selectedIndex = ref("drive", (first.selectedIndex + 1) % rows.length);
+first.addEventListener("change", update);
+second.addEventListener("change", update);
+split.addEventListener("input", wipe);
+byId("prev").onclick = () => choose(first.selectedIndex - 1);
+byId("next").onclick = () => choose(first.selectedIndex + 1);
+for (const button of modes) button.onclick = () => { mode = button.dataset.mode; update(); };
+document.addEventListener("keydown", event => {
+  if (event.altKey || event.ctrlKey || event.metaKey || event.target.matches("input, select")) return;
+  if (event.key === "ArrowRight" || event.key === "ArrowLeft") {
+    event.preventDefault();
+    choose(first.selectedIndex + (event.key === "ArrowRight" ? 1 : -1));
+  }
+});
+window.addEventListener("resize", centerActive);
+update();
+</script>
+</body>
+</html>

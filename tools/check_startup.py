@@ -96,6 +96,14 @@ def verify_hash(path, expected):
         raise ValueError(f"{path.name} does not match the tested US V1.001 input")
 
 
+def verify_inputs(boot, tracks):
+    builds = json.loads((ROOT / "data/known-files.json").read_text(encoding="utf-8"))["builds"]
+    verify_hash(boot, builds[0]["boot_file"]["sha256"])
+    verify_toc(tracks / "disc.toc")
+    for name, sha in DATA_TRACKS.items():
+        verify_hash(tracks / name, sha)
+
+
 def trace_rows(log, prefix, pattern):
     """Require every line with this prefix to match the complete record format."""
     lines = re.findall(r"^(?:katana-recomp: )?" + re.escape(prefix) + r"([^\n]*)", log, re.MULTILINE)
@@ -375,7 +383,9 @@ def texture_probes(log, slots):
     return dict(sampled=sampled, differing=differing, unsupported=unsupported, unavailable=unavailable)
 
 
-def run_case(case, runner, boot, tracks, timeout, queues=False, files=None, paths=None, probes=False):
+def execute_case(case, runner, boot, tracks, timeout, queues=False, files=None, paths=None, probes=False,
+                 *, preview_request=None):
+    """Use the same inputs, time budget and evidence checks with or without a preview."""
     target, script = CASES[case]
     env = {k: v for k, v in os.environ.items() if not k.upper().startswith("KR_")}
     env.update(KR_DISC=str(tracks), KR_TIMEOUT=str(timeout), KR_ABORT_ON_MENU="1",
@@ -392,15 +402,20 @@ def run_case(case, runner, boot, tracks, timeout, queues=False, files=None, path
         env["KR_TEX_PROBE"] = "1"
     if script:
         env["KR_MAPLE_SCRIPT"] = script
+    if preview_request is not None:
+        env.update(KR_PREVIEW_REQUEST=str(preview_request), KR_PREVIEW_RGB="1")
     with tempfile.TemporaryDirectory(prefix="swd-test-") as tmp:
         result = subprocess.run([runner, boot], env=env, cwd=tmp, timeout=timeout + 10,
-                                stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
-    log = result.stdout.decode("utf-8", errors="replace")
+                                stdout=subprocess.PIPE,
+                                stderr=subprocess.STDOUT if preview_request is None else subprocess.PIPE)
+    trace = result.stdout if preview_request is None else result.stderr
+    log = trace.decode("utf-8", errors="replace")
     if result.returncode:
         check_errors(log)
         detail = [line for line in log.splitlines() if line.startswith("katana-recomp:")
                   and "watch " not in line]
-        raise ValueError(f"runner exited {result.returncode}. " + " ".join(detail[-5:]))
+        problem = [line for line in detail if line.startswith("katana-recomp: preview ")]
+        raise ValueError(f"runner exited {result.returncode}. " + " ".join(problem or detail[-5:]))
     data = observations(case, log, files)
     if case in motion.CASES:
         points = motion.samples(log, data["hits"][motion.ENTRY])
@@ -413,7 +428,11 @@ def run_case(case, runner, boot, tracks, timeout, queues=False, files=None, path
         data["sq"] = store_queues(log)
     if probes:
         data["probes"] = texture_probes(log, data["ta"]["textures"]["slots"])
-    return data
+    return data, log, result.stdout
+
+
+def run_case(case, runner, boot, tracks, timeout, queues=False, files=None, paths=None, probes=False):
+    return execute_case(case, runner, boot, tracks, timeout, queues, files, paths, probes)[0]
 
 
 def main():
@@ -434,11 +453,7 @@ def main():
         parser.error("--timeout must be positive")
     case = "inputs"
     try:
-        boot = json.loads((ROOT / "data/known-files.json").read_text(encoding="utf-8"))["builds"][0]["boot_file"]
-        verify_hash(args.boot, boot["sha256"])
-        verify_toc(args.tracks / "disc.toc")
-        for name, sha in DATA_TRACKS.items():
-            verify_hash(args.tracks / name, sha)
+        verify_inputs(args.boot, args.tracks)
         suites = {"startup": STARTUP, "arenas": arena_checks.ARENAS, "motion": motion.CASES, "all": CASES}
         paths = {}
         cases = [args.case] if args.case else suites[args.suite]

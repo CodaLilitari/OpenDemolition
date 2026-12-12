@@ -15,7 +15,7 @@ python -B katana-recomp/tools/headless.py ../dc-work/boot/1ST_READ.BIN --scratch
 
 The strict track export uses [libFLAC](https://github.com/CodaLilitari/katana-recomp/blob/8418b1f520312ddedc538f9d417731355b8f7229/docs/chd.md) for mixed hunks. On Windows, set `KR_LIBFLAC` to the absolute path of a trusted library or export under Linux. Pre-existing output files block export. In a strict Linux export all three SHA-256 digests matched the previous data tracks. That includes the 148 sectors of track 1 and 147 of track 3 previously filled with zeros. The data tracks and `disc.toc` can be used by either build. CD audio samples are absent.
 
-The last command prints the new executable path. On Windows, add `--cc "C:\Program Files\LLVM\bin\clang.exe"` if LLVM is outside `PATH`. See the [Katana runner guide](https://github.com/CodaLilitari/katana-recomp/blob/8418b1f520312ddedc538f9d417731355b8f7229/docs/headless.md) for compiler options and diagnostic limits.
+The last command prints the new executable path. On Windows, add `--cc "C:\Program Files\LLVM\bin\clang.exe"` if LLVM is outside `PATH`. See the [Katana runner guide](https://github.com/CodaLilitari/katana-recomp/blob/4778a50ec1a8f1362c9b955c0e843dc59f54696b/docs/headless.md) for compiler options and diagnostic limits.
 
 ## Check the build
 
@@ -44,6 +44,10 @@ tracing requires one complete summary with zero untracked sites.
 | `--texture-probes` | Check [three points per texture reference](graphics.md#three-reads-per-submitted-reference) and report aggregate counters |
 
 The [cross-platform results](arenas.md#cross-platform-retest) used [Katana 053383d](https://github.com/CodaLilitari/katana-recomp/commit/053383d1996b8b2882cc6fcf7f93b7f1c9f26555) and a fresh trace build. For level cases the checks also verify the [ten EXP layouts](containers.md), the filename and bundle arguments, object counts, the order of screen entries and a post-load input poll. A single motion case reports sample measurements. Run the full motion suite to compare inputs. The default diagnostic timeout is 60 seconds per case. A separate subprocess deadline allows ten more seconds. Use `--timeout` on slower machines.
+
+## Inspect a selected render request
+
+[The frame checker](preview.md) uses the same verified inputs and case definitions. You can save an individual local PNG, compare the eight arenas, or generate an offline viewer for all 21 cases. Its additional checks do not change the reference format below.
 
 ## Compare a full report
 
