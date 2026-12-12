@@ -1,8 +1,59 @@
 # Code layout of 1ST_READ.BIN (US V1.001)
 
-First pass with katana-recomp's analysis tools (`tools/sh4scan.py`, `tools/hwscan.py`, `tools/strxref.py`) on 9 December 2026. Addresses are in the boot executable loaded at `0x8C010000` (SHA-256 `5a2e46e7…efbace0f`). Counts are lower bounds: function discovery follows calls, literal pools, jump tables and code pointers, so code reached only through computed addresses may still be missing.
+The first survey used Katana on 9 December 2026. The repeat scan below
+uses the same US V1.001 boot executable at `0x8C010000`
+([SHA-256](../data/known-files.json) `5a2e46e7…efbace0f`).
+Function counts are candidates. Pointer and gap scans can admit data,
+and computed branches can hide code.
 
-## Code and data
+## Repeat scan on 12 December 2026
+
+From the [recursive checkout](../README.md#bring-your-own-disc), use
+the executable from [the build guide](startup.md#build-once) and
+[Katana fba99a7](https://github.com/CodaLilitari/katana-recomp/commit/fba99a7c20e0dc6f27e843910bc6b25d930e0557).
+Keep the reports in your local work directory.
+
+```sh
+python -B katana-recomp/tools/sh4scan.py ../dc-work/boot/1ST_READ.BIN --json ../dc-work/functions.json
+python -B katana-recomp/tools/strxref.py ../dc-work/boot/1ST_READ.BIN --names ../dc-work/names.csv
+python -B katana-recomp/tools/hwscan.py ../dc-work/boot/1ST_READ.BIN --names ../dc-work/names.csv --tsv ../dc-work/hardware.tsv
+```
+
+| Measurement | Result |
+| --- | ---: |
+| Discovered function entries | 4,480 |
+| Distinct instruction addresses | 305,347 |
+| Bytes classified as code | 610,694 |
+| Bytes classified as literals or tables | 85,127 |
+| Relative table records / distinct relative branch sites | 201 / 192 |
+| Absolute table records / distinct absolute branch sites | 3 / 3 |
+| Unresolved JSR / JMP records | 1,472 / 81 |
+| Undecodable addresses reached | 2 |
+| Name candidates from strings | 32 |
+| Hardware-site rows before manual review | 1,331 |
+
+The function list splits into one starting entry, 2,533 call targets,
+150 tail targets, 943 pointer candidates and 853 gap-scan candidates.
+A function can share a tail with another function. The command counts
+table records per function. To count distinct branch sites, take the
+union of the keys in each function's `braf_targets` or
+`absolute_tables` in [the analysis result](https://github.com/CodaLilitari/katana-recomp/blob/fba99a7c20e0dc6f27e843910bc6b25d930e0557/recomp/sh4/analysis.py).
+
+Filtering `functions.json` to entries from `0x8C04D740` inclusive to
+`0x8C0C13D0` exclusive gives **1,459 candidate game functions**.
+Taking the union of their `calls` arrays gives 78 destinations in the
+lower library range and 103 in the upper range. Count the five libgcc
+destinations separately. The 655 unresolved JSR records in the game
+range refer to 632 distinct instruction addresses. None of these counts
+proves that every candidate executes.
+
+## Original survey on 9 December 2026
+
+The following sections preserve the original analyst's counts and
+compiler inferences. The executable stayed the same as the scanner
+changed.
+
+### Code and data
 
 | Range | Contents | Evidence |
 | --- | --- | --- |
@@ -15,7 +66,7 @@ First pass with katana-recomp's analysis tools (`tools/sh4scan.py`, `tools/hwsca
 
 Discovery found 4,403 functions and 603 KB of code: 1,447 in the game, 2,940 in the libraries, 16 libgcc helpers.
 
-## Two compilers
+### Two compilers
 
 The game and the libraries were built with different compilers, which is what draws the boundaries above so sharply:
 
@@ -23,11 +74,11 @@ The game and the libraries were built with different compilers, which is what dr
 - **Library code** saves them in descending order starting at `r14` and never calls the libgcc helpers. That fits Hitachi's SHC compiler, which Sega shipped with the Katana SDK, but it is a guess from style alone.
 - No function in `0x8C04D740`–`0x8C0C13D0` has the library style, and only a handful of functions outside it have the game style.
 
-## The library boundary
+### The library boundary
 
 Game code calls **180 distinct library functions** directly: 77 in the low library range (CRI and Shinobi) and 103 in the high one (Kamui2, Shinobi, C library), plus 5 libgcc helpers. That is the boundary the native replacements have to cover. Another 600 calls in game code go through registers that are not resolved yet (the game's own function tables, and possibly library calls through pointers). Libraries call into game code directly only once; callbacks registered through pointers are not counted yet.
 
-## Hardware the game's own code touches
+### Hardware the game's own code touches
 
 From `tools/hwscan.py`, after its filters for masks and floats. The libraries account for everything else.
 

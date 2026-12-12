@@ -85,6 +85,27 @@ updating any reference. Matching summaries only cover the recorded
 measurements. They cannot verify the image, sound or every intermediate
 value.
 
+## Fresh clone results
+
+On 12 December 2026 we built [OpenDemolition 5694326](https://github.com/CodaLilitari/OpenDemolition/commit/56943262f413b9c44da4086ae96661cc9a2c7c2a)
+with [Katana fba99a7](https://github.com/CodaLilitari/katana-recomp/commit/fba99a7c20e0dc6f27e843910bc6b25d930e0557)
+from public recursive clones. Each build ran the full checker with
+`--suite all --queues --texture-probes`. The last column counts cases
+whose complete summaries matched the [reference](../data/summary-sha256-us-v1.001.json).
+
+| Clone source | Build environment | Compiler | Matching cases |
+| --- | --- | --- | ---: |
+| [GitHub](https://github.com/CodaLilitari/OpenDemolition) | Windows | Clang 20.1.8 | 21/21 |
+| [GitLab](https://gitlab.com/codalilitari/opendemolition) | Ubuntu 26.04 in WSL | GCC 15.2.0 | 21/21 |
+| GitLab | Ubuntu 26.04 in WSL | Clang 21.1.8 | 21/21 |
+
+All 16 generated C files and `funcs.h` matched across builds after
+normalizing line endings to LF. A fresh Linux extraction from the same
+CHD, with `--require-cdfl` for track export, reproduced the SHA-256
+hashes of the boot file and all three data tracks. The parsed table of
+contents matched too. Rerunning the Desert `frames` case from that
+export reproduced its reference summary.
+
 ## Measured on 12 December 2026
 
 At Katana [8418b1f](https://github.com/CodaLilitari/katana-recomp/commit/8418b1f520312ddedc538f9d417731355b8f7229), Windows Clang 20 and Linux GCC 15 agreed on the following observations with the same input hashes. The trace stops at the first device event at or after the requested cycle number. These are historical measurements. The checker asserts behavior so that changing a timing estimate need not invalidate every observation.

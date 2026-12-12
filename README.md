@@ -2,7 +2,7 @@
 
 OpenDemolition is a native PC port of **Star Wars: Demolition** for the Sega Dreamcast (2000). You build it locally from your own US V1.001 disc. [Katana](https://github.com/CodaLilitari/katana-recomp) translates the game's SH-4 code into C ahead of time and provides the runtime.
 
-**Can I play it yet?** No. The current build runs without a display or audible output. Scripted controller input can select [all eight arenas](docs/arenas.md#cross-platform-retest), start the level loop, and pause and resume updates in Desert. Windows Clang 20 and Linux GCC 15 produced matching summaries for [all 21 checks](docs/startup.md#check-the-build).
+**Can I play it yet?** No. The current build runs without a display or audible output. Scripted controller input can select [all eight arenas](docs/arenas.md#cross-platform-retest), start the level loop, and pause and resume updates in Desert. Windows Clang 20, Linux GCC 15 and Linux Clang 21 produced identical summaries for [all 21 checks](docs/startup.md#fresh-clone-results).
 
 [Build and test](docs/startup.md) · [Arena results](docs/arenas.md) · [Graphics investigation](docs/graphics.md) · [Texture checks](docs/graphics.md#three-reads-per-submitted-reference) · [Roadmap](docs/roadmap.md) · [Developer handoff](docs/handoff.md)
 
