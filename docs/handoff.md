@@ -1,6 +1,6 @@
 # Handoff, December 2026
 
-For Coda, from Red. Andrei started this project on 9 December 2026; this note was last brought up to date at the end of that day's second working session. This note says where things stand so the next session, yours or anyone's, can start straight away. Read [AGENTS.md](../AGENTS.md) first; its rules apply.
+For the next contributor. Andrei started this project on 9 December 2026; Kimi worked on startup on 10 December and Coda checked the results on 12 December. It says where things stand so the next session can start straight away. Read [AGENTS.md](../AGENTS.md) first; its rules apply.
 
 ## Why this project
 
@@ -16,33 +16,36 @@ Andrei wants a port, not "a glorified emulation". The two public Dreamcast recom
 
 ## Where things stand
 
-Phase 0 of the [roadmap](roadmap.md), partly done:
-
 - The disc tools live in katana-recomp (moved there from this repository's first commit, `4e499bd`). `tools/swd_disc.py` here wraps them and checks `identify` against [data/known-files.json](../data/known-files.json).
 - [disc-notes.md](disc-notes.md) has the track layout, IP.BIN, the file system and the libraries in `1ST_READ.BIN`.
-- [code-layout.md](code-layout.md) has the first analysis of `1ST_READ.BIN` with katana-recomp's new tools. The game's own code (GCC, `0x8C04D740`–`0x8C0C13D0`, 1,447 functions) sits between two library blocks built with another compiler. It calls 180 library functions directly. It touches no hardware except the store queues and the tile accelerator, which it uses to send graphics data itself. So graphics needs a tile-accelerator command translator in katana-recomp; everything else can be replaced at the library boundary.
+- [code-layout.md](code-layout.md) has the first analysis of `1ST_READ.BIN` with katana-recomp's tools. The game's own code (GCC, `0x8C04D740`–`0x8C0C13D0`, 1,447 functions) sits between two library blocks built with another compiler. It calls 180 library functions directly. It touches no hardware except the store queues and the tile accelerator, which it uses to send graphics data itself. So graphics needs a tile-accelerator command translator in katana-recomp; everything else can be replaced at the library boundary.
 - [symbols/swd_us_v1.001.csv](../symbols/swd_us_v1.001.csv) starts the symbol map in OpenOutwars' format.
-- **Headless runs.** With katana-recomp's emitter and runtime, the whole of `1ST_READ.BIN` recompiles to C (4,507 functions), compiles, links and runs through the library start-up: cache set-up, the exception vectors (Shinobi copies its stubs to VBR, and the runtime runs the copies), timers, Kamui2's device initialisation (which checks the PowerVR2 chip ID), and interrupts delivered through the game's own handlers. Then it asks the boot ROM to return to the system menu (thread 1 below). The library routines met on the way are in the symbol map.
+- **Headless startup.** The US v1.001 boot executable recompiles to 4,487 functions in 16 C files (30.5 MB). Both Windows Clang and Linux GCC builds now get past the first YUV wait. The last verified point is still inside startup. No run has demonstrated visible logo playback, audio output, a menu or gameplay.
+- GDFS issues disc reads. Absolute jump tables resolve the dispatches at `0x8C0CF15C`, `0x8C0CF168` and `0x8C0CF204`. Resumable calls and loop polls let the interrupt handler return to the correct instruction. Type-1 GETSCD returns a zeroed 14-byte placeholder. The runtime provides a deterministic clock, a [Maple controller](https://github.com/CodaLilitari/katana-recomp/blob/f23303135c35a42f6fcc0f1bbb9b80f0ac275f81/docs/maple.md) and [AICA request transport](https://github.com/CodaLilitari/katana-recomp/blob/f23303135c35a42f6fcc0f1bbb9b80f0ac275f81/docs/aica.md). Kimi's earlier frame-56 null call and queue-full failure did not recur.
+
+### Disc-backed checks on 12 December
+
+The [pinned toolkit](https://github.com/CodaLilitari/katana-recomp/blob/f23303135c35a42f6fcc0f1bbb9b80f0ac275f81/docs/handoff.md) was tested against the CHD and boot hashes in [known-files.json](../data/known-files.json). Freshly exported data tracks reproduced the boot file at LBA 547138. All output stayed outside the repositories.
+
+- Before the converter fix, the last 256 traced entries were all `0x8C0CA6D8`, with `PR=0x8C0D8AE6`. Raising bit 18 alongside DMA completion did not release that poll. The [YUV converter](https://github.com/CodaLilitari/katana-recomp/blob/f23303135c35a42f6fcc0f1bbb9b80f0ac275f81/docs/yuv.md) now raises bit 6 only after the configured blocks have been written. A diagnostic build recorded two 600-block transfers with control `0x00001D13`, to texture offsets `0x00400000` and `0x00480000`, at cycles 209,822,430 and 214,025,582.
+- Two Windows runs with `KR_TRACE`, `KR_DISC`, `KR_LOG_GDROM=1` and `KR_TIMEOUT=20` issued the same 17 DMA read requests. Both read from `/MOVIES/LUCAS.SFD` starting at FAD 532002 (LBA 531852). The last logged request was FAD 532454 for 21 sectors. See the [disc file table](../data/disc-files-us-v1.001.tsv). The neutral run stopped at `PR=0x8C0BE888`. The `KR_MAPLE_START=1` run supplied Start on exactly one poll and stopped at `PR=0x8C011B48`.
+- A Linux run with Start and an eight-second timeout stopped at `PR=0x8C011A74`. All three runs ended in the diagnostic timeout (exit 3). The stop samples depend on host speed. They do not establish a specific blocking instruction or that the game acted on Start.
 
 ## Setting up
 
 - Clone with `--recursive`, or run `git submodule update --init`, to get `katana-recomp/`.
-- The reference image is on Andrei's PC: `Downloads\Star Wars - Demolition v1.001 (2000)(Lucas Arts)(US)[!].chd` (SHA-256 `d9094c2b…6256b7`). Never commit it or anything extracted from it.
+- Verify your own disc with `python tools/swd_disc.py identify game.chd` (CHD SHA-256 `d9094c2b…6256b7`). Keep game files, exported tracks and generated source local.
 - Python 3.10 or newer; the tools use the standard library only. Extracting all 208 files takes about 7 seconds.
 
 ## Open threads, roughly in order
 
-1. **Why start-up gives up.** At `0x8C0C0C80` the start-up calls `0x8C02A116` with `r4 = 8`, `r6 = 0x400` and two buffers (`r5`, `r7`), compares the result with -23, and soon after calls the boot ROM's system vector with `r4 = 1` (return to menu) from `0x8C0C0CBA`. No GD-ROM command is sent before that, so the failure comes earlier than the drive: read `0x8C02A116` and its callees (likely the GD-ROM file system's initialisation, judging by the arguments) and find what it checks. Run with the disc attached and GD-ROM logging:
-
-   ```
-   python3 katana-recomp/tools/dcdisc.py tracks game.chd TRACKS   # once, about 700 MB, outside the repository
-   KR_DISC=TRACKS KR_LOG_GDROM=1 katana-recomp/build/headless/kr_headless path/to/1ST_READ.BIN
-   ```
-2. **The graphics path.** Identify `0x8C0C6604` and `0x8C039FCA`, list every store-queue destination the game uses, and work out how its tile-accelerator data relates to its Kamui2 calls ([code-layout.md](code-layout.md)). This shapes katana-recomp's tile-accelerator translator.
-3. **Symbol map.** Grow `symbols/swd_us_v1.001.csv`. The 600 unresolved indirect calls in game code are the next big gap.
-4. **The `.EXP` containers.** IFF-style `FORM` files of type `TERR` with `TITL`, `TEXT` and `HEAD` chunks, and in `COMMON.EXP` and `SHELL.EXP` a nested `FORM` of type `XOBF` with a `BIN ` chunk. Prologue counts suggest little or no SH-4 code in them, but find the loader before deciding whether the game loads code at run time.
-5. **The GCC version** behind the game code; the decompilation track depends on it.
-6. **CD audio.** Tracks 4 to 14 are the music, stored FLAC-compressed in the CHD, which katana-recomp's reader cannot decode yet.
+1. **Trace what happens after the first two YUV transfers.** Check the next request expected after FAD 532454, the polling around `0x8C011A74` and `0x8C011B48`, and progress in the audio response path. Identify the condition that allows a new frame to be submitted before assuming which service is missing.
+2. **AICA effects and GD-ROM details.** Request transport works through wraparound and replacement driver images, but audio effects, response streaming and external interrupts remain pending. `0xA0702C00`, `0xA07028B4` and several `0xA0703xxx` registers still have no functional behavior. GD-ROM command 40 is unimplemented but non-fatal through the reads observed so far.
+3. **The graphics path.** Identify `0x8C0C6604` and `0x8C039FCA`, list every store-queue destination the game uses, and work out how its tile-accelerator data relates to its Kamui2 calls ([code-layout.md](code-layout.md)). This shapes katana-recomp's tile-accelerator translator.
+4. **Symbol map.** Grow `symbols/swd_us_v1.001.csv`. The 600 unresolved indirect calls in game code are the next big gap.
+5. **The `.EXP` containers.** IFF-style `FORM` files of type `TERR` with `TITL`, `TEXT` and `HEAD` chunks, and in `COMMON.EXP` and `SHELL.EXP` a nested `FORM` of type `XOBF` with a `BIN ` chunk. Prologue counts suggest little or no SH-4 code in them, but find the loader before deciding whether the game loads code at run time.
+6. **The GCC version** behind the game code; the decompilation track depends on it.
+7. **CD audio.** Tracks 4 to 14 are the music, stored FLAC-compressed in the CHD, which katana-recomp's reader cannot decode yet.
 
 ## Gotchas
 
@@ -57,4 +60,4 @@ Phase 0 of the [roadmap](roadmap.md), partly done:
 - **Credits** live in `NOTICE` and `LICENSE-ADDENDUM.md`; AI collaborators who contribute go in `NOTICE`.
 - **Open question for Andrei:** which name goes on `NOTICE`'s copyright line (it follows OpenOutwars for now).
 
-Red
+Red, with updates by Kimi and Coda

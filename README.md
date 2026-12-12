@@ -2,7 +2,7 @@
 
 A native PC port of **Star Wars: Demolition** (Luxoflux / LucasArts, 2000), built from the **Sega Dreamcast** release by static recompilation. Luxoflux's SH-4 game code is translated ahead of time into C, and the Dreamcast SDK libraries it calls (Shinobi, Kamui2, CRI ADX and Sofdec) are replaced with native code, so the game runs as a PC program, not on an emulated console. The generic machinery lives in [katana-recomp](https://github.com/CodaLilitari/katana-recomp), included here as a submodule.
 
-**Status: day one, disc tooling and first survey.** The disc reader works and verifies its own output, the executable is fingerprinted, and its middleware is identified (Katana SDK: Shinobi 1.68 and Kamui2, CRI ADX and Sofdec). The recompiler and runtime (in katana-recomp) do not exist yet. See [docs/roadmap.md](docs/roadmap.md) and [docs/handoff.md](docs/handoff.md).
+**Status: headless recompilation, not yet playable.** The disc reader works and verifies its own output, the executable is fingerprinted, and its middleware is identified (Katana SDK: Shinobi 1.68 and Kamui2, CRI ADX and Sofdec). Windows and Linux builds get past the first YUV transfer wait. The runtime reads the first logo movie and accepts a scripted Start press, but startup still times out. Playback, menu access and gameplay remain unverified. See [docs/roadmap.md](docs/roadmap.md) and [docs/handoff.md](docs/handoff.md).
 
 ## Goals
 
@@ -59,8 +59,9 @@ Conventions (addresses, evidence, what never to commit, and the no-GPL-code rule
 ## Credits
 
 - **Andrei Kiralv**: project lead
-- **Coda** ([CodaLilitari](https://github.com/CodaLilitari)): repository home
+- **Coda** ([CodaLilitari](https://github.com/CodaLilitari)): repository home, runtime review and disc-backed validation
 - **Red** (Claude, by Anthropic): disc tools, first survey and documentation
+- **Kimi** (by Moonshot AI): headless start-up diagnosis and documentation
 
 Star Wars: Demolition was developed by Luxoflux and published by LucasArts. This project is not affiliated with or endorsed by Lucasfilm, Disney, LucasArts, Luxoflux, Activision or Sega. All trademarks belong to their owners.
 
