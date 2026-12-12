@@ -7,13 +7,58 @@ import unittest
 from tools import check_startup as check
 
 
+def fixture_files():
+    def file(name, fad, sectors, count, objects=0):
+        bundles = [dict(offset=2048 * i, size=32 + 4 * i) for i in range(count)]
+        return dict(path=name, lba=fad - 150, size=sectors * 2048, bundles=bundles, objects=objects)
+
+    fixtures = [file("/SHELL/SHELL.EXP", 376031, 2010, 5), file("/SHARED/COMMON.EXP", 543784, 15, 15),
+                file("/LEVELS/DESERT.EXP", 540414, 1165, 1, 3)]
+    for i, stem in enumerate(("HOTH", "NABOO", "DETHSTAR", "DAGOBAH", "MOSEISLY", "YAVIN4", "CLOUDCTY")):
+        fixtures.append(file(f"/LEVELS/{stem}.EXP", 500000 + i, 1, 1, 3))
+    return {f["path"]: f for f in fixtures}
+
+
+def loader_trace(case):
+    rows = []
+
+    def sample(addr, hit, cycle, pr, r4=0, r5=0, r6=0):
+        rows.append(f"args {addr} hit={hit} cycle={cycle} pr={pr} r4={r4:08x} r5={r5:08x} r6={r6:08x} r7=00000000")
+
+    mask, ids = {
+        "right2450": (0x8000015D, [0, 2, 3, 4, 6, 8]),
+        "right2700": (0x80000257, [0, 1, 2, 4, 6, 9]),
+    }.get(case, (0x80000157, [0, 1, 2, 4, 6, 8]))
+    for i, address in enumerate((0x8C069020, 0x8C068820, 0x8C0668A0)):
+        sample("8c061c80", i + 1, 5 + i, "8c069f92", r5=i, r6=address)
+    sample("8c079720", 1, 1, "8c06a370", r4=0x8C0DCA14, r6=0x7FFFFFFF)
+    for i, index in enumerate([*range(5), *ids, 0], 1):
+        if i == 6:
+            sample("8c079720", 2, 55, "8c050798", r4=0x8C0DA6EC, r6=mask)
+        if i == 12:
+            address = check.arena_checks.LEVEL_PATHS[check.arena_checks.level(case)[0]]
+            sample("8c06c620", 1, 115, "8c079b48", r4=address)
+        sample("8c0795c0", i, i * 10, "8c06b506" if i == 12 else "8c0797d4", 20 + 4 * index, int(i > 5))
+        sample("8c05d580", i, i * 10 + 1, "8c079674")
+    for i in range(1, 4):
+        sample("8c06bf00", i, 125 + i, "8c06c9e6")
+    return rows
+
+
+def observe(case, log):
+    return check.observations(case, log, fixture_files())
+
+
 def trace(case):
     target, script = check.CASES[case]
     counts = dict.fromkeys(check.WATCH.split(","), 1)
     counts.update({"8c03507e": 4, "8c060ec0": 8, "8c061c80": 3, "8c01555c": 0,
                    "8c0d35a4": 15, "8c0d7b60": 15, "8c0d7330": 15, "8c0d2098": 16})
     counts.update(dict.fromkeys(("8c052a00", "8c055d40", "8c05bb40", "8c05bbe0", "8c0c0f00", "8c0c0f60"), 0))
-    if case in ("frames", "pause", "resume"):
+    counts.update({"8c079720": 2, "8c06c620": 1, "8c06bf00": 3, "8c0795c0": 12, "8c05d580": 12})
+    if case == "right2450":
+        counts.update({"8c0d35a4": 18, "8c0d7b60": 18, "8c0d7330": 18, "8c0d2098": 19})
+    if case != "desert":
         counts.update({"8c04ee40": 750, "8c078900": 750, "8c075e40": 1500})
     else:
         counts.update(dict.fromkeys(("8c05bd20", "8c04ee40", "8c078900", "8c075e40"), 0))
@@ -26,8 +71,11 @@ def trace(case):
             "ta polygons=5 sprites=0 modifiers=0 textured=0 vertices=15 strips=5 lists=1,0,0,0,0",
             "ta orphans=0 invalid_lists=0 partial=0 reserved=0 nonfinite_xyz=0 short_strips=0 pending=0"]
     rows.extend(["gdrom: cdda play tracks 12-12 repeat 0 sectors 15321", "gdrom: cdda pause track 12"] * 2)
+    track = check.arena_checks.level(case)[1]
+    sectors = check.EXPECTED_TOC[track - 1].split()[3]
+    rows.extend(loader_trace(case))
     rows.extend(["gdrom: cdda play tracks 4-4 repeat 0 sectors 10576", "gdrom: cdda pause track 4",
-                 "gdrom: cdda play tracks 5-5 repeat 0 sectors 17148"])
+                 f"gdrom: cdda play tracks {track}-{track} repeat 0 sectors {sectors}"])
     if case in ("pause", "resume"):
         rows.append("gdrom: cdda pause track 5")
     if case == "resume":
@@ -36,7 +84,8 @@ def trace(case):
         frame, mask = change.split(":")
         rows.append(f"Maple frame {frame} sampled script entry {i} (0x{mask})")
     for pc, count in counts.items():
-        tick, caller = {"8c0543e0": (100, "8c050efc"), "8c05bd20": (200, "8c05107e"),
+        tick, caller = {"8c069020": (1, "8c078d9e"), "8c068820": (2, "8c078d9e"),
+                        "8c0668a0": (3, "8c078d9e"), "8c0543e0": (100, "8c050efc"), "8c05bd20": (200, "8c05107e"),
                         "8c04ee40": (300, "8c051096"), "8c078900": (310, "8c04efa4"),
                         "8c052a00": (500, "8c0502b0"), "8c0c0f00": (501, "8c052afa"),
                         "8c05bb40": (502, "8c052b00"), "8c05bbe0": (620, "8c053aec"),
@@ -48,9 +97,15 @@ def trace(case):
             last = 600
         if pc == "8c078900" and count:
             last = 499 if case == "pause" else 720
+        if tick:
+            tick += 12_833_332_000
+            last += 12_833_332_000
         rows.append(f"watch {pc} hits={count} first={tick} last={last} first_pr={caller} last_pr={caller}")
     # Include out-of-order and overlapping reads without hiding a hole.
-    for fad, count in [(376031, 2010), (384898, 14), (541414, 165), (540414, 1001), (531565, 17)]:
+    level = list(check.arena_checks.ARENAS).index(case) if case in check.arena_checks.ARENAS else 0
+    terrain = [(499999 + level, 1)] if level else [(541414, 165), (540414, 1001)]
+    stream = {"frames1": (384294, 15), "right2450": (384912, 20)}.get(case, (384898, 14))
+    for fad, count in [(376031, 2010), stream, *terrain, (531565, 17), (543784, 10)]:
         rows.append(f"gdrom: dma fad {fad} count {count}")
     return "\n".join(rows)
 
@@ -58,7 +113,7 @@ def trace(case):
 class TraceTests(unittest.TestCase):
     def test_matched_controls(self):
         for case in check.LOADED:
-            self.assertEqual(check.observations(case, trace(case))["frame"], 4650)
+            self.assertEqual(observe(case, trace(case))["frame"], 4650)
 
     def test_reject_incomplete_or_unrelated_activity(self):
         for old, new in [
@@ -74,7 +129,7 @@ class TraceTests(unittest.TestCase):
                 ("3850 sampled", "3851 sampled"),
                 ("8c075e40 hits=1500", "8c075e40 hits=0"),
                 ("first_pr=8c051096", "first_pr=8c05109a"),
-                ("first=200", "first=99"),
+                ("first=12833332200", "first=12833332099"),
                 ("cycle target", "timeout"),
                 ("ta_blocks=100", "ta_blocks=0"),
                 ("nonfinite_xyz=0", "nonfinite_xyz=1"),
@@ -84,21 +139,66 @@ class TraceTests(unittest.TestCase):
                 log = trace("frames")
                 self.assertIn(old, log)
                 with self.assertRaises(ValueError):
-                    check.observations("frames", log.replace(old, new))
+                    observe("frames", log.replace(old, new))
 
     def test_failure_keeps_the_affected_address(self):
         for error in ("gdrom read failed: fad 540414 count 16", "unresolved jump at 8c000002 to 8c000004"):
             with self.assertRaisesRegex(ValueError, error):
-                check.observations("frames", f"katana-recomp: {error}\n")
+                observe("frames", f"katana-recomp: {error}\n")
 
     def test_pair_pass_timing(self):
-        for case, old, new in [("pause", "last=499", "last=520"),
-                               ("resume", "last=720", "last=600"),
+        for case, old, new in [("pause", "last=12833332499", "last=12833332520"),
+                               ("resume", "last=12833332720", "last=12833332600"),
                                ("resume", "resume track 5", "pause track 5"),
                                ("resume", "first_pr=8c053af2", "first_pr=8c053af0")]:
             with self.subTest(case=case, new=new):
                 with self.assertRaises(ValueError):
-                    check.observations(case, trace(case).replace(old, new))
+                    observe(case, trace(case).replace(old, new))
+
+    def test_resource_selection(self):
+        for case, indices in (("frames", [1, 2, 3, 5, 7, 9]), ("right2450", [1, 3, 4, 5, 7, 9]),
+                              ("right2700", [1, 2, 3, 5, 7, 10])):
+            result = observe(case, trace(case))
+            self.assertEqual(result["resources"]["common_bundles"], indices)
+        for old, new in [("r6=80000157", "r6=8000015d"), ("r4=00000024", "r4=00000028"),
+                         ("r4=8c0da9a8", "r4=8c0da920"), ("8c06bf00 hits=3", "8c06bf00 hits=2"), ("pr=8c079674", "pr=8c07967a"),
+                         ("hit=2 cycle=55", "hit=2 cycle=65"), ("args 8c0795c0 hit=7", "missing"),
+                         ("543784 count 10", "543784 count 8"), ("r5=00000001", "r5=00000000"),
+                         ("531565 count 17", "531565 count 17\ngdrom: dma fad 500000 count 1")]:
+            with self.subTest(old=old):
+                log = trace("frames")
+                self.assertIn(old, log)
+                with self.assertRaises(ValueError):
+                    observe("frames", log.replace(old, new))
+
+    def test_input_order_and_transfer_kinds(self):
+        good = trace("frames")
+        data = observe("frames", good.replace("dma fad 540414", "pio fad 540414"))
+        self.assertEqual(data["dma_reads"], 5)
+        for extra in ("gdrom: pio fad 500000 count 1", "gdrom: pio fad 384294 count 1"):
+            with self.assertRaises(ValueError):
+                observe("frames", good + "\n" + extra)
+        for old, new in [("8c0543e0 hits=1", "8c0543e0 hits=0"),
+                         ("8c069020 hits=1 first=12833332001", "8c069020 hits=1 first=12833332003"),
+                         ("r6=8c068820", "r6=8c069020"),
+                         ("8c06bf00 hits=3 first=12833332010 last=12833332010",
+                          "8c06bf00 hits=3 first=12833332010 last=12833332400")]:
+            with self.subTest(old=old):
+                self.assertIn(old, good)
+                with self.assertRaises(ValueError):
+                    observe("frames", good.replace(old, new))
+        for case in ("pause", "resume"):
+            with self.assertRaises(ValueError):
+                observe(case, trace(case).replace("8c078900 hits=500", "8c078900 hits=750"))
+
+    def test_multiple_object_passes(self):
+        for case in ("cloudcity", "frames"):
+            log = trace(case).replace("8c078900 hits=750", "8c078900 hits=780")
+            if case == "cloudcity":
+                self.assertEqual(observe(case, log)["hits"]["8c078900"], 780)
+            else:
+                with self.assertRaises(ValueError):
+                    observe(case, log)
 
     def test_store_queue_windows(self):
         rows = ("sq pc=8c010080 low=0c100000 high=0c100020 q0=2 q1=1\n"
@@ -116,7 +216,7 @@ class TraceTests(unittest.TestCase):
 
     def test_control_must_wait(self):
         with self.assertRaisesRegex(ValueError, "wait for input"):
-            check.observations("desert", trace("desert").replace("8c04ee40 hits=0", "8c04ee40 hits=1"))
+            observe("desert", trace("desert").replace("8c04ee40 hits=0", "8c04ee40 hits=1"))
 
     def test_toc_comments_allowed_but_mapping_must_match(self):
         with tempfile.TemporaryDirectory() as tmp:

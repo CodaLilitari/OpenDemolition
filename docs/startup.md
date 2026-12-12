@@ -25,7 +25,17 @@ Replace the first argument with the trusted local executable just printed. Keep 
 python -B tools/check_startup.py PATH_TO_RUNNER ../dc-work/boot/1ST_READ.BIN ../dc-work/tracks
 ```
 
-The checker verifies the track layout in `disc.toc` and hashes the boot file and all three data tracks before running. Run `python -B -m unittest discover tests` to test the checker itself with synthetic traces and no disc. It clears inherited `KR_*` settings, launches each case in a fresh process, checks that every input change was sampled and verifies branch-specific reads and function entries. It writes one JSON object per successful case and exits nonzero on failure. Use `--case retry`, for example, to isolate one path. The default diagnostic timeout is 60 seconds per case. A separate subprocess deadline allows ten more seconds. Use `--timeout` on slower machines.
+The checker verifies the track layout in `disc.toc` and hashes the boot file and all three data tracks before running. Run `python -B -m unittest discover tests` to test the checker itself with synthetic traces and no disc. It clears inherited `KR_*` settings, launches each case in a fresh process, checks that every input change was sampled and verifies branch-specific reads and function entries. It writes one JSON object per successful case and exits nonzero on failure. Use `--case retry`, for example, to isolate one path.
+
+| Option | Coverage |
+| --- | --- |
+| No options or `--suite startup` | Nine cases from the logos through Desert pause and resume |
+| [`--suite arenas`](arenas.md) | All eight arenas, including the base `frames` case |
+| [`--suite motion`](motion.md) | Three matched Desert runs, including `frames` |
+| `--suite all` | All 21 distinct cases, including three selection variants |
+| `--queues` | Include a store-queue summary with any of the above |
+
+The expanded checks need [Katana 6888cf7](https://github.com/CodaLilitari/katana-recomp/commit/6888cf75c96f0041729e7e839279278fe6e9e72b) and a fresh trace build. For level cases they also verify the [ten EXP layouts](containers.md), the filename and bundle arguments, object counts, the order of screen entries and a post-load input poll. A single motion case reports sample measurements. Run the full motion suite to compare inputs. The default diagnostic timeout is 60 seconds per case. A separate subprocess deadline allows ten more seconds. Use `--timeout` on slower machines.
 
 ## Measured on 12 December 2026
 
@@ -55,7 +65,7 @@ At Katana [9b578b9](https://github.com/CodaLilitari/katana-recomp/commit/9b578b9
 
 With [track timing](https://github.com/CodaLilitari/katana-recomp/blob/8418b1f520312ddedc538f9d417731355b8f7229/docs/gdrom.md), `frames` visits that wrapper four times. Track 12 starts twice, each time followed by a pause. Track 4 starts in the shell and pauses before the level. Track 5 starts after the game font read. In `pause` and `resume` the drive pauses track 5 and only `resume` restarts its clock. The checks verify this sequence, each track's duration in sectors and zero repeats. No audio samples are played.
 
-The changed drive behavior also affects timing. The earlier `select` script read SELECT1. The current build gives the following results with `KR_LOG_GDROM=1`. The checker requires complete sector coverage of the expected stream and rejects any overlap with the alternative.
+The changed drive behavior also affects timing. The earlier `select` script read SELECT1. The current build gives the following results with `KR_LOG_GDROM=1`. The checker requires complete sector coverage of the expected stream and rejects reads overlapping the other two tested streams.
 
 | Case | Stream | First FAD | Sectors | First request ID | Busy replies to 34 | First `0x8C0D35A4` cycle |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
@@ -68,7 +78,7 @@ A separate wait followed six sectors. The guest opened channel 12 with a 4,096-b
 
 ### The post-load input gate
 
-The four longest cases read all 1,165 sectors of `/LEVELS/DESERT.EXP` starting at FAD 540414 and all 17 of `/GAME.FNT` at FAD 531565. All stop at virtual frame 4,650. Between the first two the only input difference is a ten-frame A press starting at frame 3,850.
+The four longest default cases read all 1,165 sectors of `/LEVELS/DESERT.EXP` starting at FAD 540414 and all 17 of `/GAME.FNT` at FAD 531565. All stop at virtual frame 4,650. Between the first two the only input difference is a ten-frame A press starting at frame 3,850.
 
 | Evidence | `desert` | `frames` |
 | --- | ---: | ---: |

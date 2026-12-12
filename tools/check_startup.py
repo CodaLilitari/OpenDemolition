@@ -12,17 +12,23 @@ import sys
 import tempfile
 
 
+if __package__:
+    from . import arena_checks, motion
+else:
+    import arena_checks, motion
+
+
 ROOT = Path(__file__).resolve().parents[1]
-WATCH = ("8c061640,8c060ec0,8c05fec0,8c06a340,8c061c80,8c069020,8c068820,8c0668a0,8c05d440,8c01555c,8c0d0ce6,"
+WATCH = ("8c061640,8c060ec0,8c05fec0,8c06a340,8c061c80,8c069020,8c068820,8c0668a0,8c07f840,8c01555c,8c0d0ce6,"
          "8c0d35a4,8c0d7b60,8c0d7330,8c0d2098,8c0543e0,8c05bd20,8c04ee40,8c078900,8c075e40,"
-         "8c052a00,8c05bb40,8c05bbe0,8c0c0f00,8c0c0f60,8c055d40,8c03507e")
+         "8c052a00,8c05bb40,8c05bbe0,8c0c0f00,8c0c0f60,8c055d40,8c03507e," + arena_checks.WATCH)
 START = "90:0008,96:0000,300:0008,306:0000"
 LEFT = START + ",420:0040,426:0000,480:0004,486:0000"
 EARLY = LEFT + "".join(f",{frame}:0004,{frame + 10}:0000" for frame in range(1000, 2875, 375))
 CONFIRM = EARLY + ",2875:0004,2885:0000"
 LEVEL = CONFIRM + ",3850:0004,3860:0000"
 PAUSE = LEVEL + ",4320:0008,4330:0000"
-LOADED = ("desert", "frames", "pause", "resume")
+LOADED = ("desert", "pause", "resume", *arena_checks.ARENAS, *arena_checks.VARIANTS, "drive", "steer")
 CASES = {
     "logos": (6_000_000_000, ""),
     "retry": (2_600_000_000, START + ",480:0004,486:0000"),
@@ -34,6 +40,17 @@ CASES = {
     "pause": (15_500_000_000, PAUSE),
     "resume": (15_500_000_000, PAUSE + ",4550:0008,4560:0000"),
 }
+STARTUP = tuple(CASES)
+for name, script in arena_checks.arena_scripts(LEVEL):
+    CASES[name] = (15_500_000_000, script)
+CASES["frames1"] = (15_500_000_000, CASES["select1"][1] + ",3850:0004,3860:0000")
+for frame in (2450, 2700):
+    CASES[f"right{frame}"] = (15_500_000_000, arena_checks.script(LEVEL, [frame]))
+
+CASES["drive"] = (15_500_000_000, LEVEL + ",4000:0010,4350:0000")
+CASES["steer"] = (15_500_000_000, LEVEL + ",4000:0090,4350:0000")
+
+STREAMS = {"WVSH004": (384898, 14), "WVSH001": (384294, 15), "BFSH004": (384912, 20)}
 DATA_TRACKS = {
     "track01.iso": "b5f4ef317f89b02c35a3e9616a8664e5be3dff5f855e7aa77fc3629c69ae3965",
     "track03.iso": "5e57efcdb549cf09ae3c2f6b5af1cb78d8f7056a30f67eb6e2f6c8458e287be4",
@@ -117,7 +134,7 @@ def check_music(case, log, hits):
     if case in ("select", "select1", *LOADED):
         expected.append(("pause", "4"))
     if case in LOADED:
-        expected.append(("play", "5"))
+        expected.append(("play", str(arena_checks.level(case)[1])))
     if case in ("pause", "resume"):
         expected.append(("pause", "5"))
     if case == "resume":
@@ -131,14 +148,21 @@ def check_pause(case, hits, trace):
     frames, pairs, menu = (hits[pc] for pc in ("8c04ee40", "8c078900", "8c052a00"))
     enter = hits["8c0c0f00"], hits["8c05bb40"]
     leave = hits["8c05bbe0"], hits["8c0c0f60"]
-    if case == "frames":
-        if abs(frames - pairs) > 1 or menu or any(enter + leave):
+    if case not in ("pause", "resume"):
+        if menu or hits["8c055d40"] or any(enter + leave):
             raise ValueError("unexpected pause without Start")
+        # Cloud City's inner loop can run several passes in one frame.
+        if ((case != "cloudcity" and abs(frames - pairs) > 1) or pairs < frames - 1 or
+                trace["8c078900"][2:] != ("8c04efa4", "8c04efa4") or
+                not trace["8c04ee40"][0] < trace["8c078900"][0]):
+            raise ValueError("unexpected object pass count or caller")
         return
-    if (enter != (1, 1) or not menu or menu != hits["8c055d40"] or
+    if (enter != (1, 1) or menu < 100 or menu != hits["8c055d40"] or
+            abs(frames - pairs - menu) > 4 or
             trace["8c052a00"][2:] != ("8c0502b0", "8c0502b0") or
             trace["8c0c0f00"][2] != "8c052afa" or trace["8c05bb40"][2] != "8c052b00" or
-            not trace["8c078900"][0] < trace["8c052a00"][0] < trace["8c052a00"][1]):
+            not (trace["8c078900"][0] < trace["8c052a00"][0] < trace["8c0c0f00"][0]
+                 < trace["8c05bb40"][0] < trace["8c052a00"][1])):
         raise ValueError("missing pause entry or menu loop")
     if case == "pause":
         if any(leave) or trace["8c078900"][1] >= trace["8c052a00"][0]:
@@ -155,7 +179,7 @@ def check_errors(log):
         raise ValueError(failure[0])
 
 
-def observations(case, log):
+def observations(case, log, files=None):
     check_errors(log)
     target, script = CASES[case]
     stop = re.search(r"cycle target at virtual cycle (\d+) \(frame (\d+)\)", log)
@@ -173,7 +197,10 @@ def observations(case, log):
     samples = [(frame, str(index), mask) for index, (frame, mask) in enumerate(expected, 1)]
     if presses != samples:
         raise ValueError("the controller did not sample the expected button changes")
-    reads = [(int(a), int(n)) for a, n in re.findall(r"gdrom: dma fad (\d+) count (\d+)", log)]
+    transfers = re.findall(r"gdrom: (dma|pio) fad (\d+) count (\d+)", log)
+    reads = [(int(a), int(n)) for _, a, n in transfers]
+    dma = sum(kind == "dma" for kind, _, _ in transfers)
+    trace = {pc: (int(first), int(last), start, end) for pc, _, first, last, start, end in watches}
 
     def covers(first, sectors):
         end = first
@@ -184,7 +211,8 @@ def observations(case, log):
 
     if not blocks or not renders or not yuv or not hits["8c0d0ce6"] or hits["8c01555c"]:
         raise ValueError("expected movie, cursor and graphics activity without a decoder error")
-    stream = (384294, 15) if case == "select1" else (384898, 14)
+    key = {"select1": "WVSH001", "frames1": "WVSH001", "right2450": "BFSH004"}.get(case, "WVSH004")
+    stream = STREAMS[key]
     if case == "logos":
         # LBA + 150, sector count rounded up from the manifest.
         if yuv < 800 or not all(covers(f, n) for f, n in ((532002, 2308), (378074, 3335), (381409, 1489))):
@@ -203,19 +231,23 @@ def observations(case, log):
             if case == "shell" and (hits["8c061c80"] != 1 or screens != (True, False, False)):
                 raise ValueError("unexpected shell transition without further input")
             if case in ("select", "select1", *LOADED) and (
-                    hits["8c061c80"] < 3 or not all(screens) or not covers(*stream)):
+                    hits["8c061c80"] != 3 or not all(screens) or not covers(*stream) or
+                    not trace["8c069020"][0] < trace["8c068820"][0] < trace["8c0668a0"][0]):
                 raise ValueError("incomplete shell path or selection stream")
     if case in ("select", "select1", *LOADED):
-        other = (384898, 14) if case == "select1" else (384294, 15)
-        if any(a < other[0] + other[1] and a + n > other[0] for a, n in reads):
-            raise ValueError("unexpected read from the other selection stream")
+        for other, (start, length) in STREAMS.items():
+            if other != key and any(a < start + length and a + n > start for a, n in reads):
+                raise ValueError("unexpected read from the other selection stream")
         events = tuple(hits[pc] for pc in ("8c0d35a4", "8c0d7b60", "8c0d7330", "8c0d2098"))
-        if events != (15, 15, 15, 16):
+        callbacks = 18 if case == "right2450" else 15
+        if events != (callbacks, callbacks, callbacks, callbacks + 1):
             raise ValueError("unexpected audio interrupt, callback or rearm count")
     if case in LOADED:
-        if not covers(540414, 1165) or not covers(531565, 17):
-            raise ValueError("incomplete Desert or game font reads")
-        trace = {pc: (int(first), int(last), start, end) for pc, _, first, last, start, end in watches}
+        if not covers(531565, 17):
+            raise ValueError("incomplete game font reads")
+        if (not hits["8c0543e0"] or trace["8c0543e0"][3] != "8c050efc" or
+                not trace["8c06bf00"][1] < trace["8c0543e0"][1]):
+            raise ValueError("missing post-load input service after object processing")
         gate, frame, pairs = (hits[pc] for pc in ("8c05bd20", "8c04ee40", "8c078900"))
         if case == "desert":
             if gate or frame or pairs or hits["8c075e40"] or trace["8c0543e0"][3] != "8c050efc":
@@ -224,13 +256,19 @@ def observations(case, log):
             if gate != 1 or frame < 700 or pairs < 1 or hits["8c075e40"] < pairs:
                 raise ValueError("missing repeated frame or object-pair passes")
             if (trace["8c05bd20"][2] != "8c05107e" or
+                    trace["8c05bd20"][0] < 3850 * (200_000_000 // 60) or
                     trace["8c04ee40"][2:] != ("8c051096", "8c051096") or
                     not trace["8c0543e0"][1] < trace["8c05bd20"][0] < trace["8c04ee40"][0]):
                 raise ValueError("unexpected caller or ordering at the post-load input gate")
             check_pause(case, hits, trace)
     music = check_music(case, log, hits)
+    extra = {}
+    if case in LOADED:
+        if files is None:
+            raise ValueError("missing verified EXP layouts")
+        extra["resources"] = arena_checks.check(case, log, hits, files, reads)
     return dict(cycles=int(stop[1]), frame=int(stop[2]), yuv=yuv, ta_blocks=blocks,
-                render_requests=renders, dma_reads=len(reads), hits=hits, ta=geometry(log), music=music)
+                render_requests=renders, dma_reads=dma, hits=hits, ta=geometry(log), music=music, **extra)
 
 
 def store_queues(log):
@@ -259,11 +297,17 @@ def store_queues(log):
     return dict(windows=windows, instructions=len({pc for pc, _ in seen}))
 
 
-def run_case(case, runner, boot, tracks, timeout, queues=False):
+def run_case(case, runner, boot, tracks, timeout, queues=False, files=None, paths=None):
     target, script = CASES[case]
     env = {k: v for k, v in os.environ.items() if not k.upper().startswith("KR_")}
     env.update(KR_DISC=str(tracks), KR_TIMEOUT=str(timeout), KR_ABORT_ON_MENU="1",
                KR_CYCLES=str(target), KR_WATCH=WATCH, KR_LOG_GDROM="1")
+    if case in LOADED:
+        env["KR_WATCH_ARGS"] = "16"
+        if files is None:
+            files = arena_checks.layout(tracks / "track15.iso")
+    if case in motion.CASES:
+        env["KR_WATCH_VEC"] = motion.VECTORS
     if queues:
         env["KR_LOG_SQ"] = "1"
     if script:
@@ -277,7 +321,14 @@ def run_case(case, runner, boot, tracks, timeout, queues=False):
         detail = [line for line in log.splitlines() if line.startswith("katana-recomp:")
                   and "watch " not in line]
         raise ValueError(f"runner exited {result.returncode}. " + " ".join(detail[-5:]))
-    data = observations(case, log)
+    data = observations(case, log, files)
+    if case in motion.CASES:
+        points = motion.samples(log, data["hits"][motion.ENTRY])
+        data["motion"] = motion.summary(points)
+        if paths is not None:
+            paths[case] = points
+            if all(n in paths for n in motion.CASES):
+                data["comparisons"] = motion.compare(paths)
     if queues:
         data["sq"] = store_queues(log)
     return data
@@ -289,7 +340,10 @@ def main():
     parser.add_argument("boot", type=Path, help="local US V1.001 boot executable")
     parser.add_argument("tracks", type=Path, help="track directory produced by dcdisc.py tracks")
     parser.add_argument("--queues", action="store_true", help="also summarize store-queue address windows")
-    parser.add_argument("--case", choices=CASES, help="run one case instead of all cases")
+    selection = parser.add_mutually_exclusive_group()
+    selection.add_argument("--case", choices=CASES, help="run a single case")
+    selection.add_argument("--suite", choices=("startup", "arenas", "motion", "all"), default="startup",
+                           help="run nine startup cases (default), eight arenas, motion controls, or all cases")
     parser.add_argument("--timeout", type=int, default=60, help="diagnostic seconds per case (default 60)")
     args = parser.parse_args()
     if args.timeout < 1:
@@ -301,9 +355,13 @@ def main():
         verify_toc(args.tracks / "disc.toc")
         for name, sha in DATA_TRACKS.items():
             verify_hash(args.tracks / name, sha)
-        for case in ([args.case] if args.case else CASES):
+        suites = {"startup": STARTUP, "arenas": arena_checks.ARENAS, "motion": motion.CASES, "all": CASES}
+        paths = {}
+        cases = [args.case] if args.case else suites[args.suite]
+        files = arena_checks.layout(args.tracks / "track15.iso") if any(n in LOADED for n in cases) else None
+        for case in cases:
             data = run_case(case, args.runner.resolve(strict=True), args.boot.resolve(),
-                            args.tracks.resolve(), args.timeout, args.queues)
+                            args.tracks.resolve(), args.timeout, args.queues, files, paths)
             print(json.dumps(dict(case=case, **data), sort_keys=True), flush=True)
     except (OSError, ValueError, subprocess.TimeoutExpired) as exc:
         print(f"{case} failed. {exc}", file=sys.stderr)

@@ -2,7 +2,9 @@
 
 A native PC port of **Star Wars: Demolition** (Luxoflux / LucasArts, 2000), built from the **Sega Dreamcast** release by static recompilation. Luxoflux's SH-4 game code is translated ahead of time into C, and the Dreamcast SDK libraries it calls (Shinobi, Kamui2, CRI ADX and Sofdec) are replaced with native code, so the game runs as a PC program, not on an emulated console. The generic machinery lives in [katana-recomp](https://github.com/CodaLilitari/katana-recomp), included here as a submodule.
 
-**The US V1.001 build responds to pause and resume inside a level loop.** After streaming and loading Desert, A starts repeated updates. Start suspends the object-pair checks while the pause handler runs. A second Start resumes them. The same presses pause and resume the virtual CD audio clock. The [nine headless checks](docs/startup.md) gave matching results on Windows and Linux. There is no display renderer or audible output yet. A playable match remains unverified. See [the roadmap](docs/roadmap.md) and [handoff](docs/handoff.md).
+**All eight US V1.001 arenas reach a headless level loop on Windows and Linux.** Scripted input selects the arena, loads its resources and starts repeated updates. In Desert, Start suspends and resumes the object pass and CD audio clock. The [movement check](docs/motion.md) compares player and camera positions under three input sequences. There is no display renderer or audible output yet. A playable match remains unverified.
+
+See [the arena results](docs/arenas.md) for the Hoth and Mos Eisley differences between builds, [the roadmap](docs/roadmap.md) for remaining work and [the handoff](docs/handoff.md) for implementation notes.
 
 ## Goals
 
@@ -25,7 +27,7 @@ python tools/swd_disc.py extract game.chd ../dc-work/boot /1ST_READ.BIN
 
 `identify` prints the track layout and the IP.BIN fields and tells you whether the boot executable matches the build the project's addresses refer to ([data/known-files.json](data/known-files.json)).
 
-Keep generated code and all disc-derived files outside the checkout. The [build and test guide](docs/startup.md) covers track export, bounded compilation and nine headless checks. The [graphics trace](docs/graphics.md) shows what the game submitted to the polygon FIFO.
+Keep generated code and all disc-derived files outside the checkout. The [build and test guide](docs/startup.md) covers track export, bounded compilation and nine default headless checks. Use `--suite all` for all 21 cases. The [EXP inspector](docs/containers.md) checks all ten containers directly in the data track. The [graphics trace](docs/graphics.md) shows what the game submitted to the polygon FIFO.
 
 ## What we know so far
 
@@ -48,6 +50,7 @@ data/known-files.json             hashes of the supported disc image, IP.BIN and
 data/disc-files-us-v1.001.tsv     LBA, size and SHA-256 of every file on the disc
 docs/                             disc notes, roadmap and handoff
 tools/check_startup.py            verify the local inputs and run the headless cases
+tools/inspect_exp.py              check EXP layouts and report offsets without extracting assets
 tools/swd_disc.py                 identify, list, extract and hash a disc image (wraps katana-recomp's dcdisc.py)
 ```
 

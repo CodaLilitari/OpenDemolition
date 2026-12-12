@@ -47,3 +47,8 @@ A typical case, `0x8C04EB00`: it calls the Kamui2-range function `0x8C0C6604`, s
 - **As expected, timing, interrupts, the disc, input, saves and sound stay behind the libraries** (Shinobi, CRI, Kamui2), so native replacements at that boundary cover them.
 - **Graphics does not.** Like the PlayStation version, the game drives the graphics hardware partly itself: it pushes tile-accelerator data through the store queues alongside its Kamui2 calls. The runtime therefore needs a **tile-accelerator command translator**: store-queue writes and flushes into the TA's parameter format, and from there to modern GPU draw calls. That is a renderer that reads the console's display-list format, as RT64 does for N64 recompilations, not an emulation of the chip's timing. HD textures, resolution and widescreen hook into it there.
 - **12 December follow-up.** The [store-queue survey](graphics.md) covers the header builder at `0x8C0C6604`, the copy routine at `0x8C039FCA` and all observed flush destinations in eight runs. The indirect calls in the original survey still need individual checks.
+
+
+## Level resources and update loop
+
+The eight filename pointers at `0x8C0E54E8` are inputs to the [level reader](containers.md). Timed input reaches all eight without replacing table entries. The [arena checks](arenas.md) distinguish different numbers of object passes inside the same frame routine. The [movement checks](motion.md) sample two transforms after the input handler at `0x8C083740`.
