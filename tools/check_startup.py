@@ -108,8 +108,29 @@ def geometry(log):
         raise ValueError("expected polygon, vertex and nonempty list activity")
     if any(warnings[:-2]):
         raise ValueError(f"invalid parameter framing or nonfinite polygon positions: {issues[0]}")
+    names = ("complete_strips", "short_one", "short_two", "interrupted_strips", "dropped_vertices",
+             "open_vertices", "triangle_candidates", "nonfinite_triangles", "zero_area_xy", "polygon_vertices")
+    rows = re.findall(r"ta geometry " + " ".join(name + r"=(\d+)" for name in names) + r"\b", log)
+    if len(rows) != 1:
+        raise ValueError("expected one TA geometry summary, rebuild with the pinned Katana runtime")
+    g = dict(zip(names, map(int, rows[0])))
+    short = g["short_one"] + g["short_two"]
+    if short != warnings[-2] or short + g["complete_strips"] != counts[5]:
+        raise ValueError("inconsistent polygon strip counts")
+    dropped = g["dropped_vertices"]
+    if dropped < g["interrupted_strips"] or (dropped and not g["interrupted_strips"]):
+        raise ValueError("inconsistent interrupted strip counts")
+    triangles = g["triangle_candidates"]
+    if triangles < g["complete_strips"] or (triangles and not g["complete_strips"]):
+        raise ValueError("inconsistent completed strip counts")
+    if g["nonfinite_triangles"] or g["zero_area_xy"] > triangles:
+        raise ValueError("invalid triangle diagnostics")
+    expected = (triangles + 2 * g["complete_strips"] + g["short_one"] + 2 * g["short_two"]
+                + dropped + g["open_vertices"])
+    if expected != g["polygon_vertices"] or expected > counts[4]:
+        raise ValueError("inconsistent polygon vertex counts")
     return dict(polygons=counts[0], sprites=counts[1], modifiers=counts[2], textured=counts[3],
-                vertices=counts[4], strips=counts[5], lists=counts[6:], short_strips=warnings[-2], pending=warnings[-1])
+                vertices=counts[4], strips=counts[5], lists=counts[6:], short_strips=short, pending=warnings[-1], **g)
 
 
 def check_music(case, log, hits):

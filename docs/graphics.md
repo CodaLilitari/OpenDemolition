@@ -71,3 +71,27 @@ With [Katana 8418b1f](https://github.com/CodaLilitari/katana-recomp/commit/8418b
 | `frames` | 87 | 5,193,572 | 5,580,720 | 20,189,412 |
 | `pause` | 87 | 5,139,676 | 5,527,728 | 20,086,789 |
 | `resume` | 87 | 5,143,152 | 5,530,944 | 20,062,046 |
+
+## Counting submitted triangles
+
+Rebuild the trace runner with [Katana d931b34](https://github.com/CodaLilitari/katana-recomp/commit/d931b3480e59c6a5dc4db9b44f8bb8f45866d4cc) or a compatible successor. Older builds lack the geometry line that the checker now verifies.
+
+```sh
+python -B tools/check_startup.py PATH_TO_RUNNER ../dc-work/boot/1ST_READ.BIN ../dc-work/tracks --suite all --queues
+```
+
+The 21 JSON records agreed on Windows and Linux, including every field from the earlier run. Each row below is cumulative from a fresh boot. Counts from different rows should never be added. The case named `frames` runs the Desert update loop.
+
+| Case | Polygon vertices | Strips with at least 3 vertices | Two-vertex strips | Triangle candidates | Zero XY area |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `logos` | 6,756 | 1,689 | 0 | 3,378 | 0 |
+| `shell` | 5,590,835 | 1,162,521 | 215 | 3,265,363 | 0 |
+| `select` | 9,325,861 | 1,848,910 | 3,822 | 5,620,397 | 778 |
+| `frames` | 23,904,641 | 5,237,451 | 3,822 | 13,422,095 | 778 |
+| `dagobah` | 27,089,684 | 5,930,956 | 4,083 | 15,219,606 | 16,198 |
+| `cloudcity` | 28,339,260 | 6,278,274 | 5,730 | 15,771,252 | 1,171 |
+| `steer` | 23,371,642 | 5,128,683 | 3,828 | 13,106,620 | 1,840 |
+
+The [checker](../tools/check_startup.py) accounts for each polygon vertex. For example, subtracting two vertices for each of the 5,237,451 long strips and 3,822 short strips in `frames` leaves exactly 13,422,095 candidate triangles. Every short strip across the suite ended at two vertices. There were no interrupted or open strips, pending second blocks or nonfinite triangle positions at any of the 21 stops.
+
+Zero-area candidates are included in the totals. Dagobah recorded the most, even though Cloud City submitted more triangles. This is a useful pair of cases to compare for repeated points and clipping. These counts alone cannot explain the cause or say what appeared on screen. See [Katana's accounting rules](https://github.com/CodaLilitari/katana-recomp/blob/d931b3480e59c6a5dc4db9b44f8bb8f45866d4cc/docs/graphics-trace.md#how-to-reconcile-the-geometry-line).

@@ -69,7 +69,9 @@ def trace(case):
     rows = [f"cycle target at virtual cycle {target} (frame 4650)",
             "yuv_textures=18 ta_blocks=100 render_requests=1",
             "ta polygons=5 sprites=0 modifiers=0 textured=0 vertices=15 strips=5 lists=1,0,0,0,0",
-            "ta orphans=0 invalid_lists=0 partial=0 reserved=0 nonfinite_xyz=0 short_strips=0 pending=0"]
+            "ta orphans=0 invalid_lists=0 partial=0 reserved=0 nonfinite_xyz=0 short_strips=0 pending=0",
+            "ta geometry complete_strips=5 short_one=0 short_two=0 interrupted_strips=0 dropped_vertices=0 "
+            "open_vertices=0 triangle_candidates=5 nonfinite_triangles=0 zero_area_xy=0 polygon_vertices=15"]
     rows.extend(["gdrom: cdda play tracks 12-12 repeat 0 sectors 15321", "gdrom: cdda pause track 12"] * 2)
     track = check.arena_checks.level(case)[1]
     sectors = check.EXPECTED_TOC[track - 1].split()[3]
@@ -140,6 +142,28 @@ class TraceTests(unittest.TestCase):
                 self.assertIn(old, log)
                 with self.assertRaises(ValueError):
                     observe("frames", log.replace(old, new))
+
+    def test_geometry_separates_polygon_vertices(self):
+        original = trace("frames")
+        mixed = original.replace("vertices=15 strips=5", "vertices=24 strips=5").replace(
+            "short_strips=0", "short_strips=2").replace(
+            "complete_strips=5 short_one=0 short_two=0", "complete_strips=3 short_one=1 short_two=1").replace(
+            "interrupted_strips=0 dropped_vertices=0 open_vertices=0",
+            "interrupted_strips=2 dropped_vertices=5 open_vertices=2").replace(
+            "zero_area_xy=0 polygon_vertices=15", "zero_area_xy=1 polygon_vertices=21")
+        self.assertEqual(check.geometry(mixed)["polygon_vertices"], 21)
+        for old, new in (("ta geometry", "old geometry"), ("short_one=1", "short_one=2"),
+                         ("vertices=24", "vertices=20"), ("open_vertices=2", "open_vertices=3"),
+                         ("interrupted_strips=2", "interrupted_strips=0"),
+                         ("interrupted_strips=2", "interrupted_strips=6"),
+                         ("triangle_candidates=5", "triangle_candidates=2"),
+                         ("zero_area_xy=1", "zero_area_xy=6"), ("nonfinite_triangles=0", "nonfinite_triangles=1")):
+            with self.subTest(old=old):
+                self.assertIn(old, mixed)
+                with self.assertRaises(ValueError):
+                    check.geometry(mixed.replace(old, new))
+        with self.assertRaises(ValueError):
+            check.geometry(original + "\n" + original)
 
     def test_failure_keeps_the_affected_address(self):
         for error in ("gdrom read failed: fad 540414 count 16", "unresolved jump at 8c000002 to 8c000004"):
