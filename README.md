@@ -46,7 +46,7 @@ python -B tools/swd_disc.py identify ../dc-work/game.chd
 python -B tools/swd_disc.py ls ../dc-work/game.chd
 ```
 
-`identify` compares the boot executable with [the known build](data/known-files.json). Follow the [build guide](docs/startup.md) for extraction, strict track export, compilation and the nine default checks. Mixed CHD hunks require [libFLAC](https://github.com/CodaLilitari/katana-recomp/blob/main/docs/chd.md). Use `--suite all --queues` to reproduce the full comparison.
+`identify` compares the boot executable with [the known build](data/known-files.json). Follow the [build guide](docs/startup.md) for extraction, strict track export, compilation and the nine default checks. Mixed CHD hunks require [libFLAC](https://github.com/CodaLilitari/katana-recomp/blob/main/docs/chd.md). Use `--suite all --queues --texture-probes` for [an exact comparison with all 21 reference summaries](docs/startup.md#compare-a-full-report).
 
 To explore the disc layout without running a build, see the [EXP inspector](docs/containers.md) and [disc notes](docs/disc-notes.md).
 

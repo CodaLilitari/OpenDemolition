@@ -38,6 +38,46 @@ The checker verifies the track layout in `disc.toc` and hashes the boot file and
 
 The [cross-platform results](arenas.md#cross-platform-retest) used [Katana 053383d](https://github.com/CodaLilitari/katana-recomp/commit/053383d1996b8b2882cc6fcf7f93b7f1c9f26555) and a fresh trace build. For level cases the checks also verify the [ten EXP layouts](containers.md), the filename and bundle arguments, object counts, the order of screen entries and a post-load input poll. A single motion case reports sample measurements. Run the full motion suite to compare inputs. The default diagnostic timeout is 60 seconds per case. A separate subprocess deadline allows ten more seconds. Use `--timeout` on slower machines.
 
+## Compare a full report
+
+The normal checker tests behavior. For an exact comparison, capture the
+full output in a new file outside the checkout. Run the second command
+only if the first succeeds.
+
+```sh
+python -B tools/check_startup.py PATH_TO_RUNNER ../dc-work/boot/1ST_READ.BIN ../dc-work/tracks --suite all --queues --texture-probes > ../dc-work/run.jsonl
+python -B tools/compare_runs.py ../dc-work/run.jsonl
+```
+
+Expect `All 21 cases match the US V1.001 reference.` The [reference](../data/summary-sha256-us-v1.001.json)
+holds one SHA-256 digest per case. Windows Clang 20.1.8 and Linux GCC
+15.2.0 produced identical reports from fresh builds on 12 December 2026
+using [Katana a2f1f70](https://github.com/CodaLilitari/katana-recomp/commit/a2f1f70e0099fb19de088fbb867307feedd3a8cc)
+and [this checker](https://github.com/CodaLilitari/OpenDemolition/blob/0458d4c8c3687b6fa6748ad2b5e612f36ad03c93/tools/check_startup.py).
+The [comparison tool](../tools/compare_runs.py) hashes each complete JSON
+object, including the case name, using the ASCII bytes of Python's
+`json.dumps(row, sort_keys=True, separators=(",", ":"), allow_nan=False)`.
+Case order, line endings and JSON spacing do not matter.
+
+To locate a difference between two local builds, keep the first report,
+save the second as `other.jsonl` and run the following command.
+
+```sh
+python -B tools/compare_runs.py ../dc-work/run.jsonl --against ../dc-work/other.jsonl
+```
+
+This compares the two reports directly and names the changed top-level
+fields. A one-cycle change in the first case prints `logos differs in cycles`.
+Exit code 0 means the summaries agree, 1 indicates a difference and 2
+indicates an input error such as a duplicate or missing case. The tool
+accepts UTF-8 and Windows PowerShell's UTF-16 output with a byte order mark.
+
+Keep the reports local. A changed timing estimate can alter a digest even
+when every behavior check passes. Investigate the named cases before
+updating any reference. Matching summaries only cover the recorded
+measurements. They cannot verify the image, sound or every intermediate
+value.
+
 ## Measured on 12 December 2026
 
 At Katana [8418b1f](https://github.com/CodaLilitari/katana-recomp/commit/8418b1f520312ddedc538f9d417731355b8f7229), Windows Clang 20 and Linux GCC 15 agreed on the following observations with the same input hashes. The trace stops at the first device event at or after the requested cycle number. These are historical measurements. The checker asserts behavior so that changing a timing estimate need not invalidate every observation.
