@@ -59,6 +59,10 @@ The two WVSH streams differ in their early reads. At 10.5 billion cycles, `selec
 
 ## Cross-platform retest
 
+![Eight successful headless level checks. Each row compares counts for object records, frame calls, object passes and pair tests. The tables on this page give the values.](images/arena-checks.png)
+
+The report combines the object counts in [Input and evidence](#input-and-evidence) with the retest below. Desert uses `frames`. The separate `desert` case stops at the confirmation gate. Frame calls count entries to the update routine. A pair test records a comparison even if the objects never collide.
+
 With [Katana 053383d](https://github.com/CodaLilitari/katana-recomp/commit/053383d1996b8b2882cc6fcf7f93b7f1c9f26555), Windows Clang 20 and Linux GCC 15 produced identical JSON summaries for all 21 cases in `--suite all --queues`. We kept the same generated game code and changed only the runtime core in each build. The [FSCA implementation](https://github.com/CodaLilitari/katana-recomp/blob/053383d1996b8b2882cc6fcf7f93b7f1c9f26555/docs/fsca.md) now computes sine and cosine consistently under truncation. The earlier version returned different float pairs for 107 of 65,536 phases in a separate sweep.
 
 | Case | Stop cycle | Frame calls | Object passes | Pair tests | Short strips |

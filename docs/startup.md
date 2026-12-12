@@ -1,10 +1,10 @@
-# Reproducing startup and the level loop
+# Reproducing OpenDemolition startup and the level loop
 
 These tests use the [US V1.001 disc and executable](../data/known-files.json). The game runs entirely from local inputs. Keep the image, extracted files, generated C, executable and logs outside the checkout. The checks report numbers and addresses only.
 
 ## Build once
 
-Use Python 3.10 or newer, GCC or Clang, and a recursive checkout. The following examples start in this repository with a separate `../dc-work` directory. Choose a fresh destination outside all Git checkouts.
+Use Python 3.10 or newer, GCC or Clang, and a [recursive checkout](../README.md#bring-your-own-disc). The following examples start in this repository with a separate `../dc-work` directory. Choose a fresh destination outside all Git checkouts.
 
 ```sh
 python -B tools/swd_disc.py identify ../dc-work/game.chd
@@ -35,7 +35,7 @@ The checker verifies the track layout in `disc.toc` and hashes the boot file and
 | `--suite all` | All 21 distinct cases, including three selection variants |
 | `--queues` | Include a store-queue summary with any of the above |
 
-For the [cross-platform results](arenas.md#cross-platform-retest), use the pinned [Katana 053383d](https://github.com/CodaLilitari/katana-recomp/commit/053383d1996b8b2882cc6fcf7f93b7f1c9f26555) and a fresh trace build. For level cases they also verify the [ten EXP layouts](containers.md), the filename and bundle arguments, object counts, the order of screen entries and a post-load input poll. A single motion case reports sample measurements. Run the full motion suite to compare inputs. The default diagnostic timeout is 60 seconds per case. A separate subprocess deadline allows ten more seconds. Use `--timeout` on slower machines.
+The [cross-platform results](arenas.md#cross-platform-retest) used [Katana 053383d](https://github.com/CodaLilitari/katana-recomp/commit/053383d1996b8b2882cc6fcf7f93b7f1c9f26555) and a fresh trace build. For level cases the checks also verify the [ten EXP layouts](containers.md), the filename and bundle arguments, object counts, the order of screen entries and a post-load input poll. A single motion case reports sample measurements. Run the full motion suite to compare inputs. The default diagnostic timeout is 60 seconds per case. A separate subprocess deadline allows ten more seconds. Use `--timeout` on slower machines.
 
 ## Measured on 12 December 2026
 

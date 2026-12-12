@@ -1,4 +1,4 @@
-# Working on demolition-dc-recomp
+# Working on OpenDemolition
 
 These rules apply to human contributors and AI agents alike.
 

@@ -1,10 +1,16 @@
-# demolition-dc-recomp
+# OpenDemolition
 
-A native PC port of **Star Wars: Demolition** (Luxoflux / LucasArts, 2000), built from the **Sega Dreamcast** release by static recompilation. Luxoflux's SH-4 game code is translated ahead of time into C, and the Dreamcast SDK libraries it calls (Shinobi, Kamui2, CRI ADX and Sofdec) are replaced with native code, so the game runs as a PC program, not on an emulated console. The generic machinery lives in [katana-recomp](https://github.com/CodaLilitari/katana-recomp), included here as a submodule.
+OpenDemolition is a native PC port of **Star Wars: Demolition** for the Sega Dreamcast (2000). You build it locally from your own US V1.001 disc. [Katana](https://github.com/CodaLilitari/katana-recomp) translates the game's SH-4 code into C ahead of time and provides the runtime.
 
-**All eight US V1.001 arenas reach a headless level loop on Windows and Linux.** Scripted input selects the arena, loads its resources and starts repeated updates. In Desert, Start suspends and resumes the object pass and CD audio clock. The [movement check](docs/motion.md) compares player and camera positions under three input sequences. There is no display renderer or audible output yet. A playable match remains unverified.
+**Can I play it yet?** No. The current build runs without a display or audible output. Scripted controller input can select [all eight arenas](docs/arenas.md#cross-platform-retest), start the level loop, and pause and resume updates in Desert. Windows Clang 20 and Linux GCC 15 produced matching summaries for [all 21 checks](docs/startup.md#check-the-build).
 
-All 21 headless checks produced identical summaries on Windows Clang and Linux GCC. See [the arena results](docs/arenas.md#cross-platform-retest) for measurements, [the roadmap](docs/roadmap.md) for remaining work and [the handoff](docs/handoff.md) for implementation notes.
+[Build and test](docs/startup.md) · [Arena results](docs/arenas.md) · [Graphics investigation](docs/graphics.md) · [Roadmap](docs/roadmap.md) · [Developer handoff](docs/handoff.md)
+
+## What the build does today
+
+![Headless Desert test. After 792 samples the Up run was 59.81 game units from the coasting vehicle and the Up plus Right run was 14.07 units away.](docs/images/desert-motion.png)
+
+*Three runs start with the same inputs. In one, the vehicle coasts. In the others, the script holds Up or Up + Right for 350 virtual frames. The graph shows how far each vehicle is from the coasting vehicle at each sample. See the [vehicle and camera measurements](docs/motion.md#reading-the-graph) and the [eight-arena report](docs/arenas.md#cross-platform-retest).*
 
 ## Goals
 
@@ -15,19 +21,25 @@ All 21 headless checks produced identical summaries on Windows Clang and Linux G
 
 ## Bring your own disc
 
-This repository contains **code, documentation and file hashes only**. It never ships the game's executable, data, movies, music or textures, and it never ships code generated from the game's executable. You need your own copy of the US Dreamcast disc (T-23003N, V1.001) as a CHD or GDI image.
+Use a CHD or GDI image of the US Dreamcast release (T-23003N, V1.001). The repository excludes the retail executable, game assets and generated C. Keep your image and all generated files outside the checkout.
 
-Clone with `git clone --recursive` (or run `git submodule update --init` afterwards), then check what you have (Python 3.10+ with optional libFLAC for mixed CHD hunks):
+Clone the project with its toolkit. If you already have the repository, run `git submodule update --init` inside it instead.
 
+```sh
+git clone --recurse-submodules https://github.com/CodaLilitari/demolition-dc-recomp.git OpenDemolition
+cd OpenDemolition
 ```
-python tools/swd_disc.py identify "Star Wars - Demolition v1.001 (2000)(Lucas Arts)(US)[!].chd"
-python tools/swd_disc.py ls game.chd
-python tools/swd_disc.py extract game.chd ../dc-work/boot /1ST_READ.BIN
+
+With Python 3.10 or newer, check the image and list its files. Substitute your own image path.
+
+```sh
+python -B tools/swd_disc.py identify ../dc-work/game.chd
+python -B tools/swd_disc.py ls ../dc-work/game.chd
 ```
 
-`identify` prints the track layout and the IP.BIN fields and tells you whether the boot executable matches the build the project's addresses refer to ([data/known-files.json](data/known-files.json)).
+`identify` compares the boot executable with [the known build](data/known-files.json). Follow the [build guide](docs/startup.md) for extraction, strict track export, compilation and the nine default checks. Mixed CHD hunks require [libFLAC](https://github.com/CodaLilitari/katana-recomp/blob/main/docs/chd.md). Use `--suite all --queues` to reproduce the full comparison.
 
-Keep generated code and all disc-derived files outside the checkout. The [build and test guide](docs/startup.md) covers track export, bounded compilation and nine default headless checks. Use `--suite all` for all 21 cases. The [EXP inspector](docs/containers.md) checks all ten containers directly in the data track. The [graphics trace](docs/graphics.md) shows what the game submitted to the polygon FIFO.
+To explore the disc layout without running a build, see the [EXP inspector](docs/containers.md) and [disc notes](docs/disc-notes.md).
 
 ## What we know so far
 
@@ -40,15 +52,13 @@ Keep generated code and all disc-derived files outside the checkout. The [build 
 | Music | 11 CD audio tracks in the high-density area (tracks 4 to 14) |
 | Arenas | 8 level files in `LEVELS/` (`DESERT`, `HOTH`, `DAGOBAH`, `NABOO`, `CLOUDCTY`, `DETHSTAR`, `MOSEISLY`, `YAVIN4`), IFF-style `FORM` containers |
 
-Details: [disc notes](docs/disc-notes.md) · [roadmap](docs/roadmap.md) · [handoff](docs/handoff.md)
-
 ## Repository layout
 
 ```
 katana-recomp/                    the generic toolkit (submodule): recompiler, runtime, library replacements, disc tools
 data/known-files.json             hashes of the supported disc image, IP.BIN and boot file
 data/disc-files-us-v1.001.tsv     LBA, size and SHA-256 of every file on the disc
-docs/                             disc notes, roadmap and handoff
+docs/                             disc notes, headless measurements, roadmap and handoff
 tools/check_startup.py            verify the local inputs and run the headless cases
 tools/inspect_exp.py              check EXP layouts and report offsets without extracting assets
 tools/swd_disc.py                 identify, list, extract and hash a disc image (wraps katana-recomp's dcdisc.py)

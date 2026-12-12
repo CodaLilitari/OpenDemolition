@@ -18,6 +18,16 @@ python -B tools/check_startup.py PATH_TO_RUNNER ../dc-work/boot/1ST_READ.BIN ../
 
 Each run uses the ten-frame A press at 3,850 to leave the post-load gate. The control can coast after that press. The two longer inputs return to neutral at 4,350. The [Maple masks](https://kos-docs.dreamcast.wiki/controller_8h_source.html) identify buttons. The effect on the game is inferred from its own controller and transform paths.
 
+## Reading the graph
+
+![Vehicle separation from the control across 792 sample visits. Up peaks after release and ends at 59.81 units. Up plus Right finishes at 14.07 units.](images/desert-motion.png)
+
+The shaded interval begins at visit 143. Visit 493 is the first sample after release. These are one-based visits to the sampling routine. The controller script uses virtual frames 4,000 and 4,350 for the same two events. Both lines first leave zero at visit 150.
+
+For each visit, take the first three position values in each run and compute the Euclidean distance to the corresponding control position. The control vehicle keeps moving, so a falling line means the two positions are getting closer. The graph measures separation in game coordinates. It cannot tell you how far either vehicle traveled.
+
+This report uses a Windows rerun with [Katana 053383d](https://github.com/CodaLilitari/katana-recomp/commit/053383d1996b8b2882cc6fcf7f93b7f1c9f26555). The three sample hashes matched the [results below](#what-changed). The checker keeps per-visit values in `paths` during the [motion suite](../tools/check_startup.py) and prints a summary. The two comparison rows against the control give numerical checkpoints for the graph.
+
 ## Choosing the samples
 
 - At `0x8C083740` with `PR=0x8C083034`, the first player object is in R4 and the controller structure is in R5. A local probe saw `0x8C6E6FC0` and `0x8C1E9468` in Desert. The same object pointer was in the first slot at `0x8C20C150`. R5 + 8 holds mapped actions. During the held input the low half was `0100` for Up and `0900` for Up and Right. The steering field at object offset `0xD8` changed in the latter run.

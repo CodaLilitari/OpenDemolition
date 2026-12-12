@@ -1,6 +1,6 @@
-# Handoff, December 2026
+# OpenDemolition handoff, December 2026
 
-For the next contributor. Andrei started this project on 9 December 2026; Kimi worked on startup on 10 December and Coda checked the results on 12 December. It says where things stand so the next session can start straight away. Read [AGENTS.md](../AGENTS.md) first; its rules apply.
+Andrei started [OpenDemolition](../README.md) on 9 December 2026 under the name `demolition-dc-recomp`. Kimi worked on startup on 10 December. Coda reviewed the changes and tested both host builds on 12 December. Read [AGENTS.md](../AGENTS.md) before contributing. The [motion graph](motion.md#reading-the-graph) and [arena report](arenas.md#cross-platform-retest) show headless measurements. Keep game artwork out of the repository.
 
 ## Why this project
 
