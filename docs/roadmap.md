@@ -27,7 +27,7 @@ Andrei's goals: the Dreamcast release as the base, online PC multiplayer with mo
 - [x] Confirm two different selection streams and the track 5 pause and resume sequence with [CD audio timing](startup.md#cd-audio-and-selection)
 - [x] Reach [all eight level loops](arenas.md) using timed direction changes and verify selected resources
 - [x] Compare [vehicle and camera positions](motion.md) under neutral, Up and Up + Right input
-- [ ] Locate the first platform-dependent execution differences in Hoth, Mos Eisley and the steering case
+- [x] Resolve the observed differences in Hoth, Mos Eisley and the steering case on the two tested builds ([FSCA retest](arenas.md#cross-platform-retest))
 - [ ] Verify visible startup movies, the warning screen and the rendered front end
 
 ## Phase 2: playable

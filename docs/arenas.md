@@ -27,7 +27,7 @@ The filename table starts at `0x8C0E54E8` in the boot image. R4 at `0x8C06C620` 
 
 ## What ran after loading
 
-The following measurements are from virtual frame 4,650, with a target of 15.5 billion cycles per process. The counts are entries at `0x8C04EE40`, `0x8C078900` and `0x8C075E40`. A pair test records a comparison, regardless of its outcome. The last column counts [short polygon strips](graphics.md) from boot onward.
+The original measurements with [Katana 6888cf7](https://github.com/CodaLilitari/katana-recomp/commit/6888cf75c96f0041729e7e839279278fe6e9e72b) are from virtual frame 4,650, with a target of 15.5 billion cycles per process. The counts are entries at `0x8C04EE40`, `0x8C078900` and `0x8C075E40`. A pair test records a comparison, regardless of its outcome. The last column counts [short polygon strips](graphics.md) from boot onward.
 
 | Case | Frame calls | Object passes | Pair tests on Windows | Pair tests on Linux | Short strips |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -42,7 +42,7 @@ The following measurements are from virtual frame 4,650, with a target of 15.5 b
 
 Cloud City has 30 more object passes than frame calls. The pass at `0x8C04EFA0` returns to `0x8C04EFA4` inside a loop. The test at `0x8C04F012`–`0x8C04F018` compares the loop counter with a word at `0x8C1B6FEC` and branches back to `0x8C04EF60`. A one-to-one correspondence is therefore a measurement for specific inputs, not a general invariant.
 
-Windows Clang 20 and Linux GCC 15 passed all eight checks. The same inputs reproduced two differences on repeated runs. Hoth stopped at cycles 15,500,004,819 and 15,500,004,823 respectively. Mos Eisley stopped at 15,500,004,817 and 15,500,004,819. In Mos Eisley the Linux run also recorded three more pair tests, one additional strip, four more vertices and four more polygon FIFO blocks. The first and last return addresses and the loader observations agree. The cause of the small differences remains open. All eight runs on both platforms recorded zero nonfinite polygon positions. These traces establish loader and update activity. They do not establish visible or playable arenas.
+Windows Clang 20 and Linux GCC 15 passed all eight checks. The same inputs reproduced two differences on repeated runs. Hoth stopped at cycles 15,500,004,819 and 15,500,004,823 respectively. Mos Eisley stopped at 15,500,004,817 and 15,500,004,819. In Mos Eisley the Linux run also recorded three more pair tests, one additional strip, four more vertices and four more polygon FIFO blocks. The first and last return addresses and the loader observations agree. See the [cross-platform retest](#cross-platform-retest) for the result after changing FSCA. All eight runs on both platforms recorded zero nonfinite polygon positions. These traces establish loader and update activity. They do not establish visible or playable arenas.
 
 ## Three selection controls
 
@@ -56,3 +56,20 @@ Run these with `--case` or include them with `--suite all`. The base case is Des
 | `right2700` | Right at 2,700–2,709 | WVSH004 | 15 | `80000257` | 1, 2, 3, 5, 7, 10 | 2,624 |
 
 The two WVSH streams differ in their early reads. At 10.5 billion cycles, `select` had covered 1,168 COMMON sectors and `select1` had covered 688. By the longer checkpoint the two scripts select identical bundles and cover the same 2,432 sectors. In contrast, `right2450` changes the second selected bundle without changing the eventual sector count. The file and trace checks can distinguish these outcomes without guessing a character name or menu label.
+
+## Cross-platform retest
+
+With [Katana 053383d](https://github.com/CodaLilitari/katana-recomp/commit/053383d1996b8b2882cc6fcf7f93b7f1c9f26555), Windows Clang 20 and Linux GCC 15 produced identical JSON summaries for all 21 cases in `--suite all --queues`. We kept the same generated game code and changed only the runtime core in each build. The [FSCA implementation](https://github.com/CodaLilitari/katana-recomp/blob/053383d1996b8b2882cc6fcf7f93b7f1c9f26555/docs/fsca.md) now computes sine and cosine consistently under truncation. The earlier version returned different float pairs for 107 of 65,536 phases in a separate sweep.
+
+| Case | Stop cycle | Frame calls | Object passes | Pair tests | Short strips |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `frames` | 15,500,004,815 | 793 | 793 | 140,248 | 3,822 |
+| `hoth` | 15,500,004,813 | 798 | 798 | 168,156 | 3,905 |
+| `naboo` | 15,500,004,823 | 797 | 797 | 279,416 | 3,822 |
+| `deathstar` | 15,500,004,829 | 795 | 795 | 131,027 | 3,825 |
+| `dagobah` | 15,500,004,827 | 796 | 796 | 98,561 | 4,083 |
+| `moseisley` | 15,500,004,813 | 799 | 799 | 117,457 | 3,841 |
+| `yavin4` | 15,500,004,884 | 798 | 798 | 186,538 | 3,822 |
+| `cloudcity` | 15,500,005,403 | 759 | 789 | 91,472 | 5,730 |
+
+The two builds now agree on the Hoth and Mos Eisley stops, the Mos Eisley comparison count and the [steering run](motion.md). The change also affected some counts that previously agreed across builds, including Cloud City pair tests. Matching summaries do not establish the exact arithmetic or timing of the console.

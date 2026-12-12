@@ -4,7 +4,7 @@ A native PC port of **Star Wars: Demolition** (Luxoflux / LucasArts, 2000), buil
 
 **All eight US V1.001 arenas reach a headless level loop on Windows and Linux.** Scripted input selects the arena, loads its resources and starts repeated updates. In Desert, Start suspends and resumes the object pass and CD audio clock. The [movement check](docs/motion.md) compares player and camera positions under three input sequences. There is no display renderer or audible output yet. A playable match remains unverified.
 
-See [the arena results](docs/arenas.md) for the Hoth and Mos Eisley differences between builds, [the roadmap](docs/roadmap.md) for remaining work and [the handoff](docs/handoff.md) for implementation notes.
+All 21 headless checks produced identical summaries on Windows Clang and Linux GCC. See [the arena results](docs/arenas.md#cross-platform-retest) for measurements, [the roadmap](docs/roadmap.md) for remaining work and [the handoff](docs/handoff.md) for implementation notes.
 
 ## Goals
 

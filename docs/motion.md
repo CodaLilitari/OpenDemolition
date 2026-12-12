@@ -34,12 +34,14 @@ Each run entered the frame routine 793 times and reached the sample site 792 tim
 | Control and Up + Right | 150 | 7.1061 | 7.3544 | 14.0723 | 9.4632 |
 | Up and Up + Right | 152 | 55.5824 | 53.8722 | 71.9935 | 68.0275 |
 
-The checker requires a common prefix, a first difference during frames 4,000–4,019 and at least one unit of separation in both triplets during the hold and after release. It also reports a SHA-256 over all samples. Each sample contributes the three player words then the three camera words, most significant byte first. The hash excludes cycle numbers. The Windows and Linux hashes agree even though the `steer` stop cycles differ by three (15,500,004,825 and 15,500,004,828).
+The checker requires a common prefix, a first difference during frames 4,000–4,019 and at least one unit of separation in both triplets during the hold and after release. It also reports a SHA-256 over all samples. Each sample contributes the three player words then the three camera words, most significant byte first. The hash excludes cycle numbers. With Katana 6888cf7 the Windows and Linux hashes agreed even though the `steer` stop cycles differed by three (15,500,004,825 and 15,500,004,828).
 
 | Case | SHA-256 of position words |
 | --- | --- |
 | `frames` | `18484c644e39c040255c7953ed096202146bc53dc6858aadfcdf0ff2cca500a2` |
 | `drive` | `08571aff05069bfab282cd4700f6380f330687eac3bb432b307663e8154e86ba` |
 | `steer` | `915393f96903b719ce5400aa7a7815bf116fa67cd214ed2d2d0e98111a10dcef` |
+
+After the [FSCA retest](arenas.md#cross-platform-retest) with [Katana 053383d](https://github.com/CodaLilitari/katana-recomp/commit/053383d1996b8b2882cc6fcf7f93b7f1c9f26555), all three hashes remained unchanged. Both builds stopped at cycle 15,500,004,825 for `steer`.
 
 These observations establish an input-dependent change in two transforms. They leave screen appearance, collision fidelity, camera quality and agreement with console physics unverified.
