@@ -18,6 +18,35 @@ python -B tools/check_startup.py PATH_TO_RUNNER ../dc-work/boot/1ST_READ.BIN ../
 
 Each run uses the ten-frame A press at 3,850 to leave the post-load gate. The control can coast after that press. The two longer inputs return to neutral at 4,350. The [Maple masks](https://kos-docs.dreamcast.wiki/controller_8h_source.html) identify buttons. The effect on the game is inferred from its own controller and transform paths.
 
+## When the images change
+
+The player and camera coordinates first separate from coasting at visit 150. At that point the [CPU previews](preview.md) still match. One render request later, each held input differs from coasting in 83,693 pixels. The two held inputs first differ from each other at request 3,145.
+
+To repeat the check, update the submodule and rebuild the runner. The command keeps the images in memory. It needs no new track export or image files.
+
+```sh
+python -B tools/check_response.py PATH_TO_RUNNER ../dc-work/boot/1ST_READ.BIN ../dc-work/tracks
+```
+
+The checker runs the three scripts once apiece. It samples **every** render request from 3,135 through 3,146, then four later checkpoints. Differences below count pixels with any changed RGB channel, out of 307,200. The first row spans nine requests. Visit 451 is the held sample used for the distance comparison below.
+
+| Render request | Virtual frame | Latest visit | Coast vs Up | Coast vs Up + Right | Up vs Up + Right |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 3,135–3,143 | 3,999–4,007 | 142–150 | 0 | 0 | 0 |
+| 3,144 | 4,008 | 151 | 83,693 | 83,693 | 0 |
+| 3,145 | 4,009 | 152 | 267,514 | 267,565 | 24,015 |
+| 3,146 | 4,010 | 153 | 275,504 | 275,863 | 93,135 |
+| 3,444 | 4,308 | 451 | 296,117 | 300,322 | 300,192 |
+| 3,485 | 4,349 | 492 | 295,446 | 300,186 | 300,379 |
+| 3,486 | 4,350 | 493 | 295,343 | 300,299 | 300,036 |
+| 3,785 | 4,649 | 792 | 300,476 | 300,946 | 300,965 |
+
+[The checker](../tools/check_response.py) looks up the latest position visit at or before each request using that run’s own virtual cycle count. It requires the same visit ordinal and virtual frame across runs. At request 3,143, for example, the coasting and Up runs differ by five cycles. Both requests fall after visit 150 and before visit 151. Request 3,785 falls after the last sample. Its virtual frame is 4,649 even though the trace ends on 4,650.
+
+Add `--json` for exact cycles, neighboring sample times, the scheduled mask, distances, pairwise differences and capture digests. The [startup checker](../tools/check_startup.py) verifies which frames sampled the button changes. The log gives no ordering within those frames. A nearby position visit need not be the one used to build the selected geometry. The counts include the entire screen, including overlays. They cannot establish display latency or console fidelity.
+
+The [per-request hashes](../data/response-us-v1.001.json) cover all three records and pairwise results, serialized by [the report comparator](../tools/compare_runs.py). Each run also has to reproduce its full startup report and its final [frame reference](../data/preview-us-v1.001.json). Windows Clang 20, Linux GCC 15 and Linux Clang 21 agreed on all 48 previews with [Katana’s batch reader](https://github.com/CodaLilitari/katana-recomp/blob/f00430e01f682173ea3c1f7640a170dea4fdf7e5/docs/preview.md#compare-several-submissions-in-one-run). The SHA-256 of the 16 JSON lines, including a final LF and using LF line endings, was `753efb166a26fd057c6defe915f4612bfc8a7502cbc913d364d9fe17d54cc9c5`.
+
 ## Reading the graph
 
 ![Vehicle separation from the control across 792 sample visits. Up peaks after release and ends at 59.81 units. Up plus Right finishes at 14.07 units.](images/desert-motion.png)

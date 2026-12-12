@@ -30,6 +30,10 @@ Open `frames.html` in a browser. It embeds all the PNGs and comparison code in o
 
 Try `--suite arenas` for eight level loops, `--suite motion` for coasting, Up and Up + Right, or `--suite startup` for nine early cases including pause and resume. Omit `--gallery` for a report consisting only of JSON lines. Output files are created after the requested comparisons succeed, with exclusive creation to prevent overwrites. The default diagnostic timeout is 60 seconds per case. Use `--timeout` to raise it on slower machines.
 
+## From input to pixels
+
+[Compare the Desert response](motion.md#when-the-images-change) to see where steering first changes the image. The check uses 16 requests per run, including the nine consecutive requests where all three images still match. It verifies the selected pixels and the timing of position samples without writing images to disk.
+
 ## Measurements
 
 Windows Clang 20, Linux GCC 15 and Linux Clang 21 matched on all 21 final requests with [Katana 4778a50](https://github.com/CodaLilitari/katana-recomp/commit/4778a50ec1a8f1362c9b955c0e843dc59f54696b). Each request selected two segments and 600 region headers, with 300 tiles in the grid. The table records a single request per script. The [graphics survey](graphics.md) counts the whole run.

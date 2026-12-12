@@ -10,12 +10,12 @@ Use Python 3.10 or newer, GCC or Clang, and a [recursive checkout](../README.md#
 python -B tools/swd_disc.py identify ../dc-work/game.chd
 python -B tools/swd_disc.py extract ../dc-work/game.chd ../dc-work/boot /1ST_READ.BIN
 python -B tools/swd_disc.py tracks ../dc-work/game.chd ../dc-work/tracks --require-cdfl
-python -B katana-recomp/tools/headless.py ../dc-work/boot/1ST_READ.BIN --scratch ../dc-work/builds --build-only
+python -B katana-recomp/tools/headless.py ../dc-work/boot/1ST_READ.BIN --scratch ../dc-work/builds --build-only --discard-intermediates
 ```
 
 The strict track export uses [libFLAC](https://github.com/CodaLilitari/katana-recomp/blob/8418b1f520312ddedc538f9d417731355b8f7229/docs/chd.md) for mixed hunks. On Windows, set `KR_LIBFLAC` to the absolute path of a trusted library or export under Linux. Pre-existing output files block export. In a strict Linux export all three SHA-256 digests matched the previous data tracks. That includes the 148 sectors of track 1 and 147 of track 3 previously filled with zeros. The data tracks and `disc.toc` can be used by either build. CD audio samples are absent.
 
-The last command prints the new executable path. On Windows, add `--cc "C:\Program Files\LLVM\bin\clang.exe"` if LLVM is outside `PATH`. See the [Katana runner guide](https://github.com/CodaLilitari/katana-recomp/blob/4778a50ec1a8f1362c9b955c0e843dc59f54696b/docs/headless.md) for compiler options and diagnostic limits.
+The last command prints the new executable path. It needs temporary room for translation and compilation, then keeps only the runner. Omit `--discard-intermediates` if you want to inspect the generated C and object files. Existing builds are left alone. On Windows, add `--cc "C:\Program Files\LLVM\bin\clang.exe"` if LLVM is outside `PATH`. See the [Katana runner guide](https://github.com/CodaLilitari/katana-recomp/blob/fa04d7c2d934e4add3d21c8699b96b1d156c2491/docs/headless.md#build-and-run-options) for compiler options and diagnostic limits.
 
 ## Check the build
 

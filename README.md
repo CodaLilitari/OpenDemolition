@@ -4,7 +4,7 @@ OpenDemolition is a native PC port of **Star Wars: Demolition** for the Sega Dre
 
 **Can I play it yet?** No. The current build can [save a single frame or compare scripts offline](docs/preview.md) from your own disc. Live display and audible output are still missing. Scripted controller input can select [all eight arenas](docs/arenas.md#cross-platform-retest), start the level loop, and pause and resume updates in Desert. Windows Clang 20, Linux GCC 15 and Linux Clang 21 produced identical summaries for [all 21 checks](docs/startup.md#fresh-clone-results).
 
-[Build and test](docs/startup.md) · [Preview frames](docs/preview.md) · [Arena results](docs/arenas.md) · [Graphics investigation](docs/graphics.md) · [Texture checks](docs/graphics.md#three-reads-per-submitted-reference) · [Roadmap](docs/roadmap.md) · [Developer handoff](docs/handoff.md)
+[Build and test](docs/startup.md) · [Preview frames](docs/preview.md) · [Input response](docs/motion.md#when-the-images-change) · [Arena results](docs/arenas.md) · [Graphics investigation](docs/graphics.md) · [Texture checks](docs/graphics.md#three-reads-per-submitted-reference) · [Roadmap](docs/roadmap.md) · [Developer handoff](docs/handoff.md)
 
 ## What the build does today
 

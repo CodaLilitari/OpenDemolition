@@ -27,6 +27,7 @@
 - [x] Confirm two different selection streams and the track 5 pause and resume sequence with [CD audio timing](startup.md#cd-audio-and-selection)
 - [x] Reach [all eight level loops](arenas.md) using timed direction changes and verify selected resources
 - [x] Compare [vehicle and camera positions](motion.md) under neutral, Up and Up + Right input
+- [x] Align [48 offline previews with position visits](motion.md#when-the-images-change) and identify the first changed pixels around the Desert input
 - [x] Resolve the observed differences in Hoth, Mos Eisley and the steering case on the two tested builds ([FSCA retest](arenas.md#cross-platform-retest))
 - [x] [Inspect offline render requests](preview.md) in all eight arenas and compare 21 RGB hashes across three compiler builds
 - [ ] Compare against independent hardware captures and test framebuffer writes and scanout
