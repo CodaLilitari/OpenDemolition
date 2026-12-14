@@ -346,6 +346,23 @@ class TraceTests(unittest.TestCase):
             observe_plan("frames", shifted(3)[0], plan)            # the level loop must not begin before its press
         with self.assertRaises(ValueError):
             observe("frames", moved)                               # not the fixed frames
+        # A following run may hear another of the same vehicle's four lines, but only one, and not the other vehicle's.
+        other = moved.replace("fad 384898 count 14", "fad 384703 count 14")
+        self.assertEqual(observe_plan("frames", other, plan)["frame"], 4650)
+        for bad in (moved.replace("fad 384898 count 14", "fad 384717 count 14"),
+                    moved + "\ngdrom: dma fad 384703 count 14", other.replace("fad 384703 count 14", "fad 384703 count 13")):
+            with self.assertRaises(ValueError):
+                observe_plan("frames", bad, plan)
+        with self.assertRaises(ValueError):
+            observe("frames", good.replace("fad 384898 count 14", "fad 384703 count 14"))   # the fixed frames pin the line
+        # A following run takes the mask of common bundles from the game, held to the same number of them.
+        self.assertIn("r6=80000157", moved)
+        for mask, message in (("80000117", "unexpected mask of common bundles"), ("c0000157", "unexpected mask of common bundles"),
+                              ("8000015b", "XOBF order or size differs")):
+            with self.subTest(mask=mask), self.assertRaisesRegex(ValueError, message):
+                observe_plan("frames", moved.replace("r6=80000157", "r6=" + mask), plan)
+        with self.assertRaisesRegex(ValueError, "wrong shell or common file mask"):
+            observe("frames", good.replace("r6=80000157", "r6=8000015b"))
         with self.assertRaises(ValueError):
             observe_plan("frames", good, plan)                     # no waits met
         for old, new in [(waits[2], ""), (waits[1], waits[1].replace("8c05fec0", "8c069020")),

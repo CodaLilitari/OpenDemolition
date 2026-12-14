@@ -79,8 +79,13 @@ def coverage(file, reads):
     return sectors
 
 
-def check(case, log, hits, files, reads):
-    """Check the two masked loads, all selected bundle sizes and one full level."""
+def check(case, log, hits, files, reads, follow=False):
+    """Check the two masked loads, all selected bundle sizes and one full level.
+
+    The mask of the common file's bundles depends on what the game drew at random (the
+    other vehicles in the arena), so a run on another timing may ask for another. With
+    `follow` the mask is the one the game asked for, held to the same number of bundles,
+    and everything below is checked against that."""
     name = f"/LEVELS/{level(case)[0]}.EXP"
     terrain = files[name]
     common = files[COMMON]
@@ -92,6 +97,13 @@ def check(case, log, hits, files, reads):
             raise ValueError(f"incomplete or unexpected level reads for {path}")
 
     mask = {"right2450": 0x8000015D, "right2700": 0x80000257}.get(case, 0x80000157)
+    calls = arguments(log)
+    if follow:
+        asked = [r6 for _, pr, _, _, r6 in calls.get("8c079720", ()) if pr == "8c050798"]
+        known = (1 << len(common["bundles"])) - 1 | 0x80000000
+        if len(asked) != 1 or asked[0] & ~known or bin(asked[0]).count("1") != bin(mask).count("1"):
+            raise ValueError("unexpected mask of common bundles")
+        mask = asked[0]
     selected = [i for i in range(len(common["bundles"])) if mask & (1 << i)]
     expected = []
     for file, indices, flag, caller in (
@@ -107,7 +119,6 @@ def check(case, log, hits, files, reads):
             if any(s not in sectors for s in range(first, end)):
                 raise ValueError(f"missing sectors for {file['path']} bundle {i + 1}")
 
-    calls = arguments(log)
     screens = [(pr, r5, r6) for _, pr, _, r5, r6 in calls.get("8c061c80", ())]
     if screens != [("8c069f92", i, pc) for i, pc in enumerate((0x8C069020, 0x8C068820, 0x8C0668A0))]:
         raise ValueError("unexpected screen ID or handler")

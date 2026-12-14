@@ -11,6 +11,8 @@
 #include "kr/kr_files.h"
 #include "kr/kr_lib.h"
 
+#include <stdlib.h>
+
 #define CALL_ON_EVENT 0x8C02DEF8u    /* system library: R4 event, R5 function, R6 priority, R7 its argument */
 #define CALL_NO_MORE  0x8C02E200u    /* system library: R4 what CALL_ON_EVENT returned */
 #define FRAME_CALL    0x8C0451A0u    /* where the library keeps the two registrations */
@@ -28,6 +30,7 @@ void swd_files_start(kr_ctx *c) {
     if (!kr_read32(c, DRIVE_CALL))
         kr_write32(c, DRIVE_CALL, kr_lib_call(c, CALL_ON_EVENT, DRIVE_EVENT, ON_DRIVE, 16, arg[1]));
     for (int i = 0; i < 4; i++) c->r[4 + i] = arg[i];
+    kr_files_instant(getenv("SWD_INSTANT_FILES") != NULL);      /* an experiment: see docs/files.md */
     kr_files_start(c);
 }
 

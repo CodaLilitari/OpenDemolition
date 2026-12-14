@@ -120,7 +120,10 @@ def waits_met(log):
     return [int(rows[pc]) // FRAME_CYCLES if pc in rows else None for pc in WAITS]
 
 
-STREAMS = {"WVSH004": (384898, 14), "WVSH001": (384294, 15), "BFSH004": (384912, 20)}
+# The selection voice lines of the two vehicles the cases choose, four each: frame address
+# and sectors, from data/disc-files-us-v1.001.tsv. The game draws one of the four at random.
+STREAMS = {"WVSH001": (384294, 15), "WVSH002": (384487, 18), "WVSH003": (384703, 14), "WVSH004": (384898, 14),
+           "BFSH001": (384309, 15), "BFSH002": (384505, 22), "BFSH003": (384717, 14), "BFSH004": (384912, 20)}
 DATA_TRACKS = {
     "track01.iso": "b5f4ef317f89b02c35a3e9616a8664e5be3dff5f855e7aa77fc3629c69ae3965",
     "track03.iso": "5e57efcdb549cf09ae3c2f6b5af1cb78d8f7056a30f67eb6e2f6c8458e287be4",
@@ -379,6 +382,14 @@ def observations(case, log, files=None, plan=None):
     if not blocks or not renders or not yuv or not hits["8c0d0ce6"] or hits["8c01555c"]:
         raise ValueError("expected movie, cursor and graphics activity without a decoder error")
     key = {"select1": "WVSH001", "frames1": "WVSH001", "right2450": "BFSH004"}.get(case, "WVSH004")
+    if plan is not None:
+        # Which of the vehicle's four lines is drawn depends on how many frames the shell's
+        # screens took, so a build that loads in another time may draw another. A following
+        # run accepts whichever one line of the right vehicle was read, and still no other.
+        heard = [name for name, (start, length) in STREAMS.items()
+                 if any(a < start + length and a + n > start for a, n in reads)]
+        if len(heard) == 1 and heard[0][:2] == key[:2]:
+            key = heard[0]
     stream = STREAMS[key]
     if case == "logos":
         # LBA + 150, sector count rounded up from the manifest.
@@ -410,6 +421,10 @@ def observations(case, log, files=None, plan=None):
         # The voice stream asks for an event per half buffer and is served once for each.
         # Effects report their own ends through the same interrupt and ring, so those two
         # counts are higher, by a number the reference summary pins for each case.
+        drawn = key != {"select1": "WVSH001", "frames1": "WVSH001", "right2450": "BFSH004"}.get(case, "WVSH004")
+        if drawn:
+            # Another of the vehicle's lines is another length, so another number of half buffers.
+            callbacks = served if served >= 10 else -1
         if (served, armed) != (callbacks, callbacks + 1) or interrupts <= callbacks or drained <= callbacks:
             raise ValueError("unexpected audio interrupt, callback or rearm count")
     if case in LOADED:
@@ -436,7 +451,7 @@ def observations(case, log, files=None, plan=None):
     if case in LOADED:
         if files is None:
             raise ValueError("missing verified EXP layouts")
-        extra["resources"] = arena_checks.check(case, log, hits, files, reads)
+        extra["resources"] = arena_checks.check(case, log, hits, files, reads, follow=plan is not None)
     return dict(cycles=cycles, frame=stop_frame, yuv=yuv, ta_blocks=blocks,
                 render_requests=renders, dma_reads=dma, hits=hits, ta=geometry(log), music=music, **extra)
 

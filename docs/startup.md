@@ -115,6 +115,8 @@ So `2875:0004` becomes `@8c0668a0,…,527:0004`. The first Start, on frame 90, s
 
 With both, [the build on the native file library](files.md#on-its-own) passes all 21 cases.
 
+**What a following run takes from the game.** The game draws a random number every frame in the shell, so on another timing it draws another of a vehicle's four selection voice lines, and other vehicles for the arena. `--follow` accepts whichever one line of the right vehicle was read (in full, and no other), and takes the mask of `COMMON.EXP` bundles from the game's own call, held to the same number of bundles. Everything else is checked as before. On the baseline both come out as the fixed-frame checks require, and the full report still matches the references.
+
 The other tools (`check_preview.py`, `check_response.py`, `check_play.py`) still use the fixed frames and are for the baseline. The play build cannot run a script that waits: it has no function-entry hook.
 
 ## The references changed on 14 December 2026
