@@ -91,7 +91,7 @@ Her listening page, isolated voices and measurement tables are on Andrei's PC un
 
 What the request log says about two of those findings, now that the game sees its effects end ([Katana ca86a98](https://github.com/CodaLilitari/katana-recomp/commit/ca86a98)). Her voice numbers up to 60 come from the renders made before that, when the game was working its way through all 64 channels:
 
-- **Channel 28.** In the render she heard, the game had used up all 64 channels by the arena and 72 starts landed on channel 28, 70 of them the same 73 ms sample in quick succession. The pile-up on one channel is gone. The quick succession is not: see [what is not known yet](#what-is-not-known-yet).
+- **Channel 28.** In the render she heard, the game had used up all 64 channels by the arena and 72 starts landed on channel 28, 70 of them the same 73 ms sample in quick succession. The pile-up on one channel is gone. The quick succession is the game's own: it is [the tick of the target readout](#the-rapid-tick-is-the-target-readout).
 - **Pan.** In that render the game was also sending pan 31 and pan 16 in turn to five effects that had ended in the menus, 370 times each way, all at a level 94 dB down; that has stopped. What is left in `steer` is two steps of eight or more on a voice that can be heard: at 29.9 seconds (pan 19 to 9) and at 36.2 seconds (pan 23 to 15), each exactly 0.67 seconds after its sample was opened and at a loud level. A console would be sent the same two requests. Whether those are the changes she heard is a question for her.
 
 ## The ramp experiment
@@ -158,12 +158,21 @@ So an effect is two requests: open the channel on a sample, then `0xAD` with a l
 - **The game retires an effect when the driver tells it the end is near.** Every one-shot `0xAD` asks for an event ten samples before the end of its sample. When it comes, the game stops and closes the channel. Until Katana ca86a98 the baseline never sent that event, and the game never let go of a voice: in `steer` it took a fresh channel for each effect until all 64 had been used, then put 72 starts on channel 28, and went on sending level and pan every frame to effects that had ended a minute before. That is the difference between the two `steer` columns [above](#the-requests).
 - **No envelopes, filters or effects are in use.** The driver's defaults give every voice an instant attack and the fastest release, and nothing in the two cases changes them.
 
+## The rapid tick is the target readout
+
+In `steer` a 73 ms sample (802 bytes at `0x5B700` in sound memory, sound 18) is started 72 times between 67.8 and 73.3 seconds, 54 of them one frame apart. Coda heard it as a rapid beeping. **It is the game spelling a message on the screen.**
+
+The script's car changes target every 128 frames, and each time the game posts a line on the head-up display: "Snowspeeder Targeted", "AAT Battle Tank Targeted", "Podracer Targeted". The routine at `0x8C07FD60` draws such a line one character every four frames, and while a letter is being added it starts sound 18 on every frame for eight frames of every sixteen. A space is skipped.
+
+That predicts the starts exactly. "AAT Battle Tank Targeted" was posted at frame 4,062 and has spaces at its 4th, 11th and 16th characters; the starts came in runs of 4, 8, 4, 4, 8 and 8 frames from frame 4,070, which is that text with those spaces left out. "Snowspeeder Targeted", posted at frame 4,318, gave runs of 8, 8, 4, 8 and 8.
+
+So the game asks for this, and a console given the same requests would start the sample as often. Two of the five lines posted in the case ticked and three did not; a byte in the line's record decides, set when the line is posted from the result of `0x8C05BE40`, which has not been read.
+
 ## What is not known yet
 
 - **Whether it sounds right.** See the checks above for what has and has not been compared.
 - **Whether the music's level against the effects is right.** It is what the requests say: the disc 9 dB down, effects at the levels the game sets every frame. Nobody has compared it with a console.
 - **Whether the two sudden pan steps left in `steer` are right.** See [what Coda heard](#what-coda-heard).
-- **Why one short sample is started on almost every frame.** In `steer` a 73 ms sample (802 bytes at `0x5B700` in sound memory) is started 72 times between 67.8 and 73.3 seconds, 54 of them one frame apart, while the script holds the accelerator. That was so before the game could see its effects end and is so after, so it is the game's doing with the input it gets. Whether a console sounds like that (a scrape, a weapon, a collision repeating) or the game is being told something wrong is not known. Coda heard a rapid beeping in the first render.
 - **The `.STA` streams.** By their names they are voice lines (`/DEFEAT1/BFDF001.STA` and so on; the ones under `/DEFEAT1` to `/DEFEAT4` are 20 to 47 KB each), played through the format 3 buffer. None has been checked.
 - **What the pitch-changed 16-bit voices are** (channels 1 to 5, 14 and 15 in `steer` now). They follow the accelerator, which fits an engine.
 
