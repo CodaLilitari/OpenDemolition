@@ -68,9 +68,9 @@ On 14 December 2026, with Katana [37f8f3a](https://github.com/CodaLilitari/katan
 
 ## Not there yet
 
-- **Sound**, all of it: effects, voices, movie audio and the CD music.
+- **The CD music**, and ears on the rest. Effects, movie soundtracks and voice streams are [mixed](sound.md) and played through SDL3 (`--mute` to switch off). Nobody has listened to the play build yet.
 - **Saving.** There is no memory unit, so the game runs with defaults.
-- **Windows.** The front end cross-compiles for Windows with MinGW, and nobody has run the result on Windows or on a hardware GPU driver yet.
+- **Windows beyond a first run.** Coda ran the MinGW build on Windows on 14 December (NVIDIA RTX 5070 Ti, driver 621.47, OpenGL 3.3): 600 paced frames, every render request drawn, and four captures within 8/255 of the CPU preview for 98.7% to 100% of pixels. A whole match, a controller and long sessions are untested there.
 - **Per-pixel sorting of translucent polygons**, modifier volumes and the other [renderer differences](https://github.com/CodaLilitari/katana-recomp/blob/main/docs/play.md#the-gpu-renderer).
 - **A second controller**, rebinding, mouse aim, widescreen.
 - **Play itself.** The checks stop a few seconds into each arena. Whether a whole match plays correctly is the next thing to find out by playing.
