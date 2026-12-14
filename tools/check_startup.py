@@ -204,7 +204,10 @@ def check_music(case, log, hits):
         expected.append(("pause", "5"))
     if case == "resume":
         expected.append(("resume", "5"))
-    if events != expected or hits["8c03507e"] != sum(action == "play" for action, _ in events):
+    # Each start is also seen where it is asked for: at the file library's drive layer on
+    # the baseline, and in the native file library's own log where that has replaced it.
+    asked = hits["8c03507e"] + len(re.findall(r"^files: play tracks \d+-\d+ repeat \d+$", log, re.M))
+    if events != expected or asked != sum(action == "play" for action, _ in events):
         raise ValueError("unexpected CD audio requests or drive transitions")
     return [f"{action} {number}" for action, number in events]
 
@@ -275,7 +278,11 @@ def observations(case, log, files=None):
     samples = [(frame, str(index), mask) for index, (frame, mask) in enumerate(expected, 1)]
     if presses != samples:
         raise ValueError("the controller did not sample the expected button changes")
+    # The baseline's drive logs each transfer; the native file library logs each read it
+    # is asked for, and marks the ones the baseline would have made without DMA.
     transfers = re.findall(r"gdrom: (dma|pio) fad (\d+) count (\d+)", log)
+    transfers += [("pio" if rest else "dma", a, n)
+                  for a, n, rest in re.findall(r"files: read fad (\d+) count (\d+) -> [0-9a-f]{8}( unaligned)?", log)]
     reads = [(int(a), int(n)) for _, a, n in transfers]
     dma = sum(kind == "dma" for kind, _, _ in transfers)
 
@@ -392,7 +399,7 @@ def execute_case(case, runner, boot, tracks, timeout, queues=False, files=None, 
     target, script = CASES[case]
     env = {k: v for k, v in os.environ.items() if not k.upper().startswith("KR_")}
     env.update(KR_DISC=str(tracks), KR_TIMEOUT=str(timeout), KR_ABORT_ON_MENU="1",
-               KR_CYCLES=str(target), KR_WATCH=WATCH, KR_LOG_GDROM="1")
+               KR_CYCLES=str(target), KR_WATCH=WATCH, KR_LOG_GDROM="1", KR_LOG_FILES="1")
     if case in LOADED:
         env["KR_WATCH_ARGS"] = "16"
         if files is None:

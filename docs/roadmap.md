@@ -46,7 +46,10 @@
 - [x] An optional [gain and pan ramp](sound.md#the-ramp-experiment), off by default, for Coda to A/B
 - [ ] Sound on the baseline, what is left: the new references confirmed on Windows, a digest per case, a verdict on the ramp, the play build heard on a real device
 - [ ] Replace the libraries family by family, in [this order](library-boundary.md#order): sound, files, controller, movies, graphics, system and timing, saves
-- [ ] Files: [the interface is mapped](files.md) (two layers, the file record, what a load looks like in the call log); the native library, first with the baseline's timing and then instant, is next
+- [x] Files: [the interface is mapped](files.md), Katana has the native library, and [`native/`](../native) puts it at this game's addresses
+- [x] Files: the native library [checked call by call](files.md#checked-call-by-call) against the game's own over all 21 cases (436,461,846 calls, no difference; Linux and GCC only)
+- [ ] Scripted cases that follow the game and not the clock: [on the native library alone](files.md#on-its-own) 18 of the 21 take another path, because their button presses are on fixed frames
+- [ ] Files: run on the native library, with references; then instant reads
 - [ ] Show the frame-buffer picture that `0x8C057EC0` writes (the play build draws only tile-accelerator frames)
 - [ ] The mixer moves under the sound library and ADX replacements, unchanged: effects, voice clips, movie audio, and music from the CD audio tracks
 - [ ] VMU saves as files

@@ -1,6 +1,7 @@
 """Exercise the trace checks with synthetic records. No disc or compiler required."""
 
 from pathlib import Path
+import re
 import tempfile
 import unittest
 
@@ -276,6 +277,30 @@ class TraceTests(unittest.TestCase):
         for case in ("pause", "resume"):
             with self.assertRaises(ValueError):
                 observe(case, trace(case).replace("8c078900 hits=500", "8c078900 hits=750"))
+
+    def test_native_file_library_log(self):
+        """The same run as the native file library logs it: reads it is asked for, and starts of the music."""
+        good = trace("frames")
+        plays = good.count("gdrom: cdda play tracks ")
+        native = re.sub(r"gdrom: dma fad (\d+) count (\d+)", r"files: read fad \1 count \2 -> 8c100000", good)
+        idle = "watch 8c03507e hits=0 first=0 last=0 first_pr=00000000 last_pr=00000000"
+        native, changed = re.subn(rf"watch 8c03507e hits={plays} first=\d+ last=\d+ first_pr=\w+ last_pr=\w+", idle, native)
+        self.assertEqual(changed, 1)
+        native = re.sub(r"(gdrom: cdda play tracks (\d+)-(\d+) repeat 0 sectors \d+)",
+                        r"\1\nfiles: play tracks \2-\3 repeat 0", native)
+        self.assertNotEqual(native, good)
+        data, base = observe("frames", native), observe("frames", good)
+        self.assertEqual(data["dma_reads"], base["dma_reads"])
+        self.assertEqual(data["music"], base["music"])
+        unaligned = native.replace("count 2010 -> 8c100000", "count 2010 -> 8c100001 unaligned")
+        self.assertEqual(observe("frames", unaligned)["dma_reads"], base["dma_reads"] - 1)
+        for old, new in [("files: read fad 384898 count 14", "files: read fad 384898 count 13"),
+                         ("files: play tracks 4-4 repeat 0\n", ""),
+                         (idle, "watch 8c03507e hits=1 first=5 last=5 first_pr=8c000000 last_pr=8c000000")]:
+            with self.subTest(old=old):
+                self.assertIn(old, native)
+                with self.assertRaises(ValueError):
+                    observe("frames", native.replace(old, new))
 
     def test_multiple_object_passes(self):
         for case in ("cloudcity", "frames"):
