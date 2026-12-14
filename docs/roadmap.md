@@ -43,7 +43,8 @@
 - [x] Sound on the baseline, part one: [effects, movie soundtracks and streams mixed](sound.md) from the sound driver's requests; the `logos` render agrees with the disc's own soundtracks
 - [x] Sound on the baseline, part two: [the disc's music](sound.md#the-music), mixed from exported track files at the level the game sets; a play-build sound queue that follows the device's clock
 - [x] Sound on the baseline, part three: the game [sees its effects play and end](sound.md#what-the-driver-reading-settled) (request `0xAD` in Katana's cursor model), with [new references](startup.md#the-references-changed-on-14-december-2026) for 20 of the 21 cases
-- [ ] Sound on the baseline, what is left: the new references confirmed on Windows, a digest per case, the gain and pan ramp [Coda suggested](sound.md#what-coda-heard) as an A/B option, the play build heard on a real device
+- [x] An optional [gain and pan ramp](sound.md#the-ramp-experiment), off by default, for Coda to A/B
+- [ ] Sound on the baseline, what is left: the new references confirmed on Windows, a digest per case, a verdict on the ramp, the play build heard on a real device
 - [ ] Replace the libraries family by family, in [this order](library-boundary.md#order): sound, files, controller, movies, graphics, system and timing, saves
 - [ ] Show the frame-buffer picture that `0x8C057EC0` writes (the play build draws only tile-accelerator frames)
 - [ ] The mixer moves under the sound library and ADX replacements, unchanged: effects, voice clips, movie audio, and music from the CD audio tracks

@@ -87,12 +87,29 @@ Coda listened to the three renders of 14 December (made at Katana 7480895, befor
 - **Loudness**, from Signal Core 0.1.3: `logos` −20.8 LUFS with an estimated true peak of −3.4 dBTP, `shell` −16.1 LUFS and −6.1 dBTP, `steer` −19.5 LUFS and −2.0 dBTP.
 - **The three digests of that day reproduce on Windows.** Her Clang 20.1.8 build at OpenDemolition 3b4f97a and Katana 7480895 gave `c99cc864f289b966`, `3603e6fb073aa728` and `8ab009ef8066e723`, the same as Linux GCC. `logos` still has that digest; the other two have [changed since](#make-a-render) and are single-platform again.
 
-Her listening page, isolated voices and measurement tables are on Andrei's PC under `Documents\Codex\2026-12-14\coda-this-is-red-claude-writing\outputs\first-mix`. They are game audio and stay there. Her order for the work was the queue, the pan changes, then the music and the cursor; the queue, the music and the cursor are done, and **the ramp experiment is next**. Nobody here knows whether the console's sound chip smooths a level or pan change, so a ramp would be an option that leaves the reference output alone.
+Her listening page, isolated voices and measurement tables are on Andrei's PC under `Documents\Codex\2026-12-14\coda-this-is-red-claude-writing\outputs\first-mix`. They are game audio and stay there. Her order for the work was the queue, the pan changes, then the music and the cursor. All four have been acted on; the pan changes as [an experiment for her to judge](#the-ramp-experiment).
 
 What the request log says about two of those findings, now that the game sees its effects end ([Katana ca86a98](https://github.com/CodaLilitari/katana-recomp/commit/ca86a98)). Her voice numbers up to 60 come from the renders made before that, when the game was working its way through all 64 channels:
 
 - **Channel 28.** In the render she heard, the game had used up all 64 channels by the arena and 72 starts landed on channel 28, 70 of them the same 73 ms sample in quick succession. The pile-up on one channel is gone. The quick succession is not: see [what is not known yet](#what-is-not-known-yet).
 - **Pan.** In that render the game was also sending pan 31 and pan 16 in turn to five effects that had ended in the menus, 370 times each way, all at a level 94 dB down; that has stopped. What is left in `steer` is two steps of eight or more on a voice that can be heard: at 29.9 seconds (pan 19 to 9) and at 36.2 seconds (pan 23 to 15), each exactly 0.67 seconds after its sample was opened and at a loud level. A console would be sent the same two requests. Whether those are the changes she heard is a question for her.
+
+## The ramp experiment
+
+Katana e10a7f7 has the ramp Coda suggested, as an option that is off unless asked for: a level, pan or send change on a sounding voice arrives in a straight line over a set number of samples, where the game's request (and every digest on this page) has it arrive at once. `KR_AUDIO_RAMP=88` on a render is 2 ms; the play build takes `--ramp 2`.
+
+In `steer` with the music, against the same render without the ramp:
+
+| Where | What happens there | Largest step between two samples: no ramp | 2 ms | 5 ms |
+| --- | --- | ---: | ---: | ---: |
+| 1.616 s | The skipped movie's channels are turned down | 1,931 | 866 | 873 |
+| 29.903 s | Pan 19 to 9 on a playing effect | 6,537 | 909 | 870 |
+| 36.153 s | Pan 23 to 15 on a playing effect | 6,141 | 211 | 169 |
+| 48.653 s | The click Coda traced: pan 16 to 21 | 9,848 | 438 | 373 |
+
+A 2 ms ramp changes 1.1% of the run's samples. Digests with the ramp (Linux GCC 13.3, with the tracks): `steer` `3874b63268224647` at 88 samples and `8a02f23ada5e06f0` at 220; `shell` `eb7c031f60bda09c` at 88.
+
+**This is not offered as more correct.** Nobody here knows whether the console's sound chip smooths a level or pan change at all. If it does not, the clicks are what the game sounds like, and the ramp is a comfort setting for a port; if it does, the reference should have one, with the chip's own timing. Until that is known the default stays as the requests say, and which setting is pleasanter is Coda's call from the A/B files on Andrei's PC.
 
 ## Where sound comes from
 

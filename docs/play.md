@@ -13,7 +13,7 @@ python -B katana-recomp/tools/play.py ../dc-work/boot/1ST_READ.BIN --scratch ../
 PATH_TO/kr_play ../dc-work/boot/1ST_READ.BIN --disc ../dc-work/tracks --cdda ../dc-work/cdda
 ```
 
-`--cdda` is where the disc's eleven music tracks are, [exported once](sound.md#make-a-render) with `dcdisc.py audio`. Leave it out and the game plays without music.
+`--cdda` is where the disc's eleven music tracks are, [exported once](sound.md#make-a-render) with `dcdisc.py audio`. Leave it out and the game plays without music. `--ramp 2` softens the clicks of sudden level and pan changes; it is [an experiment](sound.md#the-ramp-experiment) and off by default.
 
 Omit `--sdl` where `pkg-config` knows SDL3. Add `--scale 3` or `--fullscreen` to taste; the default draws at 1280 × 960.
 
