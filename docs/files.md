@@ -77,7 +77,11 @@ From the log, the game loading `SHELL/RESOURCE.TBL` (cycles; a frame is 3,333,33
 | 113,071,108 | Ask for 327 sectors | 327 |
 | 116,400,461 | Close | |
 
-Open, request and close are one frame apart each. **The game's loader takes a step per frame, and a read is not seen as finished until the library's own housekeeping has run**, though the baseline's drive has delivered the sectors at once. That housekeeping is the function at `0x8C029AF6`, which is where a file's state goes back from 2 to 1; what calls it, and when, is the next thing to read.
+Open, request and close are one frame apart each. **The game's loader takes a step per frame, and a read is not seen as finished until the library's own housekeeping has run**, though the baseline's drive has delivered the sectors at once.
+
+That housekeeping is `0x8C029DD4`. The system library calls it once per frame, from `0x8C02E0E4`, with the work area the file system was started with: 777 times in the 780 frames of the `retry` case, 3,333,333 cycles apart. The request above went in at cycle 113,071,108, the next of those calls came at about 116,384,600, and the game saw the read finished and closed the file at 116,400,461. Reads that the library waits for itself (a directory sector, the sound driver) do not wait for the frame: its wait loop at `0x8C028F20` runs the drive layer's server on every turn and comes back within about 1,700 cycles.
+
+So a native library keeps the baseline's timing if a request stays "reading" until the next call of `0x8C029DD4`, and that call is the natural place to hang the native housekeeping.
 
 ## The plan
 
@@ -85,4 +89,4 @@ Open, request and close are one frame apart each. **The game's loader takes a st
 2. **First with the baseline's timing.** A read completes at the same moment the game would have seen it complete, so the 21 cases, the frames and the sound digests must come out the same. That is the proof that the replacement asks for the same files and gives the same answers.
 3. **Then instantly.** A read completes when it is asked for. The scripted cases press buttons on fixed frames, so they will reach things sooner and their references will move; that is a deliberate change, made once.
 
-What is not known yet: what drives `0x8C029AF6`; the five unread functions above; how errors (a missing file, a read past the end) reach the game; and whether anything reads a file's record directly instead of through these functions.
+What is not known yet: the five unread functions above; what the registered callback at `0x8C0C0B80` is called for; how errors (a missing file, a read past the end) reach the game; and whether anything reads a file's record directly instead of through these functions.
