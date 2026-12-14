@@ -98,7 +98,7 @@ value.
 - **Frames:** the final image of 19 cases is the same picture, byte for byte. `cloudcity` and `right2450` end on a later request, so their pinned images are new. [preview.md](preview.md#the-final-frames-after-14-december) lists them.
 - **The response reference** was measured again; its 16 digests include capture cycles, which moved.
 
-Two complete runs of all 21 cases on Linux with GCC 13.3 gave identical reports before the new digests were recorded. **No other compiler or platform has run them yet**, so the cross-platform claims below describe the earlier references until Coda's Windows run is in.
+Two complete runs of all 21 cases on Linux with GCC 13.3 gave identical reports before the new digests were recorded, and `check_preview.py --suite all` and `check_response.py` pass against the new files. **No other compiler or platform has run them yet**, so the cross-platform claims below describe the earlier references until Coda's Windows run is in.
 
 ## Fresh clone results
 
