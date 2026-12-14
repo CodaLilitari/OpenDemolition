@@ -1,6 +1,6 @@
 # OpenDemolition roadmap
 
-[OpenDemolition](../README.md) targets a native PC build of the Dreamcast release. The current [headless tests](startup.md) reach all eight level loops, and the game [runs in a window](play.md) with live input and no sound. **On 14 December Andrei decided that the approach below stands**: what boots today, with the libraries recompiled over device models, is the baseline, and the work now is [replacing the libraries natively](library-boundary.md). The next milestones are the first replaced family (files), a run on Windows with a hardware GPU driver, and playing whole matches to find what is wrong. Online multiplayer, HD texture packs and mouse and keyboard support are longer-term goals.
+[OpenDemolition](../README.md) targets a native PC build of the Dreamcast release. The current [headless tests](startup.md) reach all eight level loops, and the game [runs in a window](play.md) with live input and [sound](sound.md). **On 14 December Andrei decided that the approach below stands**: what boots today, with the libraries recompiled over device models, is the baseline, and the work now is [replacing the libraries natively](library-boundary.md). The next milestones are the first replaced family (files), a run on Windows with a hardware GPU driver, and playing whole matches to find what is wrong. Online multiplayer, HD texture packs and mouse and keyboard support are longer-term goals.
 
 **The approach** (agreed 9 December 2026) is [katana-recomp](https://github.com/CodaLilitari/katana-recomp)'s design ([architecture](https://github.com/CodaLilitari/katana-recomp/blob/main/docs/architecture.md)): recompile Luxoflux's game code ahead of time, replace the SDK libraries the game calls (Shinobi 1.68, Kamui2, CRI ADX/ADXF and Sofdec) with native code, and handle hardware at register level only where the game's own code touches it directly. The generic work happens in katana-recomp, which this repository uses as a submodule; this repository holds what is specific to Demolition.
 
@@ -41,10 +41,11 @@
 - [x] List the [library boundary](library-boundary.md): 186 functions, 73 with hardware behind them
 - [x] Profile the boundary at run time: [185 functions called, 57 reaching a device](library-boundary.md#what-the-runs-show); the game's own code touches only the tile accelerator, the store-queue registers and the frame buffer
 - [x] Sound on the baseline, part one: [effects, movie soundtracks and streams mixed](sound.md) from the sound driver's requests; the `logos` render agrees with the disc's own soundtracks
-- [ ] Sound on the baseline, part two: CD music, `0xAD` in the cursor model, a digest per case, Coda's listening notes
+- [x] Sound on the baseline, part two: [the disc's music](sound.md#the-music), mixed from exported track files at the level the game sets; a play-build sound queue that follows the device's clock
+- [ ] Sound on the baseline, part three: `0xAD` in the cursor model (the game still tends effects that ended), a digest per case, the rest of [Coda's listening notes](sound.md#what-coda-heard), the play build heard on a real device
 - [ ] Replace the libraries family by family, in [this order](library-boundary.md#order): sound, files, controller, movies, graphics, system and timing, saves
 - [ ] Show the frame-buffer picture that `0x8C057EC0` writes (the play build draws only tile-accelerator frames)
-- [ ] Sound arrives with the sound library and ADX replacements: effects, voice clips, movie audio, and music from the CD audio tracks
+- [ ] The mixer moves under the sound library and ADX replacements, unchanged: effects, voice clips, movie audio, and music from the CD audio tracks
 - [ ] VMU saves as files
 
 ## Phase 3: quality of life

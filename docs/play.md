@@ -10,8 +10,10 @@ You need the boot file and tracks from [Build once](startup.md#build-once), Pyth
 
 ```sh
 python -B katana-recomp/tools/play.py ../dc-work/boot/1ST_READ.BIN --scratch ../dc-work/builds --sdl PATH_TO_SDL3
-PATH_TO/kr_play ../dc-work/boot/1ST_READ.BIN --disc ../dc-work/tracks
+PATH_TO/kr_play ../dc-work/boot/1ST_READ.BIN --disc ../dc-work/tracks --cdda ../dc-work/cdda
 ```
+
+`--cdda` is where the disc's eleven music tracks are, [exported once](sound.md#make-a-render) with `dcdisc.py audio`. Leave it out and the game plays without music.
 
 Omit `--sdl` where `pkg-config` knows SDL3. Add `--scale 3` or `--fullscreen` to taste; the default draws at 1280 × 960.
 
@@ -68,7 +70,7 @@ On 14 December 2026, with Katana [37f8f3a](https://github.com/CodaLilitari/katan
 
 ## Not there yet
 
-- **The CD music**, and ears on the rest. Effects, movie soundtracks and voice streams are [mixed](sound.md) and played through SDL3 (`--mute` to switch off). Nobody has listened to the play build yet.
+- **Ears on the sound.** Effects, movie soundtracks, voice streams and the music are [mixed](sound.md) and played through SDL3 (`--mute` to switch off). The program prints two lines about [its queue to the sound device](https://github.com/CodaLilitari/katana-recomp/blob/main/docs/play.md#sound), at start and at exit; send them along with what you hear. Coda captured the first build's output and found holes in it, which changed the queue; nobody has heard the build since, and nobody has heard any build through speakers.
 - **Saving.** There is no memory unit, so the game runs with defaults.
 - **Windows beyond a first run.** Coda ran the MinGW build on Windows on 14 December (NVIDIA RTX 5070 Ti, driver 621.47, OpenGL 3.3): 600 paced frames, every render request drawn, and four captures within 8/255 of the CPU preview for 98.7% to 100% of pixels. A whole match, a controller and long sessions are untested there.
 - **Per-pixel sorting of translucent polygons**, modifier volumes and the other [renderer differences](https://github.com/CodaLilitari/katana-recomp/blob/main/docs/play.md#the-gpu-renderer).
