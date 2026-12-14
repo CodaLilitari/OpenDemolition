@@ -2,7 +2,7 @@
 
 Files are the [second family](library-boundary.md#order) to be replaced, and the first to leave the baseline: the game's reads are answered natively from the track files, with no drive model underneath.
 
-**Where it stands (14 December 2026).** Katana has a [native file library](https://github.com/CodaLilitari/katana-recomp/blob/main/runtime/lib/kr_files.c), and [`native/`](../native) here puts it at this game's addresses. It has been [checked call by call](#checked-call-by-call) against the game's own library over all 21 scripted cases: **436,461,846 calls compared, no difference**. [On its own](#on-its-own) all 21 cases pass the startup check on it, once the game's random seed is pinned and the scripts follow the game. It is not frame for frame the baseline's run, and the references have not been moved to it. [Instant reads](#instant-reads) are in as an experiment: 18 of the 21 pass with them.
+**Where it stands (14 December 2026).** Katana has a [native file library](https://github.com/CodaLilitari/katana-recomp/blob/main/runtime/lib/kr_files.c), and [`native/`](../native) here puts it at this game's addresses. It has been [checked call by call](#checked-call-by-call) against the game's own library over all 21 scripted cases: **436,461,846 calls compared, no difference**. [On its own](#on-its-own) all 21 cases pass the startup check on it, once the game's random seed is pinned and the scripts follow the game. It is not frame for frame the baseline's run, and the references have not been moved to it. [Instant reads](#instant-reads) are in as an experiment: all 21 pass with them too, and a level is reached about three seconds sooner.
 
 The rest of this page is the map it was written from: what the game and the other libraries ask of the file library, as read from the US V1.001 executable and from logs of its calls. No SDK header or manual was used; the names in brackets are descriptions, not the library's own.
 
@@ -194,15 +194,23 @@ So the references are not moved. What stands for the native library is the call-
 
 So a following run now takes those two from the game and holds everything else to them: `--follow` accepts whichever one line of the right vehicle was read, in full, and no other, and reads the bundle mask from the game's own call (`0x8C079720`), held to the same number of bundles, with every one of them read and loaded as before. On the baseline and on the native library without instant reads the draws are the baseline's, and nothing changes.
 
-**Result: 18 of the 21 cases pass with instant reads.** The three that do not are `frames`, `drive` and `steer`, the ones that sample the car's position: they watch fixed addresses, and with other vehicles in the arena the car is somewhere else in memory. The check is tied to the baseline there, not the game at fault; it needs to find the car by what it is and not by where.
+**Result: all 21 cases pass with instant reads**, run as one suite so that the three position cases are compared with each other. At first 18 did. `frames`, `drive` and `steer` sample the car's position, which was already read through the car's own object (the game passes it in R4), but the check also required that object to be where it is on the baseline, and with other vehicles in the arena it is somewhere else. A following run now requires only that it stays in one place in main memory, and takes the frames the input was held over from the run itself.
+
+| `steer` | Samples of the car in the run | Where it ends (x, y, z) | First sample that answers the input |
+| --- | ---: | --- | ---: |
+| Baseline | 792 | 960.47, 40.97, 985.59 | 152 |
+| Native file library | 797 | 961.30, 41.00, 986.99 | 149 |
+| With instant reads | 987 | 961.30, 41.02, 990.04 | 149 |
+
+The runs all stop on the same cycle, so the third column of samples is the measure of what instant reads buy: **the level is reached about 190 frames sooner**, a little over three seconds.
 
 ## The plan
 
 1. ~~A native file library in Katana, keyed to this game's addresses by an overrides file here.~~ Done.
 2. ~~Proof that it gives the same answers.~~ Done by the call-by-call check, not by matching summaries.
 3. ~~Cases that follow the game and not the clock, and a seed that can be set.~~ Done; all 21 pass on the native library.
-4. ~~Instant reads.~~ In as an option; 18 of 21 cases pass with it.
-5. **A position check that finds the car wherever it is**, for the three cases that fail with instant reads. Then references of its own for the native-library build, pinned once: it repeats itself exactly, as the baseline does.
+4. ~~Instant reads.~~ In as an option; all 21 cases pass with it.
+5. **References of its own for the native-library build**, pinned once: it repeats itself exactly, as the baseline does. And a decision on whether instant reads become the default.
 6. The play build on the native library, and loose files in place of files on the disc.
 
 What is not known yet: what the registered callback at `0x8C0C0B80` does when a read fails; how errors reach the game; the option structure at `[0x8C37A63C]` that shifts track numbers and treats the root directory specially when its first word is 1. The replacement ignores it, and the check shows no difference from that in these runs.

@@ -319,6 +319,13 @@ def check_errors(log):
         raise ValueError(failure[0])
 
 
+def sampled(case, log):
+    """Where each change of the case's fixed-frame script really fell in a run, by its fixed frame."""
+    presses = re.findall(r"Maple frame (\d+) sampled script entry \d+ \(0x[0-9A-F]+\)", log)
+    fixed = [change.split(":")[0] for change in CASES[case][1].split(",") if change]
+    return {int(frame): int(actual) for frame, actual in zip(fixed, presses)}
+
+
 def observations(case, log, files=None, plan=None):
     """`plan` is following(case)[1] when the run used the script that follows the game."""
     check_errors(log)
@@ -362,8 +369,7 @@ def observations(case, log, files=None, plan=None):
                    for index, (part, frame, mask) in enumerate(plan, 1)]
     if presses != samples:
         raise ValueError("the controller did not sample the expected button changes")
-    # Where each change of the fixed-frame script really fell, for the checks below.
-    pressed = {int(fixed): int(frame) for (fixed, _), (frame, _, _) in zip(expected, presses)}
+    pressed = sampled(case, log)
     # The baseline's drive logs each transfer; the native file library logs each read it
     # is asked for, and marks the ones the baseline would have made without DMA.
     transfers = re.findall(r"gdrom: (dma|pio) fad (\d+) count (\d+)", log)
@@ -538,12 +544,16 @@ def execute_case(case, runner, boot, tracks, timeout, queues=False, files=None, 
         raise ValueError("the run did not start from the baseline's random seed")
     data = observations(case, log, files) if plan is None else observations(case, log, files, plan=plan)
     if case in motion.CASES:
-        points = motion.samples(log, data["hits"][motion.ENTRY])
+        points = motion.samples(log, data["hits"][motion.ENTRY], anywhere=follow)
         data["motion"] = motion.summary(points)
         if paths is not None:
             paths[case] = points
+            # The two cases with an input hold it over the same frames; remember where.
+            held = sampled(case, log)
+            if motion.HELD[0] in held:
+                paths["held"] = (held[motion.HELD[0]], held[motion.HELD[1]])
             if all(n in paths for n in motion.CASES):
-                data["comparisons"] = motion.compare(paths)
+                data["comparisons"] = motion.compare(paths, paths["held"] if follow else motion.HELD)
     if queues:
         data["sq"] = store_queues(log)
     if probes:
