@@ -1,8 +1,8 @@
 {
   "logos": {
     "request": 1733,
-    "rgb_sha256": "f3b6524177939b7e733c7fa26fe06f1516a3b1c2703ffc465ee0e8fc474f8b0f",
-    "metadata_sha256": "54f334d9f0ed5622ddf9bde5ffdf5df18154981a42444d55fc00fe6511f084de"
+    "rgb_sha256": "43281211a5ff2cbb00ecada3d0f7fa2fbce69150756a869ee339ec27a7f78df2",
+    "metadata_sha256": "fdd29e28c30dcf4a15b35b3a21d2c2521b803f5831d0b510961eaf748b695de5"
   },
   "retry": {
     "request": 69,

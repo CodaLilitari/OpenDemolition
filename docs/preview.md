@@ -61,7 +61,7 @@ Windows Clang 20, Linux GCC 15 and Linux Clang 21 matched on all 21 final reques
 
 | Script | Request | Triangles | Textured samples | Pixels written | Nonblack pixels | RGB SHA-256 prefix |
 | --- | ---: | ---: | ---: | ---: | ---: | --- |
-| `logos` | 1,733 | 14 | 149,760 | 149,280 | 174,160 | `f3b652417793` |
+| `logos` | 1,733 | 14 | 149,760 | 149,280 | 174,160 | `43281211a5ff` |
 | `retry` | 69 | 366 | 345,216 | 307,200 | 213,048 | `d19c14ff57a8` |
 | `shell` | 2,693 | 1,365 | 565,269 | 307,200 | 304,436 | `57b11f9460d1` |
 | `select` | 2,683 | 16 | 2,150 | 2,150 | 0 | `0b150fd32588` |
@@ -84,6 +84,10 @@ Windows Clang 20, Linux GCC 15 and Linux Clang 21 matched on all 21 final reques
 | `steer` | 3,785 | 11,227 | 475,735 | 306,081 | 306,069 | `26f7cb4ab2c4` |
 
 A triangle counts before culling, clipping or depth rejection. Textured samples include overdraw. Pixels written count distinct primary pixels inside the write clip. Nonblack pixels include the background, so their count can exceed the number written by geometry. See [Katana's counter definitions](https://github.com/CodaLilitari/katana-recomp/blob/4778a50ec1a8f1362c9b955c0e843dc59f54696b/docs/preview.md#how-to-read-the-numbers).
+
+### The `logos` reference changed on 14 December
+
+The `logos` image pinned on 12 December (`f3b652417793`) was wrong: every coded block of the movie frame was flat green. All three builds agreed on it because they shared the cause. [Katana 37f8f3a](https://github.com/CodaLilitari/katana-recomp/commit/37f8f3a) corrected the word order of the SH-4's 64-bit `FMOV` (a pair of singles with `FRn` at the lower address), which Sofdec's inverse DCT relies on when it loads its matrix, and the three logo movies now show the LucasArts, Activision and Luxoflux logos. The other 20 images and all 21 [startup summaries](startup.md#compare-a-full-report) are unchanged by the fix. The new `logos` digest below comes from one build so far (Linux, GCC 13.3); the Windows and Clang builds have not been rerun.
 
 ### Reading the exceptions
 

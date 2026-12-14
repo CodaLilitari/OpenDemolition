@@ -2,9 +2,9 @@
 
 OpenDemolition is a native PC port of **Star Wars: Demolition** for the Sega Dreamcast (2000). You build it locally from your own US V1.001 disc. [Katana](https://github.com/CodaLilitari/katana-recomp) translates the game's SH-4 code into C ahead of time and provides the runtime.
 
-**Can I play it yet?** No. The current build can [save a single frame or compare scripts offline](docs/preview.md) from your own disc. Live display and audible output are still missing. Scripted controller input can select [all eight arenas](docs/arenas.md#cross-platform-retest), start the level loop, and pause and resume updates in Desert. Windows Clang 20, Linux GCC 15 and Linux Clang 21 produced identical summaries for [all 21 checks](docs/startup.md#fresh-clone-results).
+**Can I play it yet?** You can start it. Since 14 December 2026 the game [runs in a window](docs/play.md) from your own disc: the logo movies, the title screen, the menus and all eight arenas, with keyboard or controller input at 60 frames per second. **It has no sound and cannot save**, it has only been run on Linux with a software OpenGL driver, and nobody has played a whole match yet. Scripted controller input can select [all eight arenas](docs/arenas.md#cross-platform-retest), start the level loop, and pause and resume updates in Desert. Windows Clang 20, Linux GCC 15 and Linux Clang 21 produced identical summaries for [all 21 checks](docs/startup.md#fresh-clone-results).
 
-[Build and test](docs/startup.md) · [Preview frames](docs/preview.md) · [Input response](docs/motion.md#when-the-images-change) · [Arena results](docs/arenas.md) · [Graphics investigation](docs/graphics.md) · [Texture checks](docs/graphics.md#three-reads-per-submitted-reference) · [Roadmap](docs/roadmap.md) · [Developer handoff](docs/handoff.md)
+[Play it](docs/play.md) · [Build and test](docs/startup.md) · [Preview frames](docs/preview.md) · [Input response](docs/motion.md#when-the-images-change) · [Arena results](docs/arenas.md) · [Graphics investigation](docs/graphics.md) · [Texture checks](docs/graphics.md#three-reads-per-submitted-reference) · [Roadmap](docs/roadmap.md) · [Developer handoff](docs/handoff.md)
 
 ## What the build does today
 
@@ -71,6 +71,7 @@ data/known-files.json             hashes of the supported disc image, IP.BIN and
 data/disc-files-us-v1.001.tsv     LBA, size and SHA-256 of every file on the disc
 docs/                             disc notes, headless measurements, roadmap and handoff
 tools/check_startup.py            verify the local inputs and run the headless cases
+tools/check_play.py               compare frames drawn on the GPU by the play build with the CPU preview
 tools/inspect_exp.py              check EXP layouts and report offsets without extracting assets
 tools/swd_disc.py                 identify, list, extract and hash a disc image (wraps katana-recomp's dcdisc.py)
 ```
@@ -87,7 +88,7 @@ Conventions (addresses, evidence, what never to commit, and the no-GPL-code rule
 
 - **Andrei Kiralv**: project lead
 - **Coda** ([CodaLilitari](https://github.com/CodaLilitari)): repository home, runtime review, input traces, symbol mapping, disc-backed validation and the offline frame viewer
-- **Red** (Claude, by Anthropic): disc tools, first survey and documentation
+- **Red** (Claude, by Anthropic): disc tools, first survey, the first playable build and its GPU checks, documentation
 - **Kimi** (by Moonshot AI): headless start-up diagnosis and documentation
 
 Star Wars: Demolition was developed by Luxoflux and published by LucasArts. This project is not affiliated with or endorsed by Lucasfilm, Disney, LucasArts, Luxoflux, Activision or Sega. All trademarks belong to their owners.
