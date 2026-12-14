@@ -1,0 +1,187 @@
+address	name	callers	functions	code	indirect	hardware
+0x8c01015c		1	2	27	1	
+0x8c010162		1	4	43	0	priv
+0x8c0107fa		1	2	10	0	
+0x8c010b50	mwPlyCreate	1	203	12913	37	cache-array,cache-op,ccn,g2-area5,priv,sci,sq,ta-poly
+0x8c011f80		1	83	6860	29	dmac,holly-sb,priv,pvr,pvr-dma,ta-tex,ta-yuv,tmu,vram64
+0x8c011fdc		1	17	1455	11	cache-op,ccn,g2-area5,priv,sci,sq,ta-poly
+0x8c012208		1	5	251	0	cache-array,sq
+0x8c012254		1	5	251	0	cache-array,sq
+0x8c01233c		1	5	244	0	cache-array,sq
+0x8c01259a	mwPlyInitSofdec	1	134	7016	16	aica-ram,cache-array,cache-op,ccn,holly-sb,priv
+0x8c01272a		2	143	8000	31	aica-ram,cache-array,ccn,holly-sb,priv
+0x8c012874		1	4	57	0	
+0x8c012a7e		1	8	329	0	
+0x8c029000		1	1	6	0	
+0x8c029024		2	6	271	9	priv,tmu
+0x8c02905c		2	1	13	0	
+0x8c029076		3	1	13	0	
+0x8c0292b4		3	1	116	2	priv
+0x8c0295d4		10	1	12	0	
+0x8c02987a		1	1	15	1	
+0x8c0298ae		1	1	11	1	
+0x8c0298da		3	1	11	1	
+0x8c029906		2	1	11	1	
+0x8c029962		7	1	11	1	
+0x8c0299bc		1	1	12	1	
+0x8c0299d4		15	1	12	1	
+0x8c0299ec		2	1	12	1	
+0x8c029a1c		2	1	12	1	
+0x8c029a34		1	1	12	1	
+0x8c029a56		1	1	12	1	
+0x8c02a116		1	2	17	1	
+0x8c02add8		1	82	6706	12	priv,pvr
+0x8c02ae88		1	5	141	0	
+0x8c02af3c		1	3	61	0	
+0x8c02b2ec		1	77	6521	12	priv,pvr
+0x8c02b350		1	25	1351	0	holly-sb,maple,priv
+0x8c02b746		7	23	658	0	
+0x8c02b84c		1	1	6	0	
+0x8c02b870		1	11	423	4	holly-sb,priv,tmu
+0x8c02bc8c		1	4	38	0	
+0x8c02bcf6		1	77	6568	12	priv,pvr
+0x8c02bd24		1	77	6566	12	priv,pvr
+0x8c02c1dc		1	3	39	2	bios-vector
+0x8c02c268		2	1	24	3	bios-vector
+0x8c02c2c8		1	2	15	0	bsc
+0x8c02c2ec		1	1	9	0	
+0x8c02c308		1	25	1048	8	bios-vector
+0x8c02c33e		1	25	1060	8	bios-vector
+0x8c02ca7c		1	18	738	1	aica-rtc,holly-sb,priv
+0x8c02caa6		1	6	213	0	holly-sb,priv
+0x8c02cade		1	20	1111	1	aica-rtc,holly-sb,priv
+0x8c02d09e		6	1	5	0	tmu
+0x8c02d0a8		4	1	3	0	
+0x8c02d21c		1	1	8	0	tmu
+0x8c02d236		1	1	54	0	intc,priv,tmu
+0x8c02d326		1	1	13	0	tmu
+0x8c02d534		3	3	119	0	cache-array,ccn,priv
+0x8c02daea		1	6	246	0	cache-array,cache-op,ccn,priv
+0x8c02dd78		4	2	76	0	cache-array,ccn,priv
+0x8c02dea8		1	1	40	0	priv
+0x8c02def8		1	5	244	0	holly-sb,priv
+0x8c02e200		1	5	206	0	holly-sb,priv
+0x8c02e36c		1	9	520	2	cache-array,cache-op,ccn,intc,priv,sq,ta-poly,ta-yuv,tmu
+0x8c02e396		1	12	691	1	g2,holly-sb,priv
+0x8c02e3a6		1	5	105	2	cache-array,ccn,priv
+0x8c02f1b4		1	17	872	9	priv
+0x8c02f29a		1	7	92	0	
+0x8c02f43c		1	2	17	0	
+0x8c02f442		1	2	17	0	
+0x8c02f4d6		1	3	45	0	
+0x8c02f5c4		1	20	621	2	
+0x8c02f620		1	15	350	0	
+0x8c02f64e		1	15	344	0	
+0x8c02f8fa		1	5	131	0	
+0x8c02fb70		1	5	137	0	
+0x8c02fbc8		1	7	248	0	
+0x8c02fdc4		1	6	224	0	
+0x8c039fca	copy_aligned_8	7	1	10	0	
+0x8c0c13d0		1	2	46	1	
+0x8c0c142c		1	1	2	0	
+0x8c0c1430		6	1	56	0	priv
+0x8c0c14a0		4	1	5	1	
+0x8c0c14aa		1	1	5	1	
+0x8c0c156c		8	1	5	1	
+0x8c0c17be		2	1	5	1	
+0x8c0c186c		1	71	4941	14	aica-ram,priv,pvr,ta-poly,vram32
+0x8c0c1a68		5	1	15	0	
+0x8c0c1a90		9	15	576	1	aica-ram,cache-op,ccn,priv,pvr,sq
+0x8c0c1be8		4	28	1792	7	priv,pvr,ta-poly,vram32
+0x8c0c1db4		6	20	1301	1	cache-op,ccn,dmac,holly-sb,priv,pvr,pvr-dma,sq,ta-poly,tmu
+0x8c0c1f28		6	62	4245	7	dmac,holly-sb,priv,pvr,pvr-dma,ta-poly,tmu,vram32
+0x8c0c1fa0		5	29	2041	1	ta-poly
+0x8c0c203c		6	5	151	2	
+0x8c0c39e0		9	15	686	1	
+0x8c0c3a18		1	29	1480	5	dmac,holly-sb,priv,pvr,pvr-dma,ta-tex,tmu,vram64
+0x8c0c3a2c		1	1	20	0	
+0x8c0c3a54		1	2	63	0	
+0x8c0c3a7e		2	2	124	0	
+0x8c0c3c38		5	2	148	0	
+0x8c0c3c4c		3	1	44	0	
+0x8c0c3cde		1	20	740	23	holly-sb,priv,pvr,tmu
+0x8c0c3e0c		3	20	1087	5	dmac,holly-sb,priv,pvr,pvr-dma,ta-tex,tmu,vram64
+0x8c0c48e8		18	4	713	0	g2-area5,sci,sq,ta-poly
+0x8c0c4e74		1	7	127	2	pvr
+0x8c0c4ea4		1	1	17	0	
+0x8c0c50c8		1	1	138	0	
+0x8c0c51dc		1	1	26	1	
+0x8c0c6160		2	3	25	0	pvr
+0x8c0c61fc		1	1	17	0	
+0x8c0c623c		1	15	1335	7	pvr,tmu
+0x8c0c6358		1	3	40	0	
+0x8c0c6370		1	3	39	0	
+0x8c0c6388		1	1	8	0	
+0x8c0c63f8		1	1	9	0	
+0x8c0c642c		7	1	11	0	
+0x8c0c6448		1	1	17	0	
+0x8c0c6488		5	3	232	0	cache-op,ccn,g2-ext,sq
+0x8c0c6604	build_polygon_header	15	1	195	0	
+0x8c0c67c4		6	2	90	0	cache-op,ccn,sq
+0x8c0c6e30		2	2	56	2	
+0x8c0cd080		1	3	419	9	
+0x8c0cd08c		5	2	68	0	
+0x8c0cd12c		18	2	68	0	
+0x8c0cd17c		2	2	136	0	
+0x8c0cd1cc		5	2	150	0	
+0x8c0cd21c		1	2	150	0	
+0x8c0cd2e0		5	1	26	0	
+0x8c0cd314		18	1	95	0	
+0x8c0cd3d4		15	1	12	0	
+0x8c0cd3ec	rand	90	1	15	0	
+0x8c0cd480		26	43	4807	8	
+0x8c0cd4bc		4	1	3	0	
+0x8c0cd4c8		1	1	15	0	
+0x8c0cd4e8		6	1	14	0	
+0x8c0cd504		3	2	88	0	
+0x8c0cd518		7	3	95	0	
+0x8c0cd52c		11	1	8	0	
+0x8c0cd53c		2	1	31	0	
+0x8c0cd57c		1	1	23	0	
+0x8c0cd5ec		1	2	38	0	
+0x8c0cd8f0		1	1	12	0	
+0x8c0d0734		1	8	280	0	holly-sb,priv
+0x8c0d0a1c		1	9	350	12	priv,tmu
+0x8c0d0b1e		1	25	1131	18	aica-ram,priv,tmu
+0x8c0d2828		1	6	203	1	
+0x8c0d28ac		1	6	205	1	
+0x8c0d2964		1	1	5	0	
+0x8c0d2ef0		1	5	160	0	
+0x8c0d2f44		1	1	3	0	
+0x8c0d330c		2	14	403	0	holly-sb,priv
+0x8c0d340e		1	6	177	0	
+0x8c0d34d4		1	13	491	0	holly-sb,priv
+0x8c0d3a02		1	24	1073	9	aica,aica-ram,holly-sb,priv
+0x8c0d3db0		1	14	480	0	holly-sb,priv
+0x8c0d4300		2	1	3	0	
+0x8c0d43ec		3	20	1004	2	holly-sb,priv
+0x8c0d4684		2	6	369	2	
+0x8c0d5198		1	15	461	2	
+0x8c0d5482		1	15	648	4	priv
+0x8c0d5524		1	24	928	5	holly-sb,priv
+0x8c0d56b4		1	8	337	0	priv
+0x8c0d56ea		1	6	186	0	
+0x8c0d5786		2	6	186	0	
+0x8c0d57f0		2	15	986	2	
+0x8c0d5876		2	9	320	1	
+0x8c0d58c8		1	8	296	1	
+0x8c0d5954		1	7	216	0	
+0x8c0d59c4		2	14	615	4	priv
+0x8c0d5bc0		1	31	2266	14	priv
+0x8c0d5f28		1	8	340	2	priv
+0x8c0d5ff0		1	10	417	2	
+0x8c0d61b4		1	17	630	10	priv,tmu
+0x8c0d61e6		1	6	190	0	
+0x8c0d6254		1	6	184	0	
+0x8c0d6284		1	6	184	0	
+0x8c0d62b4		1	6	188	0	
+0x8c0d62ec		1	7	226	0	
+0x8c0d637a		1	7	261	3	aica-ram
+0x8c0d6490		1	7	254	0	
+0x8c0d6534		2	21	1019	11	holly-sb,priv
+0x8c0d6818		1	64	3636	23	aica-ram,cache-op,g2,holly-sb,priv
+0x8c0d9180		1	4	106	2	
+0x8c0d91c0		6	1	19	0	
+0x8c0d9232	libgcc_block_move	70	1	21	0	
+0x8c0d924e	__sdivsi3_i4	30	1	12	0	
+0x8c0d9288		1	1	23	0	

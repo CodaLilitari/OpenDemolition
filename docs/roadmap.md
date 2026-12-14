@@ -1,6 +1,6 @@
 # OpenDemolition roadmap
 
-[OpenDemolition](../README.md) targets a native PC build of the Dreamcast release. The current [headless tests](startup.md) reach all eight level loops, and the game [runs in a window](play.md) with live input and no sound. The next milestones are sound, a run on Windows with a hardware GPU driver, and playing whole matches to find what is wrong. Online multiplayer, HD texture packs and mouse and keyboard support are longer-term goals.
+[OpenDemolition](../README.md) targets a native PC build of the Dreamcast release. The current [headless tests](startup.md) reach all eight level loops, and the game [runs in a window](play.md) with live input and no sound. **On 14 December Andrei decided that the approach below stands**: what boots today, with the libraries recompiled over device models, is the baseline, and the work now is [replacing the libraries natively](library-boundary.md). The next milestones are the first replaced family (files), a run on Windows with a hardware GPU driver, and playing whole matches to find what is wrong. Online multiplayer, HD texture packs and mouse and keyboard support are longer-term goals.
 
 **The approach** (agreed 9 December 2026) is [katana-recomp](https://github.com/CodaLilitari/katana-recomp)'s design ([architecture](https://github.com/CodaLilitari/katana-recomp/blob/main/docs/architecture.md)): recompile Luxoflux's game code ahead of time, replace the SDK libraries the game calls (Shinobi 1.68, Kamui2, CRI ADX/ADXF and Sofdec) with native code, and handle hardware at register level only where the game's own code touches it directly. The generic work happens in katana-recomp, which this repository uses as a submodule; this repository holds what is specific to Demolition.
 
@@ -13,7 +13,7 @@
 - [ ] Check for any execution from loaded resources outside the observed BIN fixup path
 - [x] Compilers: GCC for the game code (libgcc helpers and GCC's register-save order), a different one for the libraries, probably Hitachi's SHC ([code-layout.md](code-layout.md)). The GCC version is still open; it matters for the decompilation track
 - [x] Symbol map started ([symbols/swd_us_v1.001.csv](../symbols/swd_us_v1.001.csv)), seeded from CRI's error strings
-- [ ] Identify `0x8C0C6604` and `0x8C039FCA`, which the game calls around its store-queue transfers, and every store-queue destination the game uses
+- [x] Identify `0x8C0C6604` (`build_polygon_header`) and `0x8C039FCA` (`copy_aligned_8`), which the game calls around its store-queue transfers ([symbol map](../symbols/swd_us_v1.001.csv), [queue survey](graphics.md))
 
 ## Phase 1: bring-up on katana-recomp
 
@@ -38,7 +38,9 @@
 ## Phase 2: playable
 
 - [ ] Play whole matches: arenas, vehicles, weapons and split screen
-- [ ] Sound: effects, voice clips, movie audio, and music from the CD audio tracks
+- [x] List the [library boundary](library-boundary.md): 186 functions, 73 with hardware behind them
+- [ ] Replace the libraries family by family, in [this order](library-boundary.md#order): files, controller, sound, movies, graphics, system and timing, saves
+- [ ] Sound arrives with the sound library and ADX replacements: effects, voice clips, movie audio, and music from the CD audio tracks
 - [ ] VMU saves as files
 
 ## Phase 3: quality of life

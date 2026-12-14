@@ -4,6 +4,10 @@ These rules apply to human contributors and AI agents alike.
 
 Where the work stands and what to pick up next: [docs/handoff.md](docs/handoff.md).
 
+## Direction: a port, not an emulation
+
+Andrei decided on 14 December 2026 that the design of 9 December stands, and it binds every contributor. OpenDemolition replaces the SDK libraries with native code at the functions the game calls ([docs/library-boundary.md](docs/library-boundary.md) lists them). The build that boots today runs those libraries recompiled over models of the Dreamcast's devices. That build is the baseline and the reference to check native code against. It is not the product, and work that makes the device models more faithful is off the path unless a fault in the baseline stops it serving as a reference.
+
 ## Generic or game-specific
 
 Anything every Katana game can use goes to [katana-recomp](https://github.com/CodaLilitari/katana-recomp), a submodule here: the recompiler, the runtime, the library replacements and the tools. Its own rules are in `katana-recomp/AGENTS.md`. This repository keeps what is Demolition's own: hashes, notes, config, symbol names, patches and feature glue. Change the toolkit in its own repository, then update the submodule here.

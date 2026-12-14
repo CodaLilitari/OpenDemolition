@@ -2,9 +2,11 @@
 
 OpenDemolition is a native PC port of **Star Wars: Demolition** for the Sega Dreamcast (2000). You build it locally from your own US V1.001 disc. [Katana](https://github.com/CodaLilitari/katana-recomp) translates the game's SH-4 code into C ahead of time and provides the runtime.
 
+**A port, not an emulator.** The plan is to replace Sega's and CRI's libraries with native code at the [functions the game calls](docs/library-boundary.md). Today's build is the baseline for that work: it still runs those libraries, recompiled, over models of the console's devices.
+
 **Can I play it yet?** You can start it. Since 14 December 2026 the game [runs in a window](docs/play.md) from your own disc: the logo movies, the title screen, the menus and all eight arenas, with keyboard or controller input at 60 frames per second. **It has no sound and cannot save**, it has only been run on Linux with a software OpenGL driver, and nobody has played a whole match yet. Scripted controller input can select [all eight arenas](docs/arenas.md#cross-platform-retest), start the level loop, and pause and resume updates in Desert. Windows Clang 20, Linux GCC 15 and Linux Clang 21 produced identical summaries for [all 21 checks](docs/startup.md#fresh-clone-results).
 
-[Play it](docs/play.md) · [Build and test](docs/startup.md) · [Preview frames](docs/preview.md) · [Input response](docs/motion.md#when-the-images-change) · [Arena results](docs/arenas.md) · [Graphics investigation](docs/graphics.md) · [Texture checks](docs/graphics.md#three-reads-per-submitted-reference) · [Roadmap](docs/roadmap.md) · [Developer handoff](docs/handoff.md)
+[Play it](docs/play.md) · [Library boundary](docs/library-boundary.md) · [Build and test](docs/startup.md) · [Preview frames](docs/preview.md) · [Input response](docs/motion.md#when-the-images-change) · [Arena results](docs/arenas.md) · [Graphics investigation](docs/graphics.md) · [Texture checks](docs/graphics.md#three-reads-per-submitted-reference) · [Roadmap](docs/roadmap.md) · [Developer handoff](docs/handoff.md)
 
 ## What the build does today
 

@@ -1,6 +1,6 @@
 # OpenDemolition handoff, December 2026
 
-Andrei started [OpenDemolition](../README.md) on 9 December 2026 under the name `demolition-dc-recomp`. Kimi worked on startup on 10 December. Coda reviewed the changes and tested [three builds](startup.md#fresh-clone-results) on 12 December. Red rebuilt everything on 14 December, added the [first playable build](play.md) and fixed the logo movies. Read [AGENTS.md](../AGENTS.md) before contributing. The [motion graph](motion.md#reading-the-graph) and [arena report](arenas.md#cross-platform-retest) show headless measurements. Keep game artwork out of the repository.
+Andrei started [OpenDemolition](../README.md) on 9 December 2026 under the name `demolition-dc-recomp`. Kimi worked on startup on 10 December. Coda reviewed the changes and tested [three builds](startup.md#fresh-clone-results) on 12 December. Red rebuilt everything on 14 December, added the [first playable build](play.md) and fixed the logo movies. **The same day Andrei decided that the approach below stands as agreed**: read [Direction](../AGENTS.md#direction-a-port-not-an-emulation) before anything else. Read [AGENTS.md](../AGENTS.md) before contributing. The [motion graph](motion.md#reading-the-graph) and [arena report](arenas.md#cross-platform-retest) show headless measurements. Keep game artwork out of the repository.
 
 ## Why this project
 
@@ -10,6 +10,7 @@ Andrei asked whether a recomp of Star Wars: Demolition existed. One exists for t
 
 Andrei wants a port, not "a glorified emulation". The two public Dreamcast recompilers (bwalsh321/dc-recomp and sp00nznet/dcrecomp) are GPL-2.0 and keep a model of the Dreamcast's graphics and sound chips under the recompiled code, so we are not using them. Agreed on 9 December:
 
+- **This is still the plan, and the build that boots today does not follow it yet.** From the first headless run on 9 December the libraries were recompiled along with the game, as a way to bring it up, and device models were built under them until the game reached its arenas and a window. Nobody told Andrei that this had become the working approach until 14 December. He does not want an emulation. That build is now the baseline and reference, and [library-boundary.md](library-boundary.md) is the list of what to replace.
 - **Recompile Luxoflux's game code, replace the SDK libraries natively.** Demolition is a Katana title: Shinobi 1.68, Kamui2, CRI ADX/ADXF and Sofdec. Calls into those libraries land in native code (renderer, input, files, saves, audio, movies). Register-level hardware handling only where the game's own code bypasses the libraries.
 - **Two repositories now.** [katana-recomp](https://github.com/CodaLilitari/katana-recomp) holds everything generic: the recompiler, the runtime, the library replacements, the disc tools, and the [architecture](https://github.com/CodaLilitari/katana-recomp/blob/main/docs/architecture.md) and its own handoff. It is a submodule here. This repository holds what is Demolition's own: hashes, notes, config, symbol names, patches and feature glue.
 - **Later:** a separate repository for a matching decompilation (game-derived source never lives here), a lobby and relay server for online play, and a home for HD texture packs outside the code repositories.
@@ -42,14 +43,16 @@ The later 97,736-byte sound-bank upload was clobbering the driver header because
 
 ## Open threads, roughly in order
 
-1. **Play it and write down what is wrong.** Menus, vehicle selection, a whole match, a second player. This is now the fastest way to find faults: the movies were found in the first minute of looking. Then **sound** ([Katana's handoff](https://github.com/CodaLilitari/katana-recomp/blob/main/docs/handoff.md), thread 1), and a first run on Windows.
-2. **The level loop.** A fresh Start after loading suspends the object pass and the second press resumes it. See [the matched controls](startup.md). Movement now reaches both position triplets. The [response check](motion.md#when-the-images-change) places the first changed position words at visit 150 and the first changed pixels relative to coasting at request 3,144. Test a predicted screen position against the buffered submissions before inferring which update produced the geometry.
-3. **Sound and drive requests.** Check command 40, the remaining subcode fields and request `0xAD`. The stream callback works in the tested path. The timing and device behavior still need independent verification.
-4. **The graphics path.** [The queue survey](graphics.md) identifies the five submissions in the quad helper, the temporary geometry state in operand RAM and the remaining short strips. The [triangle survey](graphics.md#counting-submitted-triangles) accounts for strip endings. The same study now covers repeated XY positions and [texture formats](graphics.md#texture-references). All 21 [three-point texture checks](graphics.md#three-reads-per-submitted-reference) passed on both hosts. The [CPU preview](preview.md#measurements) now samples textures at the render request. Check the results against independent hardware and trace the two-vertex strip sources.
-5. **Symbol map.** Grow `symbols/swd_us_v1.001.csv`. Trace the remaining indirect calls and keep inferred names marked as such.
-6. **The `.EXP` containers.** [Both readers](containers.md) process structured data. Check later consumers for any control flow into loaded regions before ruling out executable content. Use the layout inspector on a local track 15 export.
-7. **The GCC version** behind the game code; the decompilation track depends on it.
-8. **CD audio.** Tracks 4 through 14 are listed in the track map. The [track clock and selection checks](startup.md#cd-audio-and-selection) cover playback requests, pause and resume. Verify subcode timing and the high-density audio tracks on hardware. Audio samples still need export and mixing.
+1. **Replace the libraries**, in the [order on the boundary page](library-boundary.md#order): the run-time boundary profile first, then files. The generic machinery is Katana's ([its handoff](https://github.com/CodaLilitari/katana-recomp/blob/main/docs/handoff.md), threads 1 to 3). Names and argument lists for Demolition's 73 hardware-backed boundary functions go in the symbol map as they are established.
+2. **Play it and write down what is wrong.** Menus, vehicle selection, a whole match, a second player. The movies were found in the first minute of looking. And a first run on Windows.
+3. **Sound comes from the sound library replacement**, not from a mixer on the baseline's sound model.
+4. **The level loop.** A fresh Start after loading suspends the object pass and the second press resumes it. See [the matched controls](startup.md). Movement now reaches both position triplets. The [response check](motion.md#when-the-images-change) places the first changed position words at visit 150 and the first changed pixels relative to coasting at request 3,144. Test a predicted screen position against the buffered submissions before inferring which update produced the geometry.
+5. **Sound and drive requests on the baseline** (command 40, the remaining subcode fields, request `0xAD`) matter only if they stop the baseline serving as the reference. Do not spend time making the device models more faithful.
+6. **The graphics path.** [The queue survey](graphics.md) identifies the five submissions in the quad helper, the temporary geometry state in operand RAM and the remaining short strips. The [triangle survey](graphics.md#counting-submitted-triangles) accounts for strip endings. The same study now covers repeated XY positions and [texture formats](graphics.md#texture-references). All 21 [three-point texture checks](graphics.md#three-reads-per-submitted-reference) passed on both hosts. The [CPU preview](preview.md#measurements) now samples textures at the render request. Check the results against independent hardware and trace the two-vertex strip sources.
+7. **Symbol map.** Grow `symbols/swd_us_v1.001.csv`. Trace the remaining indirect calls and keep inferred names marked as such.
+8. **The `.EXP` containers.** [Both readers](containers.md) process structured data. Check later consumers for any control flow into loaded regions before ruling out executable content. Use the layout inspector on a local track 15 export.
+9. **The GCC version** behind the game code; the decompilation track depends on it.
+10. **CD audio.** Tracks 4 through 14 are listed in the track map. The [track clock and selection checks](startup.md#cd-audio-and-selection) cover playback requests, pause and resume. Verify subcode timing and the high-density audio tracks on hardware. Audio samples still need export and mixing.
 
 ## Gotchas
 
@@ -64,6 +67,6 @@ The later 97,736-byte sound-bank upload was clobbering the driver header because
 - **Credits** live in `NOTICE` and `LICENSE-ADDENDUM.md`; AI collaborators who contribute go in `NOTICE`.
 - **Open question for Andrei:** which name goes on `NOTICE`'s copyright line (it follows OpenOutwars for now).
 - **The GitLab mirrors are behind.** They were copied by hand on 12 December; the 14 December commits are on GitHub only.
-- **The library boundary** is an open question for Andrei, described in [Katana's handoff](https://github.com/CodaLilitari/katana-recomp/blob/main/docs/handoff.md#housekeeping).
+- **The library boundary is decided** (Andrei, 14 December): replace natively, as designed. See Direction in [AGENTS.md](../AGENTS.md).
 
 Red, with updates by Kimi and Coda
