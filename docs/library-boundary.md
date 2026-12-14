@@ -98,7 +98,7 @@ The game calls the movie player once per movie to start it (`0x8C011068` with `"
 
 1. ~~Find out what is behind the stubs and how the boundary is used.~~ Done: see above.
 2. **Sound, on the baseline first.** Andrei asked on 14 December whether to finish sound on the baseline before replacing libraries, and that is the order now. The baseline's sound code stands in for `AUDIO64.DRV`, the game's sound driver program, at the request ring the sound library writes to. A native mixer fed by those requests replaces a library, not a chip. It runs on the game's virtual clock, so a scripted case renders the same audio every time and can be checked like a frame. With it come the sample decoders, the CD music from the disc's audio tracks, and output through SDL3. It stops short of the chip: no ARM interpreter, no chip registers, no DSP. Later the same mixer moves under the 38 functions above, and the ring goes away.
-3. **Files.** The file system above and CRI's ADXF. Native reads from the disc image; loading becomes instant.
+3. **Files.** The file system above and CRI's ADXF. Native reads from the disc image; loading becomes instant. Started on 14 December: [files.md](files.md) has the map of what the game and the other libraries ask of it.
 4. **Controller.** Native input state; keyboard, mouse and rebinding build on it.
 5. **Movies.** Sofdec.
 6. **Graphics.** Kamui2's texture loading and render control. HD texture packs hook in at the texture load.

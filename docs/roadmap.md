@@ -46,6 +46,7 @@
 - [x] An optional [gain and pan ramp](sound.md#the-ramp-experiment), off by default, for Coda to A/B
 - [ ] Sound on the baseline, what is left: the new references confirmed on Windows, a digest per case, a verdict on the ramp, the play build heard on a real device
 - [ ] Replace the libraries family by family, in [this order](library-boundary.md#order): sound, files, controller, movies, graphics, system and timing, saves
+- [ ] Files: [the interface is mapped](files.md) (two layers, the file record, what a load looks like in the call log); the native library, first with the baseline's timing and then instant, is next
 - [ ] Show the frame-buffer picture that `0x8C057EC0` writes (the play build draws only tile-accelerator frames)
 - [ ] The mixer moves under the sound library and ADX replacements, unchanged: effects, voice clips, movie audio, and music from the CD audio tracks
 - [ ] VMU saves as files
