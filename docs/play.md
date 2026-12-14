@@ -17,6 +17,17 @@ PATH_TO/kr_play ../dc-work/boot/1ST_READ.BIN --disc ../dc-work/tracks --cdda ../
 
 Omit `--sdl` where `pkg-config` knows SDL3. Add `--scale 3` or `--fullscreen` to taste; the default draws at 1280 × 960.
 
+**On the native file library.** The same build with the game's file library replaced by [Katana's native one](files.md):
+
+```sh
+python -B katana-recomp/tools/play.py ../dc-work/boot/1ST_READ.BIN --scratch ../dc-work/builds --sdl PATH_TO_SDL3 \
+    --overrides native/files-us-v1.001.csv --overrides native/seed-us-v1.001.csv \
+    --native native/swd_files.c --native native/swd_seed.c
+SWD_INSTANT_FILES=1 PATH_TO/kr_play ../dc-work/boot/1ST_READ.BIN --disc ../dc-work/tracks --cdda ../dc-work/cdda
+```
+
+`SWD_INSTANT_FILES=1` makes reads [instant](files.md#instant-reads): a level is reached about three seconds sooner. Leave it out and the library keeps the timing of the game's own. On Linux this build was run without a display through the logos, the menus and a load of the Desert level (4,400 frames of the `steer` script, 3,579 frames drawn, with instant reads), and ended cleanly. That is all that has been checked of it: nobody has looked at it or played it, the pinned frame comparisons below are the baseline's, and its Windows build (`kr_play-native.exe` and `play-native.bat` in `Downloads\OpenDemolition-play` on Andrei's PC, from OpenDemolition e905e01 and Katana 4469bef) has never been run.
+
 | You press | The game sees |
 | --- | --- |
 | Arrow keys or W A S D | D-pad: menu selection, and in a level Up accelerates and Left and Right steer |

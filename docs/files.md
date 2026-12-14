@@ -211,6 +211,7 @@ The runs all stop on the same cycle, so the third column of samples is the measu
 3. ~~Cases that follow the game and not the clock, and a seed that can be set.~~ Done; all 21 pass on the native library.
 4. ~~Instant reads.~~ In as an option; all 21 cases pass with it.
 5. **References of its own for the native-library build**, pinned once: it repeats itself exactly, as the baseline does. And a decision on whether instant reads become the default.
-6. The play build on the native library, and loose files in place of files on the disc.
+6. ~~The play build on the native library.~~ [It builds and runs](play.md#build-and-run); nobody has played it yet.
+7. Loose files in place of files on the disc.
 
 What is not known yet: what the registered callback at `0x8C0C0B80` does when a read fails; how errors reach the game; the option structure at `[0x8C37A63C]` that shifts track numbers and treats the root directory specially when its first word is 1. The replacement ignores it, and the check shows no difference from that in these runs.
