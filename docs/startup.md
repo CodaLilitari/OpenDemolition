@@ -89,6 +89,17 @@ updating any reference. Matching summaries only cover the recorded
 measurements. They cannot verify the image, sound or every intermediate
 value.
 
+## The references changed on 14 December 2026
+
+[Katana ca86a98](https://github.com/CodaLilitari/katana-recomp/commit/ca86a98) lets the game see its effects play: request `0xAD`, which starts every effect, now moves the position the game reads back and delivers the event it asks for ten samples before the end. Before that the game never retired an effect ([sound.md](sound.md#what-the-driver-reading-settled) has what that did). The game can see this change, so the recorded runs moved with it:
+
+- **Summaries:** 20 of the 21 digests changed; `logos`, which plays no effects, did not. In every changed case the sound interrupt and its ring consumer are entered more often (35 times against 15 in `select`, 139 in `cloudcity`), the stop cycle moves by up to 21 cycles and collision pair tests by a few. The voice stream's own callbacks and requests are unchanged (15 and 16; 18 and 19 in `right2450`), and the checker still requires exactly those.
+- **Two runs draw more frames in the same time:** `cloudcity` makes 768 frame calls and 3,793 render requests where it made 759 and 3,784, and `right2450` 793 and 3,785 where it made 792 and 3,784.
+- **Frames:** the final image of 19 cases is the same picture, byte for byte. `cloudcity` and `right2450` end on a later request, so their pinned images are new. [preview.md](preview.md#the-final-frames-after-14-december) lists them.
+- **The response reference** was measured again; its 16 digests include capture cycles, which moved.
+
+Two complete runs of all 21 cases on Linux with GCC 13.3 gave identical reports before the new digests were recorded. **No other compiler or platform has run them yet**, so the cross-platform claims below describe the earlier references until Coda's Windows run is in.
+
 ## Fresh clone results
 
 On 12 December 2026 we built [OpenDemolition 5694326](https://github.com/CodaLilitari/OpenDemolition/commit/56943262f413b9c44da4086ae96661cc9a2c7c2a)
@@ -147,7 +158,7 @@ The changed drive behavior also affects timing. The earlier `select` script read
 
 A subcode poll used to replace the first read handle, leaving the stream stalled after one sector. Keeping one outstanding command lets the guest collect the DMA result.
 
-A separate wait followed six sectors. The guest opened channel 12 with a 4,096-byte format 3 buffer and requested events at sample positions 4,096 and 8,192. With [marker callbacks](https://github.com/CodaLilitari/katana-recomp/blob/8418b1f520312ddedc538f9d417731355b8f7229/docs/aica.md), the trace records 16 requests at `0x8C0D2098` and 15 visits each to `0x8C0D35A4`, `0x8C0D7B60` and `0x8C0D7330`. This measures buffer servicing only.
+A separate wait followed six sectors. The guest opened channel 12 with a 4,096-byte format 3 buffer and requested events at sample positions 4,096 and 8,192. With [marker callbacks](https://github.com/CodaLilitari/katana-recomp/blob/8418b1f520312ddedc538f9d417731355b8f7229/docs/aica.md), the trace records 16 requests at `0x8C0D2098` and 15 visits each to `0x8C0D35A4`, `0x8C0D7B60` and `0x8C0D7330`. This measures buffer servicing only. Since [14 December](#the-references-changed-on-14-december-2026) effects report their ends through the first two of those as well, and the stream takes whichever channel is free instead of always 12.
 
 ### The post-load input gate
 

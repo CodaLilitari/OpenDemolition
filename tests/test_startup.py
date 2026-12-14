@@ -53,11 +53,11 @@ def trace(case):
     target, script = check.CASES[case]
     counts = dict.fromkeys(check.WATCH.split(","), 1)
     counts.update({"8c03507e": 4, "8c060ec0": 8, "8c061c80": 3, "8c01555c": 0,
-                   "8c0d35a4": 15, "8c0d7b60": 15, "8c0d7330": 15, "8c0d2098": 16})
+                   "8c0d35a4": 35, "8c0d7b60": 36, "8c0d7330": 15, "8c0d2098": 16})
     counts.update(dict.fromkeys(("8c052a00", "8c055d40", "8c05bb40", "8c05bbe0", "8c0c0f00", "8c0c0f60"), 0))
     counts.update({"8c079720": 2, "8c06c620": 1, "8c06bf00": 3, "8c0795c0": 12, "8c05d580": 12})
     if case == "right2450":
-        counts.update({"8c0d35a4": 18, "8c0d7b60": 18, "8c0d7330": 18, "8c0d2098": 19})
+        counts.update({"8c0d35a4": 38, "8c0d7b60": 38, "8c0d7330": 18, "8c0d2098": 19})
     if case != "desert":
         counts.update({"8c04ee40": 750, "8c078900": 750, "8c075e40": 1500})
     else:
@@ -130,6 +130,9 @@ class TraceTests(unittest.TestCase):
                 ("384898 count 14", "384898 count 14\ngdrom: dma fad 384294 count 1"),
                 ("540414 count 1001", "540414 count 999"),
                 ("8c0d7330 hits=15", "8c0d7330 hits=14"),
+                ("8c0d2098 hits=16", "8c0d2098 hits=15"),
+                ("8c0d35a4 hits=35", "8c0d35a4 hits=15"),     # no effect reported its end
+                ("8c0d7b60 hits=36", "8c0d7b60 hits=15"),
                 ("3850 sampled", "3851 sampled"),
                 ("8c075e40 hits=1500", "8c075e40 hits=0"),
                 ("first_pr=8c051096", "first_pr=8c05109a"),

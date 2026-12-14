@@ -2,7 +2,7 @@
 
 Sound is the [first family](library-boundary.md#order), and it starts on the baseline: a native mixer fed by the requests the game's sound library sends to its driver program, `AUDIO64.DRV`. The mixer and the reading of the driver are in [Katana](https://github.com/CodaLilitari/katana-recomp/blob/main/docs/aica.md#what-the-driver-does-with-each-request). This page is OpenDemolition's side: what this game asks for, what can be heard now, and how it was checked.
 
-**As of 14 December 2026 effects, movie soundtracks, streams and the disc's music are mixed.** The play build sends the mix to SDL3. Coda has listened to the first renders (before the music) and captured the first play build's output; her notes are [below](#what-coda-heard). Nobody has heard the play build through a real sound device yet.
+**As of 14 December 2026 effects, movie soundtracks, streams and the disc's music are mixed, and the game sees its effects play and end.** The play build sends the mix to SDL3. Coda has listened to the first renders (before the music) and captured the first play build's output; her notes are [below](#what-coda-heard). Nobody has heard the play build through a real sound device yet.
 
 ## Make a render
 
@@ -18,16 +18,17 @@ For the music, export the disc's audio tracks once and point `KR_CDDA` at them (
 
 ```sh
 python3 -B katana-recomp/tools/dcdisc.py audio "../dc-work/game.chd" ../dc-work/cdda 4 5 6 7 8 9 10 11 12 13 14
-KR_CDDA=../dc-work/cdda KR_AUDIO=../dc-work/audio/steer.wav KR_DISC=../dc-work/tracks ...
-```
-
-Eleven tracks, 372 MB. A track that is not there plays as silence and the run is otherwise the same. Digests per case are not pinned yet. These are from Linux with GCC 13.3 and [Katana 8fa6bf0](https://github.com/CodaLilitari/katana-recomp/commit/8fa6bf0); the first column is unchanged since [Katana 7480895](https://github.com/CodaLilitari/katana-recomp/commit/7480895):
+KR_CDDA=../dc-work/cdda KR_AUDIO=../dc-work/audio/sEleven tracks, 372 MB. A track that is not there plays as silence and the run is otherwise the same. Digests per case are not pinned yet. These are from Linux with GCC 13.3 and [Katana ca86a98](https://github.com/CodaLilitari/katana-recomp/commit/ca86a98):
 
 | Case | Length | Without the audio tracks | With them |
 | --- | ---: | --- | --- |
 | `logos` | 30.0 s | peak 20,380, `c99cc864f289b966` | the same: no music plays |
-| `shell` | 52.5 s | peak 16,318, `3603e6fb073aa728` | peak 20,594, `436a28c233d9d24f` |
-| `steer` | 77.5 s | peak 25,245, `8ab009ef8066e723` | peak 26,106, `e241a8a06a0e06ad` |
+| `shell` | 52.5 s | peak 16,318, `5e755b591e4bbf2c` | peak 20,594, `7b601038de4276ad` |
+| `steer` | 77.5 s | peak 26,781, `f0c3ce1ffd35ab14` | peak 32,174, `c4fd717c5e17bde9` |
+
+`logos` has had that digest since Katana 7480895. The other two changed at ca86a98, when [the game began to see its effects end](#what-the-driver-reading-settled): before it they were `3603e6fb073aa728` and `8ab009ef8066e723` without the tracks, `436a28c233d9d24f` and `e241a8a06a0e06ad` with them. The 30-second excerpts on Andrei's PC were cut from those earlier renders.
+
+6e723` | peak 26,106, `e241a8a06a0e06ad` |
 
 ## Checked against the disc's own soundtracks
 
@@ -65,7 +66,7 @@ The disc has eleven music tracks, 4 to 14, between the two data tracks. The game
 
 Nine of the eleven peak at exactly 31,656, which is what a mastering limiter leaves; tracks 10 and 14 peak a little lower (31,640 and 31,476).
 
-**Checked by subtraction.** The `steer` render with the tracks, minus the render without them, is the disc's contribution and nothing else. From 61.05 seconds to the end of the run it is track 5, sample for sample, each sample multiplied by 11,627 / 32,768 (9 dB down) and rounded down: 725,567 frames, left to left and right to right, none clipped. In `shell` the disc is first heard 1.88 seconds in, when the script has skipped the logos and the title screen starts track 12.
+**Checked by subtraction.** The `steer` render with the tracks, minus the render without them, is the disc's contribution and nothing else. From 61.05 seconds to the end of the run it is track 5, sample for sample, each sample multiplied by 11,627 / 32,768 (9 dB down) and rounded down: 725,567 frames, left to left and right to right, none clipped. That holds at Katana 8fa6bf0 and again at ca86a98. In `shell` the disc is first heard 1.88 seconds in, when the script has skipped the logos and the title screen starts track 12.
 
 **Not modelled:** the time a real drive takes to find a track before the first sample. Here the music starts at the play command.
 
@@ -80,10 +81,10 @@ Coda listened to the three renders of 14 December (made before the music was in)
 - **The play build's sound had holes.** Captured with SDL's disk driver, it came out as about 250 ms of game sound and 50 ms of silence, repeating, with one more gap at a different place in a second run; the offline mix was continuous in all of those places. That was the queue clearing itself, and the queue has been [rewritten](https://github.com/CodaLilitari/katana-recomp/blob/main/docs/play.md#sound). She adds that the disk driver keeps its own time, so the capture does not say what a real device would have played.
 - **Her order for the work:** the queue, then the pan changes, then the music and the cursor.
 
-What the request log says about pan, for whoever takes that up:
+What the request log says about two of those, now that the game sees its effects end ([Katana ca86a98](https://github.com/CodaLilitari/katana-recomp/commit/ca86a98)); her renders were made before that:
 
-- From the start of the arena in `steer` (64.3 s), channels 1, 4, 9, 10 and 11 are sent pan 31 (hard left) and pan 16 (centre) in turn, 74 times each way on each channel in twelve seconds. Their level at every one of those requests is 251, which is 94 dB down, and the samples on them were opened between 13 and 48 seconds into the run and ended long before. **So the game is still updating five effects that finished in the menus.** That fits the [cursor gap](#what-is-not-known-yet): the game never sees those effects' positions move, so it may never retire them, and five of its twelve effect channels are spoken for.
-- Pan steps of eight or more on a voice that could be heard (level under 128) happen 14 times in the run, and always to several channels in the same request burst: at 29.9 s (channels 1 and 4, pan 19 to 9), at 36.2 s (5, 6 and 7, pan 23 to 15) and at 64.3 s (the five above, 15 to 31). Channel 4's sample had started 0.7 seconds before the first of those and was still playing. That looks like the game moving its listener, and a console would get the same requests; it has not been compared with one.
+- **Channel 28.** In the render she heard, the game had used up all 64 channels by the arena and 72 starts landed on channel 28, 70 of them the same 73 ms sample in quick succession. The pile-up on one channel is gone. The quick succession is not: see [what is not known yet](#what-is-not-known-yet).
+- **Pan.** In that render the game was also sending pan 31 and pan 16 in turn to five effects that had ended in the menus, 370 times each way, all at a level 94 dB down; that has stopped. What is left in `steer` is two steps of eight or more on a voice that can be heard: at 29.9 seconds (pan 19 to 9) and at 36.2 seconds (pan 23 to 15), each exactly 0.67 seconds after its sample was opened and at a loud level. A console would be sent the same two requests. Whether those are the changes she heard is a question for her.
 
 ## Where sound comes from
 
@@ -96,32 +97,32 @@ What the request log says about pan, for whoever takes that up:
 
 ## The requests
 
-A trace runner started with `KR_LOG_AICA=1` prints every request the driver is sent, as four 32-bit words with the virtual cycle. The low 16 bits of the first word are the command, the next byte is the channel, and the top byte is a value. Counts are for two cases: `logos` (three movies) and `steer` (4,650 frames, ending with a short drive in the desert arena).
+A trace runner started with `KR_LOG_AICA=1` prints every request the driver is sent, as four 32-bit words with the virtual cycle. The low 16 bits of the first word are the command, the next byte is the channel, and the top byte is a value. Counts are for two cases: `logos` (three movies) and `steer` (4,650 frames, ending with a short drive in the desert arena), at Katana ca86a98. The last column but one is `steer` before that commit, when the game never saw an effect end.
 
-| Command | `logos` | `steer` | What it carries |
-| --- | ---: | ---: | --- |
-| `0x35`, `0x36` | 1, 1 | 1, 1 | CD input volume (`0x60` left and right) and pan |
-| `0x90` open | 30 | 156 | Channel, address in sound memory, length in bytes, format, pitch |
-| `0xAD` | 0 | 145 | Follows an open on the same channel, every time. Value byte 60 to 250, then a word 0 to 31, then a word whose low half is the sample count minus 10 for the compressed format. It is [the start of an effect](#what-the-driver-reading-settled). The mixer handles it; the baseline's cursor model does not yet |
-| `0x96` | 3,432 | 49,580 | Channel and a value 0 to 255: level. 77 different values in `steer` |
-| `0x97` | 42 | 49,504 | Channel and a value 0 to 31: pan. 16 is the most common |
-| `0xAC` | 18 | 994 | Pitch change on a playing voice, on channels 13 to 17 in `steer` |
-| `0x30` | 30 | 10 | Loop points, for the movie and stream buffers |
-| `0x9C`, `0x9D` | 3, 14 | 2, 7 | Start and stop a set of channels together: 14 and 15 for a movie, 12 for a stream |
-| `0x92` | 0 | 16 | Ask for one event when a voice reaches a position |
-| `0x94`, `0x91` | 0, 10 | 81, 86 | Stop a channel, close a channel |
+| Command | `logos` | `steer` | `steer` before | What it carries |
+| --- | ---: | ---: | ---: | --- |
+| `0x35`, `0x36` | 1, 1 | 1, 1 | 1, 1 | CD input volume (`0x60` left and right) and pan |
+| `0x90` open | 30 | 164 | 156 | Channel, address in sound memory, length in bytes, format, pitch |
+| `0xAD` | 0 | 153 | 145 | Follows an open on the same channel, every time. Value byte 60 to 250, then a word 0 to 31, then a word whose low half is the sample count minus 10 for the compressed format. It is [the start of an effect](#what-the-driver-reading-settled). Seven of the 153 carry loop points |
+| `0x96` | 3,432 | 9,126 | 49,580 | Channel and a value 0 to 255: level |
+| `0x97` | 42 | 9,050 | 49,504 | Channel and a value 0 to 31: pan. 16 is the most common |
+| `0xAC` | 18 | 994 | 994 | Pitch change on a playing voice, on channels 1 to 5, 14 and 15 in `steer` |
+| `0x30` | 30 | 10 | 10 | Loop points, for the movie and stream buffers |
+| `0x9C`, `0x9D` | 3, 14 | 2, 7 | 2, 7 | Start and stop a set of channels together: 14 and 15 for a movie, one channel for a stream |
+| `0x92` | 0 | 16 | 16 | Ask for one event when a voice reaches a position (the stream) |
+| `0x94`, `0x91` | 0, 10 | 142, 147 | 81, 86 | Stop a channel, close a channel |
 
-Formats in the 156 opens of `steer`:
+Formats in the 164 opens of `steer`:
 
 | Format | Opens | Channels | What |
 | ---: | ---: | --- | --- |
-| 2 | 138 | 0 to 11 | Compressed effects from the banks, 802 to 17,481 bytes |
-| 0 | 17 | 13 to 19 | 16-bit samples: the two movie buffers, and seven longer effects |
-| 3 | 1 | 12 | The 4,096-byte stream buffer |
+| 2 | 146 | 0 to 2 and 8 to 17 | Compressed effects from the banks, 802 to 17,481 bytes |
+| 0 | 17 | 1 to 7, 14 and 15 | 16-bit samples: the two movie buffers, and longer effects up to 88,200 bytes |
+| 3 | 1 | 2 | The 4,096-byte stream buffer |
 
-The pitch word in an open is mostly `0x7800` or `0x7000`. By the rule in Katana's notes that is one and two octaves below 44,100 Hz: 22,050 Hz and 11,025 Hz.
+Channels are handed out as they come free, lowest first, so the same sound is not always on the same channel. The pitch word in an open is mostly `0x7800` or `0x7000`. By the rule in Katana's notes that is one and two octaves below 44,100 Hz: 22,050 Hz and 11,025 Hz.
 
-So an effect is two requests: open the channel on a sample, then `0xAD` with a level, a pan and an end position. Level and pan are then sent again for every live voice every frame, which is where the 49,000 of each come from.
+So an effect is two requests: open the channel on a sample, then `0xAD` with a level, a pan and an end position. Level and pan are then sent again for every live voice every frame, which is where the 9,000 of each come from.
 
 ## What the driver reading settled
 
@@ -129,16 +130,17 @@ So an effect is two requests: open the channel on a sample, then `0xAD` with a l
 - **A level is attenuation in 0.375 dB steps**, 0 the loudest. The driver passes it to the sound chip unchanged. The 60 in most `0xAD` requests is 22.5 dB down, and the game then sets the real level with `0x96` every frame.
 - **Pan runs from 0 (right) through 16 (centre) to 31 (left)**, 3 dB a step on the side being turned down.
 - **Formats 2 and 3 are the chip's 4-bit ADPCM**, low half of each byte first. Three effects from the shell bank decode with that order to waveforms that end near zero with no drift; the other order drifts and hits the limits. Format 3 does not restart the decoder at the loop, which is what a stream needs.
+- **The game retires an effect when the driver tells it the end is near.** Every one-shot `0xAD` asks for an event ten samples before the end of its sample. When it comes, the game stops and closes the channel. Until Katana ca86a98 the baseline never sent that event, and the game never let go of a voice: in `steer` it took a fresh channel for each effect until all 64 had been used, then put 72 starts on channel 28, and went on sending level and pan every frame to effects that had ended a minute before. That is the difference between the two `steer` columns [above](#the-requests).
 - **No envelopes, filters or effects are in use.** The driver's defaults give every voice an instant attack and the fastest release, and nothing in the two cases changes them.
 
 ## What is not known yet
 
 - **Whether it sounds right.** See the checks above for what has and has not been compared.
 - **Whether the music's level against the effects is right.** It is what the requests say: the disc 9 dB down, effects at the levels the game sets every frame. Nobody has compared it with a console.
-- **Why some voices swing between hard left and the centre.** See [what Coda heard](#what-coda-heard).
-- **Effects and the game's view of them.** The baseline's cursor model still ignores `0xAD`, so the game never sees an effect's position move and never gets the event it asked for. The sound module's end-of-play callback is called anyway (583 times in the 21 runs), so the game has another way to end sounds, but which sounds end early or late because of this is unknown. Fixing it changes what the game sees and needs new reference digests.
+- **Whether the two sudden pan steps left in `steer` are right.** See [what Coda heard](#what-coda-heard).
+- **Why one short sample is started on almost every frame.** In `steer` a 73 ms sample (802 bytes at `0x5B700` in sound memory) is started 72 times between 67.8 and 73.3 seconds, 54 of them one frame apart, while the script holds the accelerator. That was so before the game could see its effects end and is so after, so it is the game's doing with the input it gets. Whether a console sounds like that (a scrape, a weapon, a collision repeating) or the game is being told something wrong is not known. Coda heard a rapid beeping in the first render.
 - **The `.STA` streams.** By their names they are voice lines (`/DEFEAT1/BFDF001.STA` and so on; the ones under `/DEFEAT1` to `/DEFEAT4` are 20 to 47 KB each), played through the format 3 buffer. None has been checked.
-- **What the pitch-changed 16-bit voices on channels 13, 16 and 17 are.** In `steer` they follow the accelerator, which fits an engine.
+- **What the pitch-changed 16-bit voices are** (channels 1 to 5, 14 and 15 in `steer` now). They follow the accelerator, which fits an engine.
 
 ## Who checks
 

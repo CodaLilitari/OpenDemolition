@@ -85,6 +85,20 @@ Windows Clang 20, Linux GCC 15 and Linux Clang 21 matched on all 21 final reques
 
 A triangle counts before culling, clipping or depth rejection. Textured samples include overdraw. Pixels written count distinct primary pixels inside the write clip. Nonblack pixels include the background, so their count can exceed the number written by geometry. See [Katana's counter definitions](https://github.com/CodaLilitari/katana-recomp/blob/4778a50ec1a8f1362c9b955c0e843dc59f54696b/docs/preview.md#how-to-read-the-numbers).
 
+### The final frames after 14 December
+
+[Katana ca86a98](https://github.com/CodaLilitari/katana-recomp/commit/ca86a98) changed what the game sees of its own sound, and with it [every recorded run but `logos`](startup.md#the-references-changed-on-14-december-2026). For the frames that means:
+
+- **19 of the 21 final images are unchanged**, the same RGB digest as in the table above. Their metadata digests are new because the capture cycle is part of them and moved by a few cycles.
+- **`cloudcity` and `right2450` end on a later request**, because those runs now draw 9 and 1 more frames in the same time. Their rows are now:
+
+| Script | Request | Triangles | Textured samples | Pixels written | Nonblack pixels | RGB SHA-256 prefix |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| `cloudcity` | 3,793 | 12,417 | 636,944 | 306,081 | 305,936 | `f915d073b8f4` |
+| `right2450` | 3,785 | 10,594 | 517,921 | 306,081 | 306,063 | `c618343288db` |
+
+`cloudcity` now drops two strips in its final request, not five. Measured on Linux with GCC 13.3 only; the three-compiler agreement above was for the earlier references.
+
 ### The `logos` reference changed on 14 December
 
 The `logos` image pinned on 12 December (`f3b652417793`) was wrong: every coded block of the movie frame was flat green. All three builds agreed on it because they shared the cause. [Katana 37f8f3a](https://github.com/CodaLilitari/katana-recomp/commit/37f8f3a) corrected the word order of the SH-4's 64-bit `FMOV` (a pair of singles with `FRn` at the lower address), which Sofdec's inverse DCT relies on when it loads its matrix, and the three logo movies now show the LucasArts, Activision and Luxoflux logos. The other 20 images and all 21 [startup summaries](startup.md#compare-a-full-report) are unchanged by the fix. The new `logos` digest was first produced on Linux with GCC 13.3. Coda confirmed it on 14 December with a fresh Windows build (x86-64 Clang 20.1.8, OpenDemolition `90ed9a2`, Katana `3c77a81`): `check_preview.py --suite all` passed there for all 21 cases.

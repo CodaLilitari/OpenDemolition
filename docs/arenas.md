@@ -77,3 +77,18 @@ With [Katana 053383d](https://github.com/CodaLilitari/katana-recomp/commit/05338
 | `cloudcity` | 15,500,005,403 | 759 | 789 | 91,472 | 5,730 |
 
 The two builds now agree on the Hoth and Mos Eisley stops, the Mos Eisley comparison count and the [steering run](motion.md). The change also affected some counts that previously agreed across builds, including Cloud City pair tests. Matching summaries do not establish the exact arithmetic or timing of the console.
+
+**After the effects change of 14 December** ([Katana ca86a98](https://github.com/CodaLilitari/katana-recomp/commit/ca86a98), Linux GCC 13.3, one platform so far) the same runs give:
+
+| Case | Stop cycle | Frame calls | Object passes | Pair tests | Short strips |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `frames` | 15,500,004,821 | 793 | 793 | 140,246 | 3,822 |
+| `hoth` | 15,500,004,830 | 798 | 798 | 168,184 | 3,905 |
+| `naboo` | 15,500,004,808 | 797 | 797 | 279,416 | 3,822 |
+| `deathstar` | 15,500,004,828 | 795 | 795 | 131,025 | 3,825 |
+| `dagobah` | 15,500,004,818 | 796 | 796 | 98,544 | 4,083 |
+| `moseisley` | 15,500,004,815 | 799 | 799 | 117,462 | 3,841 |
+| `yavin4` | 15,500,004,872 | 798 | 798 | 186,539 | 3,822 |
+| `cloudcity` | 15,500,005,404 | 768 | 789 | 93,248 | 5,614 |
+
+Seven arenas keep their frame calls and object passes, and their pair tests move by 28 at most. Cloud City gains nine frame calls. The game now hears its effects end, retires their voices and does different work in its sound interrupt, which is enough to move when things happen by a few cycles; [the reference note](startup.md#the-references-changed-on-14-december-2026) has the rest.
