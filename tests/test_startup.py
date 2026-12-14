@@ -50,6 +50,10 @@ def observe(case, log):
     return check.observations(case, log, fixture_files())
 
 
+def observe_plan(case, log, plan):
+    return check.observations(case, log, fixture_files(), plan=plan)
+
+
 def trace(case):
     target, script = check.CASES[case]
     counts = dict.fromkeys(check.WATCH.split(","), 1)
@@ -301,6 +305,69 @@ class TraceTests(unittest.TestCase):
                 self.assertIn(old, native)
                 with self.assertRaises(ValueError):
                     observe("frames", native.replace(old, new))
+
+    def test_scripts_that_follow_the_game(self):
+        met = [105, 405, 804, 1873, 2348, 3560, 3859]
+        text, plan = check.following("frames", met)
+        self.assertEqual(text, "90:0008,96:0000,@8c061640,195:0008,201:0000,@8c05fec0,15:0040,21:0000,75:0004,81:0000,"
+                               "@8c069020,196:0004,206:0000,571:0004,581:0000,946:0004,956:0000,"
+                               "@8c068820,252:0004,262:0000,@8c0668a0,152:0004,162:0000,527:0004,537:0000,"
+                               "@8c06bf00,290:0004,300:0000")
+        self.assertEqual(len(plan), len(check.CASES["frames"][1].split(",")))
+        self.assertEqual(plan[-1], (6, 300, "0000"))
+        # A case that stops early waits for nothing it does not need; one with no script has none.
+        self.assertEqual(check.following("retry", [105, 405, None, None, None, None, None])[0],
+                         "90:0008,96:0000,@8c061640,195:0008,201:0000,@8c05fec0,75:0004,81:0000")
+        self.assertEqual(check.following("logos", [None] * 7), ("", []))
+        # A press on the very frame a function is entered belongs to the part before.
+        self.assertIn("@8c05fec0,15:0040", check.following("shell", [105, 405, 804, None, None, None, None])[0])
+        self.assertIn("315:0040,321:0000,@8c05fec0,60:0004", check.following("shell", [105, 420, 804, None, None, None, None])[0])
+        for bad in ([105, 405, 804, 1873, 2348, 3560], [105, 405, 804, 1873, 2348, 3859, 3560],
+                    [105, None, 804, 1873, 2348, 3560, 3859], [105, 405, 405, 1873, 2348, 3560, 3859]):
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                check.following("frames", bad)
+
+        # The same run with every part begun three frames sooner than on the baseline.
+        good = trace("frames")
+
+        def shifted(by):
+            begins = [frame + by for frame in met]
+            lines = [f"katana-recomp: Maple frame {frame} reached script wait {n} ({pc})"
+                     for n, (frame, pc) in enumerate(zip(begins[:6], check.WAITS), 1)]
+            origin, log = [0] + begins, good
+            for index, (part, frame, mask) in enumerate(plan, 1):
+                old = re.search(rf"Maple frame (\d+) sampled script entry {index} \(", log)
+                log = log.replace(old[0], f"Maple frame {origin[part] + frame} sampled script entry {index} (")
+            return log + "\n" + "\n".join(lines), lines, begins
+
+        moved, waits, late = shifted(-3)
+        self.assertEqual(observe_plan("frames", moved, plan)["frame"], 4650)
+        with self.assertRaises(ValueError):
+            observe_plan("frames", shifted(3)[0], plan)            # the level loop must not begin before its press
+        with self.assertRaises(ValueError):
+            observe("frames", moved)                               # not the fixed frames
+        with self.assertRaises(ValueError):
+            observe_plan("frames", good, plan)                     # no waits met
+        for old, new in [(waits[2], ""), (waits[1], waits[1].replace("8c05fec0", "8c069020")),
+                         (waits[0], waits[0].replace("wait 1", "wait 2")),
+                         (f"Maple frame {late[5] + 290} sampled", f"Maple frame {late[5] + 291} sampled"),
+                         (waits[5], waits[5] + "\n" + waits[5])]:
+            with self.subTest(old=old):
+                self.assertIn(old, moved)
+                with self.assertRaises(ValueError):
+                    observe_plan("frames", moved.replace(old, new), plan)
+
+        log = "watch 8c061640 hits=1 first=350000000 last=350000000 first_pr=0 last_pr=0\n" \
+              "watch 8c05fec0 hits=0 first=0 last=0 first_pr=0 last_pr=0\n" \
+              "watch 8c069020 hits=12 first=2680000000 last=2690000000 first_pr=0 last_pr=0\n"
+        self.assertEqual(check.waits_met(log), [105, None, 804, None, None, None, None])
+        self.assertEqual(check.seed_asked("calls: #1 call 8c0cd4bc cycle=9772294 pr=8c04e7ea r4=0000523a r5=0\n"), "0000523a")
+        with self.assertRaises(ValueError):
+            check.seed_asked(log)
+        self.assertEqual(check.baseline_seed(), "0000523a")
+        for case in check.CASES:                                   # the recorded frames build a script for every case
+            text, plan = check.following(case)
+            self.assertEqual(len(plan), len([c for c in check.CASES[case][1].split(",") if c]))
 
     def test_multiple_object_passes(self):
         for case in ("cloudcity", "frames"):

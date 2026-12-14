@@ -89,6 +89,34 @@ updating any reference. Matching summaries only cover the recorded
 measurements. They cannot verify the image, sound or every intermediate
 value.
 
+## Scripts that follow the game
+
+The cases press buttons on fixed frames: Start on frame 300, confirm on 2,875. That suits one timing only. A build that loads faster, or runs a library natively, meets the same screens on other frames.
+
+`--follow` runs every case with a script that waits instead ([Katana's `@address`](https://github.com/CodaLilitari/katana-recomp/blob/main/docs/maple.md#waiting-for-the-game)). Each press is counted from the frame the game first enters one of seven functions, by as many frames as it came after that on the baseline:
+
+| Function | What it marks | Frame on the baseline |
+| --- | --- | ---: |
+| `0x8C061640` | The title screen | 105 |
+| `0x8C05FEC0` | The memory-unit prompt | 405 |
+| `0x8C069020` | The shell's first screen | 804 |
+| `0x8C068820` | Its second, the arena | 1,873 |
+| `0x8C0668A0` | Its third, the vehicle | 2,348 |
+| `0x8C06BF00` | The first object pass of a loaded level | 3,461 to 3,592 by arena |
+| `0x8C05BD20` | The gate into the level loop | 3,853 to 3,859 |
+
+So `2875:0004` becomes `@8c0668a0,…,527:0004`. The first Start, on frame 90, stays where it is: it only has to land while a logo is playing. A release stays in the same part as its press.
+
+[`data/script-waits-us-v1.001.json`](../data/script-waits-us-v1.001.json) holds the frames for each case, and `--record-waits` prints that file again from a baseline runner. The check reads the log's `reached script wait` lines and requires every press on the frame its part's start and its count give.
+
+**On the baseline `--follow` is the same run.** With a runner built from Katana a384ae2, `--suite all --follow --queues --texture-probes` matches all 21 references.
+
+**The random seed.** The game seeds its C library's random numbers once, on frame 2, from the console's timer, so a build that starts up in a different time draws different numbers; that is why the selection voice line used to change. The same data file records the baseline's seed (`0000523a`), and `--follow` passes it as `SWD_SEED`. A build with [`native/swd_seed.c`](../native/swd_seed.c) starts from it and prints the seed it used, which the check then requires; the baseline has no such function and ignores it.
+
+With both, [the build on the native file library](files.md#on-its-own) passes all 21 cases.
+
+The other tools (`check_preview.py`, `check_response.py`, `check_play.py`) still use the fixed frames and are for the baseline. The play build cannot run a script that waits: it has no function-entry hook.
+
 ## The references changed on 14 December 2026
 
 [Katana ca86a98](https://github.com/CodaLilitari/katana-recomp/commit/ca86a98) lets the game see its effects play: request `0xAD`, which starts every effect, now moves the position the game reads back and delivers the event it asks for ten samples before the end. Before that the game never retired an effect ([sound.md](sound.md#what-the-driver-reading-settled) has what that did). The game can see this change, so the recorded runs moved with it:

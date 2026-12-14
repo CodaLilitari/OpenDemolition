@@ -2,7 +2,7 @@
 
 Files are the [second family](library-boundary.md#order) to be replaced, and the first to leave the baseline: the game's reads are answered natively from the track files, with no drive model underneath.
 
-**Where it stands (14 December 2026).** Katana has a [native file library](https://github.com/CodaLilitari/katana-recomp/blob/main/runtime/lib/kr_files.c), and [`native/`](../native) here puts it at this game's addresses. It has been [checked call by call](#checked-call-by-call) against the game's own library over all 21 scripted cases: **436,461,846 calls compared, no difference**. [On its own](#on-its-own) the game starts, loads and plays on it in every case, but not frame for frame as on the baseline, and the references have not been moved to it. Loading is not instant yet.
+**Where it stands (14 December 2026).** Katana has a [native file library](https://github.com/CodaLilitari/katana-recomp/blob/main/runtime/lib/kr_files.c), and [`native/`](../native) here puts it at this game's addresses. It has been [checked call by call](#checked-call-by-call) against the game's own library over all 21 scripted cases: **436,461,846 calls compared, no difference**. [On its own](#on-its-own) all 21 cases pass the startup check on it, once the game's random seed is pinned and the scripts follow the game. It is not frame for frame the baseline's run, and the references have not been moved to it. Loading is not instant yet.
 
 The rest of this page is the map it was written from: what the game and the other libraries ask of the file library, as read from the US V1.001 executable and from logs of its calls. No SDK header or manual was used; the names in brackets are descriptions, not the library's own.
 
@@ -122,7 +122,7 @@ python3 -B katana-recomp/tools/headless.py PATH/1ST_READ.BIN --scratch ../builds
 
 ## Checked call by call
 
-The first plan was to run the 21 cases on the native library and require the same summaries. That cannot work as a test of the library: its own code takes time, the replacement takes none, and [the game is sensitive to that](#on-its-own). So the check is made the other way round.
+The first plan was to run the 21 cases on the native library and require the same summaries. That cannot work as a test of the library: its own code takes time, the replacement takes none, and [the game is sensitive to that](#on-its-own) in three ways. So the check is made the other way round.
 
 [`native/files-check-us-v1.001.csv`](../native/files-check-us-v1.001.csv) and [`native/swd_files_check.c`](../native/swd_files_check.c) build a runner in which the game still runs on its own file library, and **every call of a replaced function is also given to the replacement, in a second copy of main memory, and the two are compared**: the result in R0, all nine file records field by field, and whatever that function writes (a directory buffer entry by entry, the sectors read, the 14 bytes a poll of the music returns). The game carries on from the original's answers, so the run is cycle for cycle the baseline's and nothing is disturbed by the checking. The library's calls to itself are let through unchecked; they are told by where they return to. Katana's [`kr_files_check`](https://github.com/CodaLilitari/katana-recomp/blob/main/runtime/include/kr/kr_files.h) does the comparing.
 
@@ -152,25 +152,41 @@ What it found on the way, each a thing the reading had missed:
 
 ## On its own
 
-With the native library in place of the game's (the first build above), every case starts, loads and reaches its cycle target. Three were compared with the baseline's summaries before the comparison lost its footing:
+With the native library in place of the game's, every case starts, loads and reaches its cycle target. At first only three of the 21 passed the startup check. Two causes were found, neither a fault in the library, and both are now handled:
 
-| Case | What differs from the baseline |
+- **The game seeds its random numbers from the console's timer at start-up.** `0x8C04E7EA` calls the C library's seeding function (`0x8C0CD4BC`) with a timer count on frame 2. The native library starts up 21,715 cycles sooner, the seed was `0x51E5` where the baseline's is `0x523A`, and everything drawn from it differed: `select` opened `WVSH003.STA` where the baseline opens `WVSH004.STA` (the line is picked with two bits of a random number), with every screen reached on the same frame. [`native/swd_seed.c`](../native/swd_seed.c) stands at the seeding function and takes the seed from `SWD_SEED` when that is set.
+- **The scripts pressed buttons on fixed frames.** [`check_startup.py --follow`](startup.md#scripts-that-follow-the-game) counts each press from the frame the game enters the screen it is meant for.
+
+```sh
+python3 -B katana-recomp/tools/headless.py PATH/1ST_READ.BIN --scratch ../builds --build-only \
+    --overrides native/files-us-v1.001.csv --overrides native/seed-us-v1.001.csv \
+    --native native/swd_files.c --native native/swd_seed.c
+python3 -B tools/check_startup.py PATH_TO_THAT_RUNNER PATH/1ST_READ.BIN PATH/tracks --suite all --follow
+```
+
+**With both, all 21 cases pass the startup check on the native library**: the same screens, the same files and voice lines, the same music, the same arenas loaded, the level loop entered, paused and resumed. In `steer`, the case looked at closely, the five screens up to the vehicle choice are entered on the baseline's own frames (105, 405, 804, 1,873 and 2,348), the first object pass of the level one frame later than on the baseline (3,561), and the level loop five frames sooner (3,854): the game answers the press that starts the level in three frames where on the baseline it took nine.
+
+It is still not the baseline's run to the last number, and cannot be:
+
+| Cases | What differs from the baseline's summary |
 | --- | --- |
-| `logos` | 84 more geometry blocks and 42 more vertices over the run |
-| `retry` | A sound-library function is called 70 times, not 68 |
-| `shell` | 28 fewer sprites and 740 fewer geometry blocks over the run |
+| `logos` | Nothing |
+| `retry`, `shell`, `select`, `select1` | A sound-library function the movie player calls runs 70 times, not 68: the movie stops a frame later after the skip. In `retry` the cause was followed to the movie player reading 64 sectors on frame 63 where the baseline read 32, because its decoder had had more time |
+| `right2450` | The same, and one sound interrupt fewer |
+| The other 15 (a level is played) | The level loop begins up to 5 frames sooner or later, so everything counted over the run differs a little: 798 frames of play in `steer` against 793 |
 
-(The count of DMA reads is 6 lower in each, which is not a difference in behaviour: the baseline's count includes the library's own reads of the volume and directories.)
+And once a level is running the game itself is not the same to the last digit. In `steer` the car's position agrees with the baseline's for the first nine samples and then differs in the sixth significant figure (951.0272 against 951.0246). **The game measures each frame with the timer** (its code calls the timer-difference function `0x8C02D0A8` 47,510 times in the level cases), and a library that takes no time changes what it measures. That is not the file library's to fix; it belongs to the timing family, and it is the same thing online play will need: frames whose length the runtime decides.
 
-Those are a frame's worth of difference here and there, and the cause was traced in `retry`. The movie player asks for more data according to how far its decoder has got, the decoder runs in the time the main loop has left, and the main loop has more time left when the file library's functions cost nothing: at frame 63 it read 64 sectors where the baseline read 32, and after the skip the movie library was still being run on frame 97, a frame longer than on the baseline.
+(In every case the count of DMA reads is lower than the baseline's, which is not a difference in behaviour: the baseline's count includes the library's own reads of the volume and directories.)
 
-**The other 18 cases then take a different path.** Their scripts press buttons on fixed frames, and the game picks the selection voice line by where its random numbers stand when the confirm button lands: on the native library `select` opens `WVSH003.STA` where the baseline opens `WVSH004.STA`, with every other file opened in the same order. The checks rightly fail. Nothing in this says the library answers wrongly (the call-by-call check covers that); it says that **the scripted cases depend on the baseline's timing to the frame**, and anything that changes timing, as instant loading is meant to, will move them.
+So the references are not moved. What stands for the native library is the call-by-call check and these 21 passes. The build does repeat itself: all 21 cases run a second time gave the same summaries.
 
 ## The plan
 
 1. ~~A native file library in Katana, keyed to this game's addresses by an overrides file here.~~ Done.
 2. ~~Proof that it gives the same answers.~~ Done by the call-by-call check, not by matching summaries.
-3. **Make the cases follow the game and not the clock.** A script that presses "confirm" a number of frames after a screen appears, in place of on frame 2,875, stays valid when loading gets faster. Until that exists there is no reference to hold a native-library build against. This is the next piece of work, and it will be needed again for every library replaced after this one.
-4. **Then run on the native library, and make reads instant.** A read completes when it is asked for. The references move once, deliberately.
+3. ~~Cases that follow the game and not the clock, and a seed that can be set.~~ Done; all 21 pass on the native library.
+4. **Instant reads.** A read completes when it is asked for. Then references of its own for the native-library build, pinned once: it should repeat itself exactly, as the baseline does.
+5. The play build on the native library, and loose files in place of files on the disc.
 
 What is not known yet: what the registered callback at `0x8C0C0B80` does when a read fails; how errors reach the game; the option structure at `[0x8C37A63C]` that shifts track numbers and treats the root directory specially when its first word is 1. The replacement ignores it, and the check shows no difference from that in these runs.

@@ -48,8 +48,9 @@
 - [ ] Replace the libraries family by family, in [this order](library-boundary.md#order): sound, files, controller, movies, graphics, system and timing, saves
 - [x] Files: [the interface is mapped](files.md), Katana has the native library, and [`native/`](../native) puts it at this game's addresses
 - [x] Files: the native library [checked call by call](files.md#checked-call-by-call) against the game's own over all 21 cases (436,461,846 calls, no difference; Linux and GCC only)
-- [ ] Scripted cases that follow the game and not the clock: [on the native library alone](files.md#on-its-own) 18 of the 21 take another path, because their button presses are on fixed frames
-- [ ] Files: run on the native library, with references; then instant reads
+- [x] Scripted cases that [follow the game](startup.md#scripts-that-follow-the-game) (`--follow`), and a [random seed that can be set](../native/swd_seed.c): with both, all 21 cases pass on the native file library
+- [ ] Files: instant reads; then references of its own for the native-library build
+- [ ] Frames whose length the runtime decides: the game measures each frame with the timer, so play is not the same to the last digit when a library's timing changes (and online play needs it)
 - [ ] Show the frame-buffer picture that `0x8C057EC0` writes (the play build draws only tile-accelerator frames)
 - [ ] The mixer moves under the sound library and ADX replacements, unchanged: effects, voice clips, movie audio, and music from the CD audio tracks
 - [ ] VMU saves as files

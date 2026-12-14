@@ -51,6 +51,75 @@ for frame in (2450, 2700):
 CASES["drive"] = (15_500_000_000, LEVEL + ",4000:0010,4350:0000")
 CASES["steer"] = (15_500_000_000, LEVEL + ",4000:0090,4350:0000")
 
+# Scripts that follow the game. The cases above press buttons on fixed frames, which
+# only suits a build with the baseline's timing. In a following script every change is
+# counted from the frame the game enters one of these functions (Katana's
+# KR_MAPLE_SCRIPT: `@address` begins a part), by as many frames as it came after that
+# on the baseline. So on the baseline it is the same run, and on a build that loads
+# faster or slower the presses still meet the screens they were meant for.
+WAITS = (
+    "8c061640",   # the title screen
+    "8c05fec0",   # the memory-unit prompt
+    "8c069020",   # the shell's first screen
+    "8c068820",   # its second: the arena
+    "8c0668a0",   # its third: the vehicle
+    "8c06bf00",   # the first object pass of a loaded level
+    "8c05bd20",   # the gate into the level loop
+)
+WAIT_FRAMES = ROOT / "data/script-waits-us-v1.001.json"
+# The game seeds its random numbers at start-up from the console's timer, so a build
+# that starts up in another time draws other numbers. A build with native/swd_seed.c
+# takes the seed from SWD_SEED; a following run gives it the baseline's.
+SEED_FUNCTION = "8c0cd4bc"
+
+
+def baseline_seed():
+    return json.loads(WAIT_FRAMES.read_text(encoding="utf-8"))["seed"]
+
+
+def seed_asked(log):
+    """The seed the game asked for in a run with KR_CALLS on the seeding function."""
+    found = re.findall(rf"^calls: #1 call {SEED_FUNCTION} cycle=\d+ pr=[0-9a-f]{{8}} r4=([0-9a-f]{{8}})", log, re.M)
+    if len(found) != 1:
+        raise ValueError("expected one call of the seeding function")
+    return found[0]
+
+
+def following(case, met=None):
+    """The case's script as one that follows the game, and for each change its part and frame within it.
+
+    `met` is the frame at which the baseline first enters each of WAITS in this case
+    (None for one it never enters); by default the recorded ones."""
+    script = CASES[case][1]
+    if not script:
+        return "", []
+    if met is None:
+        met = json.loads(WAIT_FRAMES.read_text(encoding="utf-8"))["cases"][case]
+    reached = [frame for frame in met if frame is not None]
+    if len(met) != len(WAITS) or reached != sorted(set(reached)) or None in met[:len(reached)]:
+        raise ValueError("the recorded frames must be one per wait, increasing, with the unreached last")
+    plan, used = [], 0
+    for change in script.split(","):
+        frame, mask = change.split(":")
+        part = sum(start < int(frame) for start in reached)
+        if plan and int(mask, 16) == 0:
+            part = plan[-1][0]                    # a release stays with its press
+        plan.append((part, int(frame) - (reached[part - 1] if part else 0), mask))
+        used = max(used, part)
+    text = []
+    for part in range(used + 1):
+        if part:
+            text.append("@" + WAITS[part - 1])
+        text.extend(f"{frame}:{mask}" for p, frame, mask in plan if p == part)
+    return ",".join(text), plan
+
+
+def waits_met(log):
+    """When each of WAITS was first entered, by the watches: None for one that was not."""
+    rows = dict(re.findall(r"watch ([0-9a-f]{8}) hits=[1-9]\d* first=(\d+) ", log))
+    return [int(rows[pc]) // FRAME_CYCLES if pc in rows else None for pc in WAITS]
+
+
 STREAMS = {"WVSH004": (384898, 14), "WVSH001": (384294, 15), "BFSH004": (384912, 20)}
 DATA_TRACKS = {
     "track01.iso": "b5f4ef317f89b02c35a3e9616a8664e5be3dff5f855e7aa77fc3629c69ae3965",
@@ -247,7 +316,8 @@ def check_errors(log):
         raise ValueError(failure[0])
 
 
-def observations(case, log, files=None):
+def observations(case, log, files=None, plan=None):
+    """`plan` is following(case)[1] when the run used the script that follows the game."""
     check_errors(log)
     target, script = CASES[case]
     stop = summary_row(log, "cycle target at virtual cycle ",
@@ -275,9 +345,22 @@ def observations(case, log, files=None):
         raise ValueError("watch set differs from the requested one")
     presses = re.findall(r"Maple frame (\d+) sampled script entry (\d+) \(0x([0-9A-F]+)\)", log)
     expected = [change.split(":") for change in script.split(",") if change]
-    samples = [(frame, str(index), mask) for index, (frame, mask) in enumerate(expected, 1)]
+    if plan is None:
+        samples = [(frame, str(index), mask) for index, (frame, mask) in enumerate(expected, 1)]
+    else:
+        # Each part begins where the log says the game entered its function, and that
+        # must be the functions asked for, in order, each exactly once.
+        begun = re.findall(r"Maple frame (\d+) reached script wait (\d+) \(([0-9a-f]{8})\)", log)
+        parts = max((part for part, _, _ in plan), default=0)
+        if [(n, pc) for _, n, pc in begun] != [(str(n), WAITS[n - 1]) for n in range(1, parts + 1)]:
+            raise ValueError("the script did not meet the functions it waits for, in order")
+        origin = [0] + [int(frame) for frame, _, _ in begun]
+        samples = [(str(origin[part] + frame), str(index), mask)
+                   for index, (part, frame, mask) in enumerate(plan, 1)]
     if presses != samples:
         raise ValueError("the controller did not sample the expected button changes")
+    # Where each change of the fixed-frame script really fell, for the checks below.
+    pressed = {int(fixed): int(frame) for (fixed, _), (frame, _, _) in zip(expected, presses)}
     # The baseline's drive logs each transfer; the native file library logs each read it
     # is asked for, and marks the ones the baseline would have made without DMA.
     transfers = re.findall(r"gdrom: (dma|pio) fad (\d+) count (\d+)", log)
@@ -343,7 +426,7 @@ def observations(case, log, files=None):
             if gate != 1 or frame_calls < 700 or pairs < 1 or hits["8c075e40"] < pairs:
                 raise ValueError("missing repeated frame or object-pair passes")
             if (trace["8c05bd20"][2] != "8c05107e" or
-                    trace["8c05bd20"][0] < 3850 * FRAME_CYCLES or
+                    trace["8c05bd20"][0] < pressed[3850] * FRAME_CYCLES or
                     trace["8c04ee40"][2:] != ("8c051096", "8c051096") or
                     not trace["8c0543e0"][1] < trace["8c05bd20"][0] < trace["8c04ee40"][0]):
                 raise ValueError("unexpected caller or ordering at the post-load input gate")
@@ -394,9 +477,13 @@ def texture_probes(log, slots):
 
 
 def execute_case(case, runner, boot, tracks, timeout, queues=False, files=None, paths=None, probes=False,
-                 *, preview_request=None):
+                 *, preview_request=None, follow=False, record=False):
     """Use the same inputs, time budget and evidence checks with or without a preview."""
     target, script = CASES[case]
+    plan = seed = None
+    if follow:
+        script, plan = following(case)
+        seed = baseline_seed()
     env = {k: v for k, v in os.environ.items() if not k.upper().startswith("KR_")}
     env.update(KR_DISC=str(tracks), KR_TIMEOUT=str(timeout), KR_ABORT_ON_MENU="1",
                KR_CYCLES=str(target), KR_WATCH=WATCH, KR_LOG_GDROM="1", KR_LOG_FILES="1")
@@ -412,6 +499,10 @@ def execute_case(case, runner, boot, tracks, timeout, queues=False, files=None, 
         env["KR_TEX_PROBE"] = "1"
     if script:
         env["KR_MAPLE_SCRIPT"] = script
+    if seed:
+        env["SWD_SEED"] = seed
+    if record:
+        env.update(KR_CALLS=SEED_FUNCTION, KR_CALLS_LIMIT="1")
     if preview_request is not None:
         env.update(KR_PREVIEW_REQUEST=str(preview_request), KR_PREVIEW_RGB="1")
     with tempfile.TemporaryDirectory(prefix="swd-test-") as tmp:
@@ -426,7 +517,11 @@ def execute_case(case, runner, boot, tracks, timeout, queues=False, files=None, 
                   and "watch " not in line]
         problem = [line for line in detail if line.startswith("katana-recomp: preview ")]
         raise ValueError(f"runner exited {result.returncode}. " + " ".join(problem or detail[-5:]))
-    data = observations(case, log, files)
+    # A build that can be given a seed says which it used. The baseline cannot, and needs none.
+    used = re.findall(r"^swd: random seed ([0-9a-f]{8}) ", log, re.M)
+    if seed and used and used != [seed]:
+        raise ValueError("the run did not start from the baseline's random seed")
+    data = observations(case, log, files) if plan is None else observations(case, log, files, plan=plan)
     if case in motion.CASES:
         points = motion.samples(log, data["hits"][motion.ENTRY])
         data["motion"] = motion.summary(points)
@@ -441,8 +536,8 @@ def execute_case(case, runner, boot, tracks, timeout, queues=False, files=None, 
     return data, log, result.stdout
 
 
-def run_case(case, runner, boot, tracks, timeout, queues=False, files=None, paths=None, probes=False):
-    return execute_case(case, runner, boot, tracks, timeout, queues, files, paths, probes)[0]
+def run_case(case, runner, boot, tracks, timeout, queues=False, files=None, paths=None, probes=False, follow=False):
+    return execute_case(case, runner, boot, tracks, timeout, queues, files, paths, probes, follow=follow)[0]
 
 
 def main():
@@ -458,6 +553,14 @@ def main():
     selection.add_argument("--suite", choices=("startup", "arenas", "motion", "all"), default="startup",
                            help="run nine startup cases (default), eight arenas, motion controls, or all cases")
     parser.add_argument("--timeout", type=int, default=60, help="diagnostic seconds per case (default 60)")
+    scripts = parser.add_mutually_exclusive_group()
+    scripts.add_argument("--follow", action="store_true",
+                         help="press buttons by the screens the game reaches, not on fixed frames "
+                              "(the same run on the baseline; needed for a build with other timing)")
+    scripts.add_argument("--record-waits", action="store_true",
+                         help="with the fixed-frame scripts on the baseline, print the frames --follow counts from "
+                              "and the random seed the game started from, as the content of "
+                              "data/script-waits-us-v1.001.json")
     args = parser.parse_args()
     if args.timeout < 1:
         parser.error("--timeout must be positive")
@@ -468,10 +571,23 @@ def main():
         paths = {}
         cases = [args.case] if args.case else suites[args.suite]
         files = arena_checks.layout(args.tracks / "track15.iso") if any(n in LOADED for n in cases) else None
+        recorded, seeds = {}, set()
         for case in cases:
+            if args.record_waits:
+                log = execute_case(case, args.runner.resolve(strict=True), args.boot.resolve(), args.tracks.resolve(),
+                                   args.timeout, files=files, record=True)[1]
+                recorded[case] = waits_met(log)
+                seeds.add(seed_asked(log))
+                following(case, recorded[case])            # refuses frames a script cannot be built on
+                continue
             data = run_case(case, args.runner.resolve(strict=True), args.boot.resolve(),
-                            args.tracks.resolve(), args.timeout, args.queues, files, paths, probes=args.texture_probes)
+                            args.tracks.resolve(), args.timeout, args.queues, files, paths, probes=args.texture_probes,
+                            follow=args.follow)
             print(json.dumps(dict(case=case, **data), sort_keys=True), flush=True)
+        if args.record_waits:
+            if len(seeds) != 1:
+                raise ValueError("the cases did not all start from one random seed")
+            print(json.dumps(dict(waits=WAITS, seed=seeds.pop(), cases=recorded), indent=1))
     except (OSError, ValueError, subprocess.TimeoutExpired) as exc:
         print(f"{case} failed. {exc}", file=sys.stderr)
         return 1
