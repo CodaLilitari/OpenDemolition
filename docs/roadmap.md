@@ -39,7 +39,10 @@
 
 - [ ] Play whole matches: arenas, vehicles, weapons and split screen
 - [x] List the [library boundary](library-boundary.md): 186 functions, 73 with hardware behind them
-- [ ] Replace the libraries family by family, in [this order](library-boundary.md#order): files, controller, sound, movies, graphics, system and timing, saves
+- [x] Profile the boundary at run time: [185 functions called, 57 reaching a device](library-boundary.md#what-the-runs-show); the game's own code touches only the tile accelerator, the store-queue registers and the frame buffer
+- [ ] Sound on the baseline first: a native mixer fed by the sound driver's requests, CD music, a digest per case, and Coda's listening check
+- [ ] Replace the libraries family by family, in [this order](library-boundary.md#order): sound, files, controller, movies, graphics, system and timing, saves
+- [ ] Show the frame-buffer picture that `0x8C057EC0` writes (the play build draws only tile-accelerator frames)
 - [ ] Sound arrives with the sound library and ADX replacements: effects, voice clips, movie audio, and music from the CD audio tracks
 - [ ] VMU saves as files
 

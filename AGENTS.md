@@ -6,7 +6,7 @@ Where the work stands and what to pick up next: [docs/handoff.md](docs/handoff.m
 
 ## Direction: a port, not an emulation
 
-Andrei decided on 14 December 2026 that the design of 9 December stands, and it binds every contributor. OpenDemolition replaces the SDK libraries with native code at the functions the game calls ([docs/library-boundary.md](docs/library-boundary.md) lists them). The build that boots today runs those libraries recompiled over models of the Dreamcast's devices. That build is the baseline and the reference to check native code against. It is not the product, and work that makes the device models more faithful is off the path unless a fault in the baseline stops it serving as a reference.
+Andrei decided on 14 December 2026 that the design of 9 December stands, and it binds every contributor. OpenDemolition replaces the SDK libraries with native code at the functions the game calls ([docs/library-boundary.md](docs/library-boundary.md) lists them). The build that boots today runs those libraries recompiled over models of the Dreamcast's devices. That build is the baseline and the reference to check native code against. It is not the product, and work that makes the device models more faithful is off the path unless a fault in the baseline stops it serving as a reference. One step happens on the baseline first (Andrei raised the question on 14 December and Red recommended it): sound, as a native mixer fed by the requests the game's sound library sends its driver program. That driver is a library, so this is replacement and not a model of the sound chip; [the boundary page](docs/library-boundary.md#order) has the reasoning and the limit.
 
 ## Generic or game-specific
 
