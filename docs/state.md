@@ -19,9 +19,29 @@ python3 -B katana-recomp/tools/headless.py PATH/1ST_READ.BIN --scratch ../builds
 
 Fingerprints cost time: two a frame took the `desert` run from 11.4 s to 42.6 s. They are for checks; a snapshot alone is a 27 MB copy.
 
+## The play build
+
+Katana [1a4166a](https://github.com/CodaLilitari/katana-recomp/commit/1a4166a) gave the play build F5 (save the machine in `states/quick.state`) and F9 (load it back), and the options `--load-state FILE`, `--save-state N:FILE` and `KR_STATE_HASHES` ([Katana's play guide](https://github.com/CodaLilitari/katana-recomp/blob/main/docs/play.md#save-states)). A snapshot of this game in the play build is 29,492,104 bytes: the renderer's recorded lists add about 2 MB.
+
+Checked with the drive into the Desert that [`tools/dump_textures.py`](../tools/dump_textures.py) uses (the `frames` script and its tour, `SWD_INSTANT_FILES=1`, `SWD_FRESH_INPUT=1`), every native table, scale 1, `--unthrottled --mute`, to frame 4700 (3,879 render requests):
+
+- **Linux** (GCC 13.3, Mesa's llvmpipe 25.2 under Xvfb). The run wrote its state at safe point 4300. A new process loaded it at its first safe point and drew the frames of render requests 3700, 3800 and 3879 byte for byte as the Katana 5d883b4 build that ran the whole way without states; all 400 safe points from 4300 had the same fingerprints. The same was checked on the `steer` script (the intro crawl, as the play build does not follow a script that waits for functions): 200 safe points and three frames.
+- **Windows** (the twelfth build, MinGW, NVIDIA RTX 5070 Ti, driver 621.47), on Andrei's PC with `check-states.bat`: the same three runs. A load of its own state drew the three frames byte for byte as the run that wrote it, with the same fingerprints at all 400 safe points.
+
+## Linux and Windows
+
+The two builds' fingerprints, frame by frame, from power-on:
+
+| | Safe points | Cycle count | HOST fingerprint | GAME fingerprint |
+| --- | --- | --- | --- | --- |
+| Linux and Windows, each from power-on | 1 to 4699 | the same at every one | the same at every one | the same up to 3061, different from 3062 |
+| Windows from Linux's state at 4300, and Linux | 4300 to 4699 | the same | the same | the same at every one |
+| Windows from its own state at 4300, and Windows | 4300 to 4699 | the same | the same | the same at every one |
+
+`tools/state_diff.py` on the two states at 4300 found one part different: video RAM, 23,066 of 8,388,608 bytes, in 4,651 runs from `0xA527FE0E` to `0xA56CEDDA`, each word a step of one in one colour channel. Everything else, including main RAM, sound RAM, the context and every device, was the same byte for byte. Those must be frames the game read back: the play build writes the GPU's pixels into video RAM only when the game reads a frame it drew (`0x8C057EC0` copies the frame on display for its transitions, [library-boundary.md](library-boundary.md)), and llvmpipe and NVIDIA round a few pixels differently. Safe point 3062 is the first frame after one such read whose pixels differ. **So the game itself runs the same on both hosts, frame for frame; only the pixels of a frame read back from a GPU differ.** From Linux's state, Windows went on with Linux's fingerprints, and drew the same three frames as from its own: the arena does not show the frame read back.
+
 ## What this does not show yet
 
-- **The play build has no quick save or load yet.** Its renderer keeps the tile-accelerator lists the game is part-way through sending, and those have to go into a snapshot too.
-- **Another host.** These fingerprints agree run after run on one machine. The same build on Windows has not been compared, and online play needs exactly that.
-- **The frames this game reads back.** `0x8C057EC0` copies the frame on display for its transitions ([library-boundary.md](library-boundary.md)); in the play build that frame comes from the GPU, so it differs between GPUs, and after a load it is the last frame drawn before it.
+- **The frames this game reads back** must be made the same on every host before two players can compare fingerprints. After a load they are also the last frame drawn before it.
+- **The game's own reading of the clock.** The runs agree because the runtime's time is virtual; whether that holds over a whole match with four players is not checked.
 - **Memory units** are left as they are by a load, as a real one would be.
