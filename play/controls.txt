@@ -49,3 +49,8 @@ mouse-ease  = 0.1
 mouse-bank  = 20
 mouse-power = 3
 mouse-full  = 88
+
+# Two players, in a split screen: remove the # before "players" below. The keyboard and the
+# mouse are then player 1, and every gamepad is player 2. With two gamepads, add the line
+# "pads = A B" as well to give each player one (docs/controls.md).
+# players = 2

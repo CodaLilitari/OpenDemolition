@@ -46,7 +46,7 @@ Read from the code and then measured in the Desert level on the baseline: each c
 - **The last two rows are not confirmed here.** They follow the game's default layout as players have written it down. Our scripts never hold a pickup, and the target changes by itself as cars come into view.
 - **The triggers reach the game as buttons.** The library sets a bit of the button word for each trigger, and the game turns those into two bits of its own (`0x8C04D8C0`). Whether it also uses how far a trigger is pulled has not been checked. The mouse buttons pull a trigger all the way.
 - **The stick is the direction pad in the menus.** The game sets direction bits from the stick once it is past 64 either way (`0x8C053FE0`). At the memory-unit prompt stick-left reached the same screens, with the same counts of calls, as D-pad left. In a level, stick up and down do nothing.
-- **The game reads four controllers.** `0x8C04D740` copies ports A to D every vertical blank. Katana's controller model answers on port A only, so players two to four have nothing to hold yet.
+- **The game reads four controllers.** `0x8C04D740` copies ports A to D every vertical blank. It offers 2 PLAYER GAMES only when a controller answers in port B ([two players](#two-players)).
 
 ## Steering
 
@@ -104,6 +104,19 @@ Whether a console played this way cannot be told from here. The code is the game
 
 A moving car turns faster than a standing one, by the game's own rules, so the same movement turns further at speed. `mouse-steer = wheel` is the other way to steer, where the mouse is a wheel that stays where it is put; the toolkit's page has its settings.
 
+## Two players
+
+The game splits the screen for two players, one half each, and offers 2 PLAYER GAMES only when there is a second controller. To play two, remove the `#` before `players = 2` at the end of `play/controls.txt`, or of the copy beside the Windows build, before starting the game.
+
+| In `controls.txt` | Player 1 | Player 2 |
+| --- | --- | --- |
+| `players = 2` | the keyboard and mouse | every gamepad |
+| `players = 2` and `pads = A B` | the first gamepad, and the keyboard and mouse | the second gamepad |
+
+The window says which port each gamepad plays as it finds it: `gamepad 1, port B: …`. Gamepads are numbered in the order they are found, and one pulled out and plugged back in keeps its number. Katana's [input page](https://github.com/CodaLilitari/katana-recomp/blob/main/docs/input.md#two-to-four-players) has the rest, including three and four players.
+
+**Checked in the game, without a display, on 15 December 2026.** The route went through 2 PLAYER GAMES, Battle Versus on Tatooine and a contestant each, Wade Vox's X-34 Landspeeder for player one and Boba Fett's rocket pack for player two. In the battle, player two flew, steered right and then left, and fired, while player one sat still. It ran twice: once as a controller script that names port B, and once as live input, with key presses for player one and an SDL gamepad for player two through `players = 2`. The 31 frames saved from each run were the same, byte for byte, and in them only player two's half moves: across the Dune Sea, past the bones and into the huts. [The README's two-player picture](screenshots/README.md) is one of those frames.
+
 ## How it was checked
 
 - **The bindings.** Katana's own tests cover the table, the file format and both ways of steering, and stage input through SDL ([its account](https://github.com/CodaLilitari/katana-recomp/blob/main/docs/input.md#how-it-is-checked)). `tests/test_controls.py` here checks that `play/controls.txt` reads without complaint and binds what the table at the top says.
@@ -113,7 +126,8 @@ A moving car turns faster than a standing one, by the game's own rules, so the s
 ## Not done
 
 - **A person playing it**, on Windows, with a real mouse and a real gamepad.
-- **Players two to four.** The game reads four ports and the model answers on one.
+- **Three and four players.** Katana gives the game four controllers, but no run has gone into MULTI PLAYER GAMES yet.
+- **Two people on one keyboard.** The keyboard plays one player; the second needs a gamepad.
 - **Vibration.** The model has no vibration pack.
 - **Steering that does not go through the stick.** The mouse here can only do what a stick can. Turning the car by the mouse directly would mean standing in for the game's own steering code, which is a different piece of work.
 - **The left trigger and B**, confirmed by a run that picks a weapon up and one that cycles targets.

@@ -12,6 +12,7 @@ The pictures on the [README](../../README.md) are frames drawn by OpenDemolition
 | [naboo.jpg](naboo.jpg) | Naboo: a plaza of statues | `naboo` | 3,150 |
 | [yavin4.jpg](yavin4.jpg) | Yavin 4: the temple steps | `yavin4` | 3,300 |
 | [cloud-city.jpg](cloud-city.jpg) | Cloud City: an opponent ahead | `cloudcity` | 3,200 |
+| [two-players.jpg](two-players.jpg) | Two players on Tatooine: player one waits in the X-34 Landspeeder, player two flies Boba Fett towards the huts | `two-players` | 3,872 |
 
 ## How they were made
 
@@ -22,6 +23,8 @@ On 15 December 2026, with [`tools/screenshots.py`](../../tools/screenshots.py):
 - **The drawing.** OpenGL 4.5 core on Mesa's llvmpipe 25.2, under Xvfb, at the console's own 640 × 480 (`--scale 1`). Another driver draws the same scene with slightly different pixels. [Katana's renderer notes](https://github.com/CodaLilitari/katana-recomp/blob/main/docs/play.md#the-gpu-renderer) list how the renderer differs from the console.
 - **Why not higher.** At `--scale 2` the menu text picks up a thin line after some letters: the filter mixes in the neighbouring letter of the font texture. It is on Katana's list to fix. At 640 × 480 the frames are faithful.
 - **Saved** as JPEG at quality 88 with full colour resolution, by Pillow.
+
+**The two-player picture** was made the same way the same day, from a script of its own (`TWO_PLAYERS` in the tool): a second controller in port B, 2 PLAYER GAMES, Battle Versus on Tatooine and a contestant each, then player two flies, steers and fires while player one waits. It needs Katana 2af2a47, whose controller model answers on ports B to D; the build was the one above with that controller model linked in. The same route was also played as live input, the keyboard for player one and an SDL gamepad for player two ([controls.md](../controls.md#two-players)), and all 31 frames saved from the two runs, this one among them, were the same byte for byte.
 
 To make them again from your own disc, with a play build from [play.md](../play.md):
 

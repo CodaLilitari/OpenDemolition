@@ -22,11 +22,11 @@ class Screenshots(unittest.TestCase):
         self.assertEqual(set(p.suffix for p in FOLDER.iterdir()), {".jpg", ".md"})
         notes = (FOLDER / "README.md").read_text(encoding="utf-8")
         for name, case, request, _ in screenshots.SHOTS:
-            row = re.search(rf"^\| \[{re.escape(name)}\.jpg\]\({re.escape(name)}\.jpg\) \| [^|]+ \| `(\w+)` \| ([\d,]+) \|$",
+            row = re.search(rf"^\| \[{re.escape(name)}\.jpg\]\({re.escape(name)}\.jpg\) \| [^|]+ \| `([\w-]+)` \| ([\d,]+) \|$",
                             notes, re.M)
             self.assertIsNotNone(row, name)
             self.assertEqual((row[1], int(row[2].replace(",", ""))), (case, request), name)
-            self.assertIn(case, arena_checks.ARENAS)
+            self.assertIn(case, (*arena_checks.ARENAS, "two-players"))
 
     def test_the_readme_shows_each_picture(self):
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
@@ -47,6 +47,18 @@ class Screenshots(unittest.TestCase):
         self.assertIn("4420:0010:008000ff", driving)                    # the swing left, firing
         self.assertEqual(driving[-1], "4700:0000:80800000")             # and everything let go
         self.assertLess(max(int(c.split(":")[0]) for c in driving), screenshots.FRAMES + 1)
+
+    def test_the_two_player_script(self):
+        script = screenshots.script("two-players")
+        changes = script.split(",")
+        self.assertEqual(changes[0], "B5:0000")                         # a second controller from the start
+        self.assertIn("1000:0020", changes)                             # Down to 2 PLAYER GAMES
+        self.assertIn("B2700:0004", changes)                            # player two picks a contestant
+        for port in ("", "B"):                                          # frames rise for each port
+            frames = [int(c.split(":")[0].lstrip("B")) for c in changes if c.startswith("B") == (port == "B")]
+            self.assertEqual(frames, sorted(set(frames)), port or "A")
+        for change in changes:
+            self.assertRegex(change, r"^B?\d+:[0-9a-f]{4}(:[0-9a-f]{8})?$")
 
 
 if __name__ == "__main__":

@@ -4,15 +4,16 @@ OpenDemolition is a native PC port of **Star Wars: Demolition** for the Sega Dre
 
 **A port, not an emulator.** The plan is to replace Sega's and CRI's libraries with native code at the [functions the game calls](docs/library-boundary.md). Today's build is the baseline for that work: it still runs those libraries, recompiled, over models of the console's devices.
 
-**Can I play it yet?** Nearly. Since 14 December 2026 the game [runs in a window](docs/play.md) from your own disc, with sound and with [keyboard, mouse or gamepad](docs/controls.md): the menus, all eight arenas, opponents to fight. Nobody has played a whole match yet, it cannot save, and the newest builds have only been run on Linux.
+**Can I play it yet?** Nearly. Since 14 December 2026 the game [runs in a window](docs/play.md) from your own disc, with sound and with [keyboard, mouse or gamepad](docs/controls.md): the menus, all eight arenas, opponents to fight, and [two players](docs/controls.md#two-players) in a split screen. The newest build has been run on Windows through Claude's computer use, from the intro to a battle. Nobody has played a whole match yet, and it cannot save.
 
 | [![Choosing an arena](docs/screenshots/select-arena.jpg)](docs/screenshots/select-arena.jpg) | [![Choosing a driver and vehicle](docs/screenshots/choose-contestant.jpg)](docs/screenshots/choose-contestant.jpg) |
 | --- | --- |
 | [![Tatooine, with Boba Fett targeted](docs/screenshots/tatooine.jpg)](docs/screenshots/tatooine.jpg) | [![Hoth](docs/screenshots/hoth.jpg)](docs/screenshots/hoth.jpg) |
 | [![The Death Star, a TIE fighter overhead](docs/screenshots/death-star.jpg)](docs/screenshots/death-star.jpg) | [![Naboo](docs/screenshots/naboo.jpg)](docs/screenshots/naboo.jpg) |
 | [![Yavin 4](docs/screenshots/yavin4.jpg)](docs/screenshots/yavin4.jpg) | [![Cloud City](docs/screenshots/cloud-city.jpg)](docs/screenshots/cloud-city.jpg) |
+| [![Two players on Tatooine in a split screen](docs/screenshots/two-players.jpg)](docs/screenshots/two-players.jpg) | |
 
-*Frames drawn by the play build: choosing an arena and a vehicle, then six of the eight arenas in the first ten seconds of a battle, driving, steering and firing under a controller script. Linux, OpenGL on Mesa's software renderer, twice the console's resolution. [How they were made](docs/screenshots/README.md).*
+*Frames drawn by the play build: choosing an arena and a vehicle, then six of the eight arenas in the first ten seconds of a battle, driving, steering and firing under a controller script, and two players on Tatooine, player two flying while player one waits. Linux, OpenGL on Mesa's software renderer, at the console's own 640 × 480. [How they were made](docs/screenshots/README.md).*
 
 [Play it](docs/play.md) · [Controls](docs/controls.md) · [Library boundary](docs/library-boundary.md) · [Sound](docs/sound.md) · [Files](docs/files.md) · [Build and test](docs/startup.md) · [Preview frames](docs/preview.md) · [Input response](docs/motion.md#when-the-images-change) · [Arena results](docs/arenas.md) · [Graphics investigation](docs/graphics.md) · [Roadmap](docs/roadmap.md) · [Developer handoff](docs/handoff.md)
 

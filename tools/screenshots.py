@@ -6,7 +6,8 @@
 Each picture is the frame the play build draws for one render request of a scripted
 run: the startup cases' controller script (tools/check_startup.py), the arena picked as
 in tools/arena_checks.py, then driving from frame 4000 (Up held, one swing right and
-one left, the laser in pulses). Virtual time makes a run repeatable, so the same build
+one left, the laser in pulses). The two-player picture has a script of its own
+(TWO_PLAYERS below). Virtual time makes a run repeatable, so the same build
 and script give the same scene at the same request; the pixels also depend on the
 OpenGL driver. docs/screenshots/README.md says which build and driver made the
 committed ones.
@@ -43,7 +44,22 @@ SHOTS = (
     ("naboo", "naboo", 3150, "Naboo"),
     ("yavin4", "yavin4", 3300, "Yavin 4"),
     ("cloud-city", "cloudcity", 3200, "Cloud City"),
+    ("two-players", "two-players", 3872, "Two players: Boba Fett flies for player two while player one waits"),
 )
+
+# The two-player route, with a port letter on each of player two's changes (Katana 2af2a47
+# or later). Player one: Start through the logos and title, Yes to going on without a memory
+# unit, Down to 2 PLAYER GAMES (which the game offers only with a second controller), then A
+# for Battle Versus, the objective, Tatooine and a contestant, and A at 3100 and 3500: the
+# second starts the battle, once loading is done. Player two: plugged in from the start
+# (B5:0000), A at 2700 for a contestant, then in the battle Up held from 3700, a swing right
+# and one left, and the laser twice, while player one waits.
+TWO_PLAYERS = ("B5:0000,B2700:0004,B2706:0000,B3700:0010:80800000,B3900:0010:ff800000,B3960:0010:80800000,"
+               "B4200:0010:00800000,B4260:0010:80800000,B4500:0010:808000ff,B4512:0010:80800000,"
+               "B4540:0010:808000ff,B4552:0010:80800000,B4800:0000,"
+               "90:0008,96:0000,300:0008,306:0000,420:0040,426:0000,480:0004,486:0000,1000:0020,1006:0000,"
+               "1100:0004,1106:0000,1475:0004,1481:0000,1850:0004,1856:0000,2225:0004,2231:0000,"
+               "2600:0004,2606:0000,3100:0004,3106:0000,3500:0004,3506:0000")
 
 
 def driving():
@@ -64,6 +80,8 @@ def driving():
 
 def script(case):
     """The case's controller script, then driving. Needs Katana's stick-and-trigger field (d7e9cde or later)."""
+    if case == "two-players":
+        return TWO_PLAYERS
     base = dict(arena_checks.arena_scripts(check.LEVEL))[case]
     return ",".join([base, *driving()])
 
