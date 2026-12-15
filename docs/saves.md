@@ -78,4 +78,4 @@ Not called in these runs: `0x8C02F29A` (stop: −1 while a drive is busy), `0x8C
 1. **Done: the baseline unit**, Andrei's choice. The game finds it, creates its save and loads it, and the reference cases are unchanged.
 2. **Done: each call's contract**, from the library's own code and the manager's use of it ([Katana's notes](https://github.com/CodaLilitari/katana-recomp/blob/main/docs/backup.md)).
 3. **Done: a native save library in Katana**, working on the same units without the bus. `tools/check_saves.py --native` gives the same unit, byte for byte, and fails if anything about storage goes over the bus. The memory unit model stays: it is the reference, and the peripheral library still sees the unit in its socket through it.
-4. **Opt-in, like the file library.** The startup cases keep running with no unit. A run that saves after a match comes next.
+4. **Opt-in, like the file library.** The startup cases keep running with no unit. A run that saves after a match comes next. The tenth Windows build (`play-textures.bat`) is the first with the native library on Andrei's PC; it shares the ninth build's `saves` folder.
