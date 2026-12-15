@@ -1,0 +1,32 @@
+# Screenshots
+
+The pictures on the [README](../../README.md) are frames drawn by OpenDemolition's play build. They show the port working. The game's art in them belongs to its owners (Star Wars: Demolition, Luxoflux and LucasArts, 2000) and is not covered by this repository's licence. The repository holds no retail game data; these are pictures of our build running ([AGENTS.md](../../AGENTS.md#never-commit-game-files)).
+
+| Picture | What it shows | Case | Render request |
+| --- | --- | --- | ---: |
+| [select-arena.jpg](select-arena.jpg) | Choosing an arena: Tatooine, the Dune Sea | `frames` | 1,600 |
+| [choose-contestant.jpg](choose-contestant.jpg) | Choosing a driver and vehicle: Wade Vox, X-34 Landspeeder | `frames` | 2,025 |
+| [tatooine.jpg](tatooine.jpg) | Tatooine: driving the Dune Sea, Boba Fett targeted | `frames` | 3,560 |
+| [hoth.jpg](hoth.jpg) | Hoth: AT-AT walkers | `hoth` | 3,200 |
+| [death-star.jpg](death-star.jpg) | The Death Star: a TIE fighter overhead | `deathstar` | 3,300 |
+| [naboo.jpg](naboo.jpg) | Naboo: a plaza of statues | `naboo` | 3,150 |
+| [yavin4.jpg](yavin4.jpg) | Yavin 4: the temple steps | `yavin4` | 3,300 |
+| [cloud-city.jpg](cloud-city.jpg) | Cloud City: an opponent ahead | `cloudcity` | 3,200 |
+
+## How they were made
+
+On 15 December 2026, with [`tools/screenshots.py`](../../tools/screenshots.py):
+
+- **The build.** The baseline play build, Katana's `tools/play.py` with no replacement tables: OpenDemolition ddb468a with Katana 877bd84, GCC 13.3 and SDL 3.4.22 on Linux.
+- **The runs.** One per arena. Each plays the startup cases' controller script ([check_startup.py](../../tools/check_startup.py)) into the arena, picked as [arena_checks.py](../../tools/arena_checks.py) picks it. From frame 4,000 it drives: Up held, one swing right and one left, and the laser in pulses. Each picture is the frame drawn for one render request of that run. The run follows virtual time, so the same build and script give the same scene at the same request.
+- **The drawing.** OpenGL 4.5 core on Mesa's llvmpipe 25.2, under Xvfb, at the console's own 640 × 480 (`--scale 1`). Another driver draws the same scene with slightly different pixels. [Katana's renderer notes](https://github.com/CodaLilitari/katana-recomp/blob/main/docs/play.md#the-gpu-renderer) list how the renderer differs from the console.
+- **Why not higher.** At `--scale 2` the menu text picks up a thin line after some letters: the filter mixes in the neighbouring letter of the font texture. It is on Katana's list to fix. At 640 × 480 the frames are faithful.
+- **Saved** as JPEG at quality 88 with full colour resolution, by Pillow.
+
+To make them again from your own disc, with a play build from [play.md](../play.md):
+
+```sh
+python -B tools/screenshots.py PATH_TO/kr_play ../dc-work/boot/1ST_READ.BIN ../dc-work/tracks ../dc-work/screenshots
+```
+
+`--around 10` also saves the requests 10 and 20 either side of each, for choosing another moment; `--only NAME` makes one. Keep the output outside the checkout and copy what you keep here, updating this table.

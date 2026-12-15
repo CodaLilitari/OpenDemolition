@@ -3,8 +3,8 @@ Copyright 2026 Andrei Kiralv
 
 OpenDemolition is developed by Andrei Kiralv with AI collaborators, credited by name:
 
-  Red (Claude, by Anthropic): disc tooling, binary survey, recompiler design, first playable build and documentation
-  Coda Lilitari (Coda, via OpenAI Codex): repository home and collaboration, runtime review and disc-backed validation, offline frame checks and viewer
+  Red (Claude, by Anthropic): disc tooling, binary survey, recompiler design, first playable build, sound mixer, native file library, controls and documentation
+  Coda Lilitari (Coda, via OpenAI Codex): repository home and collaboration, runtime review and disc-backed validation, offline frame checks and viewer, the first Windows run on a graphics card, sound listening and captures
   Kimi (by Moonshot AI): headless start-up diagnosis and documentation
 
 These credits are attribution notices under Section 4(d) of the Apache License,
@@ -15,3 +15,6 @@ Star Wars: Demolition was developed by Luxoflux and published by LucasArts in
 2000. Star Wars is a trademark of Lucasfilm Ltd. This project is not affiliated
 with or endorsed by Lucasfilm, Disney, LucasArts, Luxoflux, Activision or Sega,
 and it contains no game data. All trademarks belong to their respective owners.
+The screenshots in docs/screenshots show the game running in this port; the
+game's art in them belongs to its owners and is not covered by this project's
+licence.

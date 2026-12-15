@@ -1,0 +1,53 @@
+"""tools/screenshots.py, docs/screenshots and the README agree on what the pictures are."""
+
+from pathlib import Path
+import re
+import sys
+import unittest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools"))
+
+import arena_checks  # noqa: E402
+import check_startup  # noqa: E402
+import screenshots  # noqa: E402
+
+FOLDER = ROOT / "docs/screenshots"
+
+
+class Screenshots(unittest.TestCase):
+    def test_every_picture_is_made_by_the_tool_and_described(self):
+        names = {name for name, _, _, _ in screenshots.SHOTS}
+        self.assertEqual({p.stem for p in FOLDER.glob("*.jpg")}, names)
+        self.assertEqual(set(p.suffix for p in FOLDER.iterdir()), {".jpg", ".md"})
+        notes = (FOLDER / "README.md").read_text(encoding="utf-8")
+        for name, case, request, _ in screenshots.SHOTS:
+            row = re.search(rf"^\| \[{re.escape(name)}\.jpg\]\({re.escape(name)}\.jpg\) \| [^|]+ \| `(\w+)` \| ([\d,]+) \|$",
+                            notes, re.M)
+            self.assertIsNotNone(row, name)
+            self.assertEqual((row[1], int(row[2].replace(",", ""))), (case, request), name)
+            self.assertIn(case, arena_checks.ARENAS)
+
+    def test_the_readme_shows_each_picture(self):
+        readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        for name, _, _, _ in screenshots.SHOTS:
+            self.assertIn(f"](docs/screenshots/{name}.jpg)](docs/screenshots/{name}.jpg)", readme)
+
+    def test_a_script_is_the_case_then_driving(self):
+        for case in arena_checks.ARENAS:
+            script = screenshots.script(case)
+            base = dict(arena_checks.arena_scripts(check_startup.LEVEL))[case]
+            self.assertTrue(script.startswith(base + ","), case)
+            frames = [int(change.split(":")[0]) for change in script.split(",")]
+            self.assertEqual(frames, sorted(frames), case)
+        driving = screenshots.driving()
+        self.assertEqual(driving[0], "4000:0010:80800000")              # Up from frame 4000
+        self.assertIn("4100:0010:808000ff", driving)                    # the laser's first pulse
+        self.assertIn("4200:0010:ff800000", driving)                    # the swing right, between pulses
+        self.assertIn("4420:0010:008000ff", driving)                    # the swing left, firing
+        self.assertEqual(driving[-1], "4700:0000:80800000")             # and everything let go
+        self.assertLess(max(int(c.split(":")[0]) for c in driving), screenshots.FRAMES + 1)
+
+
+if __name__ == "__main__":
+    unittest.main()

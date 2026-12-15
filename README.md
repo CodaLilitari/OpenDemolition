@@ -4,17 +4,26 @@ OpenDemolition is a native PC port of **Star Wars: Demolition** for the Sega Dre
 
 **A port, not an emulator.** The plan is to replace Sega's and CRI's libraries with native code at the [functions the game calls](docs/library-boundary.md). Today's build is the baseline for that work: it still runs those libraries, recompiled, over models of the console's devices.
 
-**Can I play it yet?** You can start it. Since 14 December 2026 the game [runs in a window](docs/play.md) from your own disc: the logo movies, the title screen, the menus and all eight arenas at 60 frames per second, with [keyboard, mouse and gamepad](docs/controls.md) controls laid out for this game. **It has effects, movie sound and, once you have exported the disc's audio tracks, [music](docs/sound.md#the-music). Nobody has heard it on a real sound device yet, and it cannot save.** It runs on Linux and on Windows (checked on an NVIDIA GPU), and nobody has played a whole match yet. Scripted controller input can select [all eight arenas](docs/arenas.md#cross-platform-retest), start the level loop, and pause and resume updates in Desert. Windows Clang 20, Linux GCC 15 and Linux Clang 21 produced identical summaries for [all 21 checks](docs/startup.md#fresh-clone-results).
+**Can I play it yet?** Nearly. Since 14 December 2026 the game [runs in a window](docs/play.md) from your own disc, with sound and with [keyboard, mouse or gamepad](docs/controls.md): the menus, all eight arenas, opponents to fight. Nobody has played a whole match yet, it cannot save, and the newest builds have only been run on Linux.
 
-[Play it](docs/play.md) · [Library boundary](docs/library-boundary.md) · [Sound](docs/sound.md) · [Files](docs/files.md) · [Build and test](docs/startup.md) · [Preview frames](docs/preview.md) · [Input response](docs/motion.md#when-the-images-change) · [Arena results](docs/arenas.md) · [Graphics investigation](docs/graphics.md) · [Texture checks](docs/graphics.md#three-reads-per-submitted-reference) · [Roadmap](docs/roadmap.md) · [Developer handoff](docs/handoff.md)
+| [![Choosing an arena](docs/screenshots/select-arena.jpg)](docs/screenshots/select-arena.jpg) | [![Choosing a driver and vehicle](docs/screenshots/choose-contestant.jpg)](docs/screenshots/choose-contestant.jpg) |
+| --- | --- |
+| [![Tatooine, with Boba Fett targeted](docs/screenshots/tatooine.jpg)](docs/screenshots/tatooine.jpg) | [![Hoth](docs/screenshots/hoth.jpg)](docs/screenshots/hoth.jpg) |
+| [![The Death Star, a TIE fighter overhead](docs/screenshots/death-star.jpg)](docs/screenshots/death-star.jpg) | [![Naboo](docs/screenshots/naboo.jpg)](docs/screenshots/naboo.jpg) |
+| [![Yavin 4](docs/screenshots/yavin4.jpg)](docs/screenshots/yavin4.jpg) | [![Cloud City](docs/screenshots/cloud-city.jpg)](docs/screenshots/cloud-city.jpg) |
+
+*Frames drawn by the play build: choosing an arena and a vehicle, then six of the eight arenas in the first ten seconds of a battle, driving, steering and firing under a controller script. Linux, OpenGL on Mesa's software renderer, twice the console's resolution. [How they were made](docs/screenshots/README.md).*
+
+[Play it](docs/play.md) · [Controls](docs/controls.md) · [Library boundary](docs/library-boundary.md) · [Sound](docs/sound.md) · [Files](docs/files.md) · [Build and test](docs/startup.md) · [Preview frames](docs/preview.md) · [Input response](docs/motion.md#when-the-images-change) · [Arena results](docs/arenas.md) · [Graphics investigation](docs/graphics.md) · [Roadmap](docs/roadmap.md) · [Developer handoff](docs/handoff.md)
 
 ## What the build does today
 
-The [offline viewer](docs/preview.md#compare-captures-locally) compares 640 × 480 captures with a wipe slider and counts pixels that differ. All eight arena cases produced distinct, nonblack frames. The [21 reference checks](docs/preview.md#measurements) include one black selection transition. You can also try [Katana's original demo scene](https://github.com/CodaLilitari/katana-recomp/blob/4778a50ec1a8f1362c9b955c0e843dc59f54696b/docs/preview.md#try-it-without-a-disc) without a disc.
-
-![Headless Desert test. After 792 samples the Up run was 59.81 game units from the coasting vehicle and the Up plus Right run was 14.07 units away.](docs/images/desert-motion.png)
-
-*Three runs start with the same inputs. In one, the vehicle coasts. In the others, the script holds Up or Up + Right for 350 virtual frames. The graph shows how far each vehicle is from the coasting vehicle at each sample. See the [vehicle and camera measurements](docs/motion.md#reading-the-graph) and the [eight-arena report](docs/arenas.md#cross-platform-retest).*
+- **The game plays in a window.** Katana's front end draws every frame on the GPU (OpenGL 3.3) at any multiple of the console's 640 × 480 and holds 60 frames per second. In the 16 cases compared, 98.7% to 100% of its pixels are within 8/255 of the CPU preview ([play.md](docs/play.md#what-has-been-checked)).
+- **Sound.** Effects, movie soundtracks, voices and the disc's music are mixed natively and played through SDL3 ([sound.md](docs/sound.md)). Nobody has heard it on a real sound device yet.
+- **Controls.** A keyboard and mouse layout made for this game, any gamepad, rebinding by file. Typed keys and mouse movement reach the game exactly as a controller script does ([controls.md](docs/controls.md)).
+- **The first library replaced.** Katana's native file library answers all 436,461,846 calls of the 21 test runs exactly as the game's own does ([files.md](docs/files.md)). It is built on request, not yet by default.
+- **Checked from power-on.** 21 scripted runs, from the logo movies into all eight arenas with pause and resume, are pinned as reference summaries ([startup.md](docs/startup.md)), along with the car's measured [response to input](docs/motion.md#when-the-images-change). Windows Clang, Linux GCC and Linux Clang agreed on them before the sound work changed 20 of them on 14 December; the current ones come from Linux and wait for a Windows run.
+- **Not yet:** saves, a second player, online play, HD textures, widescreen. The [roadmap](docs/roadmap.md) has the order.
 
 ## Goals
 
@@ -76,6 +85,10 @@ tools/check_startup.py            verify the local inputs and run the headless c
 tools/check_play.py               compare frames drawn on the GPU by the play build with the CPU preview
 tools/inspect_exp.py              check EXP layouts and report offsets without extracting assets
 tools/swd_disc.py                 identify, list, extract and hash a disc image (wraps katana-recomp's dcdisc.py)
+tools/screenshots.py              make the README's screenshots from your own play build
+native/                           Demolition's own native code: file-library glue, the random seed, the controller read
+play/controls.txt                 the keyboard, mouse and gamepad layout for the play build
+docs/screenshots/                 the README's screenshots, and how they were made
 ```
 
 ## Related work
@@ -89,11 +102,11 @@ Conventions (addresses, evidence, what never to commit, and the no-GPL-code rule
 ## Credits
 
 - **Andrei Kiralv**: project lead
-- **Coda** ([CodaLilitari](https://github.com/CodaLilitari)): repository home, runtime review, input traces, symbol mapping, disc-backed validation and the offline frame viewer
-- **Red** (Claude, by Anthropic): disc tools, first survey, the first playable build and its GPU checks, documentation
+- **Coda** ([CodaLilitari](https://github.com/CodaLilitari)): repository home, runtime review, input traces, symbol mapping, disc-backed validation, the offline frame viewer, the first Windows run on a graphics card, and listening to and capturing the sound
+- **Red** (Claude, by Anthropic): disc tools, first survey, the first playable build and its GPU checks, the sound mixer, the native file library, the controls, documentation
 - **Kimi** (by Moonshot AI): headless start-up diagnosis and documentation
 
-Star Wars: Demolition was developed by Luxoflux and published by LucasArts. This project is not affiliated with or endorsed by Lucasfilm, Disney, LucasArts, Luxoflux, Activision or Sega. All trademarks belong to their owners.
+Star Wars: Demolition was developed by Luxoflux and published by LucasArts. This project is not affiliated with or endorsed by Lucasfilm, Disney, LucasArts, Luxoflux, Activision or Sega. All trademarks belong to their owners. The screenshots show their game running in this port; the game's art in them is theirs, not covered by this project's licence.
 
 ## License
 

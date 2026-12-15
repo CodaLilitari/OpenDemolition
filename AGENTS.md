@@ -14,7 +14,7 @@ Anything every Katana game can use goes to [katana-recomp](https://github.com/Co
 
 ## Never commit game files
 
-No disc images, no files extracted from the disc (executables, `.EXP`, movies, streams, textures, sound banks, drivers), no CDDA audio, no screenshots of game art. **Recompiler output is derived from the game's code: generate it locally under `generated/` and never commit it.** Code, documentation, hashes, addresses and short identifying strings are fine. `.gitignore` blocks the common extensions, but check what you stage anyway.
+No retail game data: no disc images, no files extracted from the disc (executables, `.EXP`, movies, streams, textures, sound banks, drivers), no CDDA audio, and nothing converted from them (a texture saved as a PNG is still the texture). Screenshots of our build running are documentation, not game data, and are welcome (Andrei, 15 December 2026); keep them in `docs/screenshots/` with a note of how each was made. **Recompiler output is derived from the game's code: generate it locally under `generated/` and never commit it.** Code, documentation, hashes, addresses and short identifying strings are fine. `.gitignore` blocks the common extensions, but check what you stage anyway.
 
 ## Clean room: no GPL code
 
