@@ -77,6 +77,10 @@
 
 ## Phase 5: online multiplayer
 
+- [x] [Save states](state.md) and a fingerprint of the machine every frame (Katana 322468c, headless): rewinds and a load in a new process go on the same, frame for frame, and taking them changes nothing
+- [ ] Quick save and load in the play build, with the renderer's own state
+- [ ] The same fingerprints on Windows and Linux, and the frames the game reads back made the same on every GPU
+- [ ] Lockstep over UDP with input delay, two processes on one machine first, a desync caught by the fingerprints
 - [ ] The game's 2 to 4 player modes over the internet: lockstep with input delay first, then rollback through GGPO
 - [ ] Each player sees their own viewport full screen instead of a split screen
 - [ ] A lobby and relay server later, in its own repository
