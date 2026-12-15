@@ -1,6 +1,11 @@
 #!/usr/bin/env python3
-"""Check saving on the baseline: a new memory unit, the save the game makes on it, and the game
-loading that save at its next start. Needs a trace build with Katana's memory unit (3f42a9a or later).
+"""Check saving: a new memory unit, the save the game makes on it, and the game loading that save at
+its next start. Needs a trace build with Katana's memory unit (3f42a9a or later).
+
+On the baseline the game's own save library talks to the unit over the bus, and the check follows
+its requests. With --native the runner was built with native/backup-us-v1.001.csv, so Katana's
+native save library does it: then nothing about the unit's storage may go over the bus, and the
+unit must come out the same as the baseline's, byte for byte.
 
 Each run gets a fresh folder outside the checkout for the unit (Katana's KR_MAPLE_MEMORY). The first
 run answers Yes when the game offers to create its save; the second starts the game again on the
@@ -40,6 +45,7 @@ CREATE_RUN = 2_600_000_000   # to frame 780
 LOAD_RUN = 2_000_000_000     # to frame 600
 # Start as in the startup cases; when the offer appears, Left to Yes and A.
 CREATE_SCRIPT = check.START + ",@8c05fec0,30:0040,36:0000,60:0004,66:0000"
+BACKUP = re.compile(r"^backup: drive (\d) (\w+)(?: (\S+) (\d+) blocks)? -> ([0-9a-f]{8})$", re.MULTILINE)
 FRAME = re.compile(r"^maple: frame (\d+) to (\w\w) command (\w\w) words (\d+)(?: (\w{8}))?(?: (\w{8}))? -> (\w\w|none)",
                    re.MULTILINE)
 
@@ -52,7 +58,8 @@ def text_at(boot, address):
 def run(runner, boot, tracks, units, cycles, script):
     env = {k: v for k, v in os.environ.items() if not k.upper().startswith("KR_")}
     env.update(KR_DISC=str(tracks), KR_CYCLES=str(cycles), KR_TIMEOUT="600", KR_MAPLE_SCRIPT=script,
-               KR_MAPLE_MEMORY=str(units), KR_LOG_MAPLE="1", KR_CALLS=f"{PROMPT:08x}", KR_ABORT_ON_MENU="1")
+               KR_MAPLE_MEMORY=str(units), KR_LOG_MAPLE="1", KR_CALLS=f"{PROMPT:08x}", KR_ABORT_ON_MENU="1",
+               KR_LOG_BACKUP="1")
     with tempfile.TemporaryDirectory(prefix="swd-saves-run-") as tmp:
         result = subprocess.run([runner, boot], env=env, cwd=tmp, capture_output=True, text=True,
                                 errors="replace", timeout=700)
@@ -71,6 +78,18 @@ def unit_requests(log):
         where = int(location, 16)
         out.append((int(frame), command, where & 0xFFFF, where >> 16 & 0xFF, reply))
     return out
+
+
+def storage_frames(log):
+    """Frames to any unit's storage function: Get Media Info, Block Read, Block Write, Get Last Error."""
+    return [frame for frame, to, command, *_ in FRAME.findall(log)
+            if int(to, 16) & 0x3F in (1, 2) and command in ("0A", "0B", "0C", "0D")]
+
+
+def operations(log):
+    """What the native library reported: (drive, operation, name, blocks, result)."""
+    return [(int(d), what, name or None, int(blocks) if blocks else None, int(result, 16))
+            for d, what, name, blocks, result in BACKUP.findall(log)]
 
 
 def prompts(log):
@@ -121,6 +140,8 @@ def main():
     parser.add_argument("runner", type=Path, help="trace executable built from this boot file (Katana 3f42a9a or later)")
     parser.add_argument("boot", type=Path, help="US V1.001 boot executable")
     parser.add_argument("tracks", type=Path, help="directory produced by dcdisc.py tracks")
+    parser.add_argument("--native", action="store_true",
+                        help="the runner was built with native/backup-us-v1.001.csv (Katana's native save library)")
     args = parser.parse_args()
     try:
         check.verify_inputs(args.boot, args.tracks)
@@ -133,19 +154,28 @@ def main():
                 raise ValueError("the runner made no new unit: rebuild it with Katana 3f42a9a or later")
             if [pr for pr, _ in prompts(log)] != [OFFER]:
                 raise ValueError(f"expected the offer to create a save, got message boxes {prompts(log)}")
-            requests = unit_requests(log)
-            writes = [r for r in requests if r[1] == "0C"]
-            stored = [r[2] for r in requests if r[1] == "0D" and r[4] == "07"]
-            if any(r[4] != "07" for r in writes) or len(writes) != 4 * len(stored):
-                raise ValueError("a block write went wrong")
             image = (units / "A1.bin").read_bytes()
             save = read_unit(image, boot)
-            directory = [b for b in stored if b not in save["blocks"]]
-            read_back = [r[2] for r in requests if r[1] == "0B" and r[0] > min(w[0] for w in writes)]
-            if sorted(set(stored) - set(directory)) != sorted(save["blocks"]) or read_back != save["blocks"]:
-                raise ValueError(f"stored {stored}, read back {read_back}, the file is {save['blocks']}")
+            name = text_at(boot, FILE_NAME)
+            if args.native:
+                if storage_frames(log) or operations(log) != [(0, "size", None, None, 15), (0, "mount", None, None, 0),
+                                                              (0, "save", name, len(save["blocks"]), 0)]:
+                    raise ValueError(f"expected the native library to size, mount and save, and nothing on the bus: "
+                                     f"{operations(log)}, {len(storage_frames(log))} frames")
+                how = "by the native library, nothing on the bus"
+            else:
+                requests = unit_requests(log)
+                writes = [r for r in requests if r[1] == "0C"]
+                stored = [r[2] for r in requests if r[1] == "0D" and r[4] == "07"]
+                if any(r[4] != "07" for r in writes) or len(writes) != 4 * len(stored) or operations(log):
+                    raise ValueError("a block write went wrong")
+                directory = [b for b in stored if b not in save["blocks"]]
+                read_back = [r[2] for r in requests if r[1] == "0B" and r[0] > min(w[0] for w in writes)]
+                if sorted(set(stored) - set(directory)) != sorted(save["blocks"]) or read_back != save["blocks"]:
+                    raise ValueError(f"stored {stored}, read back {read_back}, the file is {save['blocks']}")
+                how = f"also stored {', '.join(map(str, directory))}"
             print(f"created {save['name']} in blocks {save['blocks'][0]} to {save['blocks'][-1]} "
-                  f"({len(save['blocks'])} blocks; also stored {', '.join(map(str, directory))}), "
+                  f"({len(save['blocks'])} blocks; {how}), "
                   f"stamped {save['stamp']}: {save['unit_text']!r}, {save['console_text']!r}")
             reference = json.loads(REFERENCE.read_text(encoding="utf-8"))
             unit_sha256 = hashlib.sha256(image).hexdigest()
@@ -157,9 +187,15 @@ def main():
             log = run(args.runner, args.boot, args.tracks, units, LOAD_RUN, check.START)
             if prompts(log) != [(LOADED_AT, LOADED)]:
                 raise ValueError(f"expected the game to say it loaded, got message boxes {prompts(log)}")
-            reads = [r[2] for r in unit_requests(log) if r[1] == "0B"]
-            if not set(save["blocks"]) <= set(reads) or any(r[1] != "0B" for r in unit_requests(log)):
-                raise ValueError(f"the second start read {reads} and should only read")
+            if args.native:
+                if storage_frames(log) or operations(log) != [(0, "size", None, None, 15), (0, "mount", None, None, 0),
+                                                              (0, "load", name, 0, 0)]:
+                    raise ValueError(f"expected the native library to size, mount and load, and nothing on the bus: "
+                                     f"{operations(log)}, {len(storage_frames(log))} frames")
+            else:
+                reads = [r[2] for r in unit_requests(log) if r[1] == "0B"]
+                if not set(save["blocks"]) <= set(reads) or any(r[1] != "0B" for r in unit_requests(log)):
+                    raise ValueError(f"the second start read {reads} and should only read")
             if (units / "A1.bin").read_bytes() != image:
                 raise ValueError("loading changed the unit")
             print(f"loaded: {text_at(boot, LOADED)!r}, the unit unchanged")

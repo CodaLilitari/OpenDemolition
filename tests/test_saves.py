@@ -91,6 +91,23 @@ class Logs(unittest.TestCase):
         self.assertEqual(check_saves.prompts(self.LOG),
                          [(check_saves.OFFER, 0x8CFFFAC4), (check_saves.LOADED_AT, check_saves.LOADED)])
 
+    def test_storage_on_the_bus(self):
+        # Reads, writes and Get Last Error to a unit in any socket count; Device Info does not.
+        self.assertEqual(check_saves.storage_frames(self.LOG), ["307", "597", "600", "601"])
+        self.assertEqual(check_saves.storage_frames(
+            "maple: frame 9 to 01 command 01 words 0 -> 05 from 01 words 28\n"
+            "maple: frame 10 to 42 command 0A words 1 00000002 -> 08 from 42 words 7\n"), ["10"])
+
+    def test_what_the_native_library_did(self):
+        log = ("backup: drive 0 size -> 0000000f\n"
+               "backup: drive 0 mount -> 00000000\n"
+               "backup: drive 0 save SWDEMOLI.TIO 6 blocks -> 00000000\n"
+               "backup: drive 3 taken out\n"
+               "backup: drive 1 load SWDEMOLI.TIO 0 blocks -> ffffff05\n")
+        self.assertEqual(check_saves.operations(log),
+                         [(0, "size", None, None, 15), (0, "mount", None, None, 0),
+                          (0, "save", "SWDEMOLI.TIO", 6, 0), (1, "load", "SWDEMOLI.TIO", 0, 0xFFFFFF05)])
+
 
 if __name__ == "__main__":
     unittest.main()

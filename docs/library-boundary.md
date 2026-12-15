@@ -103,7 +103,7 @@ The game calls the movie player once per movie to start it (`0x8C011068` with `"
 5. **Movies.** Sofdec.
 6. **Graphics.** Kamui2's texture loading and render control. HD texture packs hook in at the texture load.
 7. **System and timing.** Frames owned by the runtime, which is what save states and online play need.
-8. **Saves.** Memory-unit files on disk. On the baseline since 15 December: Katana's memory unit under the game's own save library, which creates and loads the save. [saves.md](saves.md) has the save file, the game's memory-unit manager and the save library's entry points as far as they are known.
+8. **Saves.** Memory-unit files on disk. On the baseline since 15 December: Katana's memory unit under the game's own save library, which creates and loads the save. Replaced the same day by [Katana's native save library](https://github.com/CodaLilitari/katana-recomp/blob/main/docs/backup.md) in builds with `native/backup-us-v1.001.csv`, which make the same unit byte for byte. [saves.md](saves.md) has the save file, the game's memory-unit manager and the library's entry points.
 
 Each family is finished when the game behaves the same with the replacement as on the baseline (the same files read, the same frames drawn, the same positions frame by frame) and the device model under it can be switched off. The [startup cases](startup.md), the [CPU previews](preview.md) and the [GPU frame check](play.md#what-has-been-checked) are the tools for that comparison. Cycle counts will change and are not the measure. For sound, Coda listens: her model has heard audio natively since 11 December 2026.
 

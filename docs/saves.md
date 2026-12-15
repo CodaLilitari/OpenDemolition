@@ -1,11 +1,12 @@
 # Saves
 
-Demolition saves to a memory unit (VMU). On 15 December 2026 Andrei chose to do saves the way sound was done, on the baseline first. Katana's controller model now has a [memory unit](https://github.com/CodaLilitari/katana-recomp/blob/main/docs/maple.md#memory-units), kept as a file on disk, under the game's own save library. The game creates its save there and loads it at the next start. A native replacement of the save library comes next. This unit is its reference, and `tools/check_saves.py` will compare the two file for file.
+Demolition saves to a memory unit (VMU). On 15 December 2026 Andrei chose to do saves the way sound was done, on the baseline first. Katana's controller model has a [memory unit](https://github.com/CodaLilitari/katana-recomp/blob/main/docs/maple.md#memory-units), kept as a file on disk, under the game's own save library. The game creates its save there and loads it at the next start. The same day [Katana's native save library](https://github.com/CodaLilitari/katana-recomp/blob/main/docs/backup.md) followed, with [this game's table and glue](#the-native-library): with it the game makes the same unit, byte for byte, and nothing about storage goes over the bus.
 
 ## Saving now
 
 - **Play build:** `--memory FOLDER` keeps the units in that folder. `A1.bin` is the one in port A's first socket, made and formatted the first time. Without the option the game finds no unit.
 - **Headless:** `KR_MAPLE_MEMORY=FOLDER`, the same folder rules.
+- **Either library.** A build made with `--overrides native/backup-us-v1.001.csv --native native/swd_backup.c` saves through the native library; without them, through the game's own. The units are the same files.
 - **The first start with a new unit** reads it and asks: "No Star Wars Demolition game detected on VMU in Port A Expansion Socket 1. Do you want to create one now (if you do not create one, saving will be disabled)?" Yes, to the left of No, creates the save. No turns saving off for that session.
 - **The next start** reads the save and says "Star Wars Demolition game loaded successfully."
 - **With no unit** the game says "No VMU detected or none selected", as in every [reference case](startup.md). Those cases run without a unit and still match.
@@ -24,6 +25,21 @@ Every block goes out in four writes of 128 bytes and is stored by the Get Last E
 
 `tools/check_saves.py RUNNER BOOT TRACKS` runs both starts on a fresh unit with a trace build, checks the file system the game wrote and that loading leaves it unchanged, and compares the unit with [`data/saves-us-v1.001.json`](../data/saves-us-v1.001.json): a digest of the whole image and one of the file's six blocks. The play build makes the same unit from the same choices, byte for byte, on Linux and on Windows: on 15 December the ninth Windows build ran the same two starts from a script on Andrei's PC (NVIDIA RTX 5070 Ti), with the offer and the "loaded" message on screen at render request 68 each time, and left a unit with the pinned digest. The second start only read. Nothing from the unit is committed. `tests/test_saves.py` checks the reading of the file system and of the logs without a disc.
 
+## The native library
+
+[`native/backup-us-v1.001.csv`](../native/backup-us-v1.001.csv) puts the native functions at thirteen addresses: the twelve the game calls and the service the library had the system call each frame (`0x8C02F30C`). [`native/swd_backup.c`](../native/swd_backup.c) does starting and stopping, which are the game's own. Start-up (`0x8C02F1B4`) registers the service in the library's slot with the system's `0x8C0368CA` (the slot's number is at `0x8C0430A0`), calls the manager's function, and returns 0 as the library always did. Stopping (`0x8C02F29A`) returns −1 while an operation is outstanding, which the game asks again on, and otherwise takes the slot back.
+
+```sh
+python3 -B katana-recomp/tools/headless.py PATH/1ST_READ.BIN --scratch ../builds --build-only \
+    --overrides native/backup-us-v1.001.csv --native native/swd_backup.c
+python3 -B tools/check_saves.py --native PATH_TO_RUNNER PATH/1ST_READ.BIN ../dc-work/tracks
+```
+
+Checked on 15 December 2026 on Linux (GCC 13.3, Katana's native library as first committed):
+
+- **The save check.** On a build with this table alone, and on one with every native table (files, seed, pad and saves), the game sized and mounted the unit, saved its six blocks, and at the next start loaded them, with no storage request on the bus. Both units were the baseline's, byte for byte (digest `0e235784…`), date and all.
+- **The 21 reference cases, with no unit,** reach the same places with the same music, levels, resources and driving, but not number for number. The library's start-up took 126,345 cycles and its service 183 a frame; the replacement takes none. In 20 cases a function the intro movies poll (`0x8C0D0CE6`) is called twice more, with 3,600 more store-queue writes; in four, what is drawn differs a little, and in three of those a few frames more or fewer are drawn by the end (−2, −6, +1). The same calls into the manager are made in the same order. Charging the same cycles back at the same two places did not make them match either, so the unit is the comparison that holds.
+
 ## Who does what
 
 - **The front end's state machine** (`0x8C06A7C0`) clears an eight-slot table (`0x8C05F580` per slot: 36 bytes each at `0x8C214248`). It opens a message box with `0x8C05FEC0`, which returns the choice: "No VMU detected" from `0x8C06AC5A`, the offer to create a save from `0x8C06ADDA` (text `0x8C0DCE70`, formatted with the port and socket), "loaded successfully" from `0x8C06ABD0` (text `0x8C0DCC34`).
@@ -35,9 +51,9 @@ Every block goes out in four writes of 128 bytes and is stored by the Get Last E
   - The unit's layout comes through the peripheral layer's `0x8C03991C`, which reads its 16-bit fields with a plain load. The reader is a function pointer at `[0x8C37EE14] + 12`; here it is `0x8C0398FA` (`add r5,r4; mov.w @r4,r1`). `0x8C033B8C` then requires the last block to be 255, 511, 1023 or 2047, the same as the root block's number, with the FAT and the directory inside the unit. When the check fails, operation 18 ends with `-125` (`0xFFFFFF83`), and the manager asked for `-125 × 512 + 32` bytes. That was the first sign that Katana's unit sent those fields in the wrong byte order.
 - **The peripheral library** puts five one-word NOP descriptors in front of its first request to a unit, in the same DMA list as the controller's. Katana's walk now [reads them as such](https://github.com/CodaLilitari/katana-recomp/blob/main/docs/maple.md#the-descriptor-list).
 
-## What the calls are, so far
+## What the calls are
 
-From `KR_CALLS` on the baseline, 15 December 2026: the `retry` case's first 780 frames without a unit, and `tools/check_saves.py`'s two runs on a new unit (create, then load). "From" is the return address. The roles are readings from when and how each is called, not established names.
+From `KR_CALLS` on the baseline, 15 December 2026: the `retry` case's first 780 frames without a unit, and `tools/check_saves.py`'s two runs on a new unit (create, then load). "From" is the return address. The readings were then checked against the library's own code; [Katana's notes](https://github.com/CodaLilitari/katana-recomp/blob/main/docs/backup.md) have each call's contract as the native library keeps it.
 
 | Address | From | When | Arguments seen | Answer | Reading |
 | --- | --- | --- | --- | --- | --- |
@@ -53,13 +69,13 @@ From `KR_CALLS` on the baseline, 15 December 2026: the `retry` case's first 780 
 | `0x8C02CADE` | `0x8C0B8ABC` | Yes to the offer | a record on the stack, "SWDEMOLI.TIO", the file's image (it begins "SW Demolition"), 6 | `0` | prepares the save |
 | `0x8C02FBC8` | `0x8C0B8AE2` | then | drive, "SWDEMOLI.TIO", the image, 6 | `0` | save, operation 12: the handler gets 12 and 0 once the six blocks are written and read back |
 | `0x8C02FB70` | `0x8C0B8A68` | the load | drive, "SWDEMOLI.TIO", a buffer (`0x8C203CBC`), `0` | `0` | load, operation 11: the handler gets 11 and 0, and the game says the save loaded |
-| `0x8C02F4D6` | `0x8C0B8BC0` | without a unit after the prompt; with one after the save | drive 0 to 7, … | `0` for a mounted drive, otherwise `0xFFFFFF01` | a status query per drive |
+| `0x8C02F4D6` | `0x8C0B8BC0` | without a unit after the prompt; with one after the save | drive 0 to 7, … | `0` for a mounted drive, otherwise `0xFFFFFF01` | unmount: the manager then frees the work area (read from the code: −1 if the drive is busy; `0xFFFFFF01` if it was never given one) |
 
-Not called in these runs: `0x8C02F29A`, `0x8C02F8FA`, `0x8C02ADD8`, `0x8C02AF3C`, `0x8C02B2EC`. The game's code calls the library only through the manager, apart from the file search, which the front end calls itself.
+Not called in these runs: `0x8C02F29A` (stop: −1 while a drive is busy), `0x8C02F8FA` (delete, operation 7), `0x8C02ADD8`, `0x8C02AF3C`, `0x8C02B2EC`. The game's code calls the library only through the manager, apart from the file search, which the front end calls itself. `0x8C02ADD8`, `0x8C02AE88` and `0x8C02AF3C` belong to another library, the one for a Visual Memory's screen; Katana's unit has none.
 
 ## The plan
 
 1. **Done: the baseline unit**, Andrei's choice. The game finds it, creates its save and loads it, and the reference cases are unchanged.
-2. **Each call's contract**, from the library's own code and the manager's use of it. The calls the create and load runs make are in the table above. Still to read from the code: the layouts of the 26-byte list entry, the drive's figures and the file's header, and the error codes (`0xFFFFFF00`, `0xFFFFFF01`, `0xFFFFFF05`, `-125` so far).
-3. **A native backup library in Katana** (`runtime/lib`, beside the [file library](files.md)), keeping each unit as the same kind of file. The game's table maps the entry points to it, as `native/files-us-v1.001.csv` does for files. `tools/check_saves.py` must then give the same unit, byte for byte, with the memory unit model switched off.
+2. **Done: each call's contract**, from the library's own code and the manager's use of it ([Katana's notes](https://github.com/CodaLilitari/katana-recomp/blob/main/docs/backup.md)).
+3. **Done: a native save library in Katana**, working on the same units without the bus. `tools/check_saves.py --native` gives the same unit, byte for byte, and fails if anything about storage goes over the bus. The memory unit model stays: it is the reference, and the peripheral library still sees the unit in its socket through it.
 4. **Opt-in, like the file library.** The startup cases keep running with no unit. A run that saves after a match comes next.
