@@ -47,7 +47,7 @@ Esc quits, F10 lets go of the mouse, F11 is full screen, F12 saves the frame and
 - **Scripted.** Once with the startup cases' controller script, then Up from frame 4,000, a mouse movement of 300 counts at 4,100 (as the stick positions the input code gives for it) and the right trigger from 4,250 to 4,300.
 - **Staged.** Once with the same things staged through SDL as a person would do them: key presses, then the mouse moving and its left button, through `play/controls.txt`.
 - **The result.** The frames drawn for render requests 3,250, 3,330, 3,410, 3,490 and 3,560 were identical to the byte, and so were the runs' totals (3,599 requests, 7,050,236 triangles). Those requests are at frames 4,071 to 4,381: before the mouse moved, during the turn and after the shots.
-- **The first attempt differed in every frame.** Staged input was counted by the window's own calls and reached the game one frame before the script's. One frame in the menus changes the game's random draws, and with them the opponents. Katana now counts both the same way, and its own test covers it.
+- **The first attempt differed in every frame.** Staged input was counted by the window's own calls and reached the game one frame before the script's. So the whole game ran a frame ahead: the level loaded 3,333,275 cycles sooner, and each numbered render request showed another moment. The opponents were the same (the same bundle mask, `800002c7`, on the trace build). Katana now counts both the same way, and its own test covers it.
 
 This shows that a person's keys and mouse reach the game exactly as a controller script does. Whether the layout feels right needs hands on it.
 

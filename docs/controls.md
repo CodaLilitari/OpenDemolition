@@ -57,7 +57,7 @@ Read from the code and then measured in the Desert level on the baseline: each c
 | Degrees a frame | 0 | 0.02 | 0.06 | 0.16 | 0.33 | 0.59 | 0.94 | 1.40 | 2.02 | 2.78 | 3.23 | 3.63 | 3.63 |
 | (stick ÷ 88)³ × 3.63 | 0.01 | 0.02 | 0.07 | 0.17 | 0.34 | 0.59 | 0.94 | 1.40 | 1.99 | 2.73 | 3.16 | 3.63 | |
 
-- Nothing happens up to 12, the cube fits within 3% from 40 to 88 (below 40 the car turns a little less, and was still gaining when the run ended), and from 88 on the car turns its fastest. So the last third of the stick's travel does nothing more, and half the stick gives a seventh of the turn.
+- Nothing happens up to 12, the cube fits within 3% from 40 to 88 (below 40 the car turns a little less, and was still gaining when the run ended), and from 88 on the car turns its fastest. So the last third of the stick's travel does nothing more, and half the stick gives two fifths of the turn (a quarter of it, less than a twentieth).
 - D-pad left and right steer like the stick at its end.
 - A car turns on the spot. Standing, full lock is 3.58 degrees a frame, 215 degrees a second. At speed it is faster: 4.1 to 4.8 degrees a frame by the direction of travel.
 
