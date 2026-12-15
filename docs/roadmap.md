@@ -70,7 +70,9 @@
 ## Phase 4: HD texture packs
 
 - [x] Dump and replace textures through katana-recomp's [texture packs](play.md#texture-packs): `--dump-textures`, `--textures`, a digest of each decoded texture (15 December)
-- [ ] A first pack, and a person looking at it on a real GPU
+- [x] Every texture the arenas show from scripts, with a list of how each is drawn: [`tools/dump_textures.py`](../tools/dump_textures.py), 1,551 textures (15 December)
+- [x] A first pack: all of them four times the size by an image model ([PBRify V4](play.md#texture-packs)), 1,532 images, on Andrei's PC, outside this repository (15 December)
+- [ ] A person looking at it on a real GPU, and the textures the scripts never reach
 - [ ] Packs are made from the game's art, so they are distributed separately and never live in this repository
 
 ## Phase 5: online multiplayer

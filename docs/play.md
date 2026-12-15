@@ -66,6 +66,37 @@ Demolition's textures are mostly 64 × 64 and 128 × 128; on the way into the De
 
 **The tenth Windows build** has it: `kr_play-textures.exe` in `Downloads\OpenDemolition-play` on Andrei's PC, with every native table (files, seed, pad and saves), from OpenDemolition 7d36890 and Katana 3dfbc4b (SHA-256 `6414d56e…a2fa41`). `play-textures.bat` plays it with the pack in the `textures` folder beside it and the same `saves` folder as the ninth build; `dump-textures.bat` also writes the textures to `textures-as-drawn`; `README-textures.txt` says how to make a pack; `textures-demo` is the three-image pack above. Its `check-textures.bat` ran the same two scripted runs there on 15 December: the same requests, triangles and decodes as on Linux, 350 textures written of which 348 were the same files as Linux's, byte for byte (the other two are the frame the game reads back at a transition, which each GPU draws a little differently, so they are no use in a pack), and the pack's frame within 8/255 of Linux's in every pixel. Nobody has made a pack by hand yet.
 
+**Every arena, from scripts.** Since [Katana 4acb75a](https://github.com/CodaLilitari/katana-recomp/commit/4acb75a) a dump leaves out such copies of a frame read back, and writes `textures.tsv`, a list of how the game draws each texture. [`tools/dump_textures.py`](../tools/dump_textures.py) runs the eight [arena cases](arenas.md) and the three selection controls, each followed by a drive around the arena (forward turning right, forward, forward turning left, forward), into one folder:
+
+```sh
+python -B tools/dump_textures.py PATH_TO/kr_play ../dc-work/boot/1ST_READ.BIN ../dc-work/tracks textures-dump
+```
+
+On 15 December the Linux play build with every native table wrote 1,551 textures in the eleven runs (6,700 frames each, 25 minutes under Xvfb), 13 MB: Desert 362, then Hoth 240 more, Naboo 90, Death Star 250, Dagobah 99, Mos Eisley 267, Yavin 4 81, Cloud City 117, and the selection controls, which pick other characters, 30, 14 and 1. Each run left out 6 to 18 decodes of a read-back frame. 721 are 64 × 64 and 403 are 128 × 128. By the list, 1,032 are ARGB1555 (667 of all of them VQ-compressed), 491 paletted with 8 bits and ARGB8888 entries, 14 YUV, 10 paletted with 4 bits and 4 ARGB4444; 232 repeat in at least one direction and 6 mirror; 815 are drawn only opaque and 729 only translucent, none punch-through; 736 have their alpha seen; 26 are point-sampled. That is all the arenas from their starting points and a minute's drive, not every texture in the game: the rest of the characters, the menus not visited, and whatever the drives did not pass. Playing with `--dump-textures` into the same folder adds them.
+
+**Made bigger by a model.** Katana's [`tools/upscale_pack.py`](https://github.com/CodaLilitari/katana-recomp/blob/main/docs/play.md#upscaling-a-dump-with-a-model) makes a pack from such a dump with an image model. On Andrei's PC (RTX 5070 Ti, the Python of his Krita AI install: torch 2.13 with CUDA 13.0, spandrel 0.4.2), five 4× models made 17 of the Desert's textures four times the size: metal, rock, sand, faces, cut-outs, the sky, the menu font and an explosion. Red compared them at full size:
+
+| Model | Licence | What it did to Demolition's textures |
+| --- | --- | --- |
+| [4x-PBRify_UpscalerV4](https://openmodeldb.info/models/4x-PBRify-UpscalerV4) (DAT2) | CC0 | Took away the VQ blocks, kept edges and cut-outs clean, added no grain. Chosen. |
+| [4xTextures_GTAV_rgt-s_dither](https://openmodeldb.info/models/4x-Textures-GTAV-rgt-s-dither) (RGT-S) | CC-BY-4.0 | Softer; kept some blocks; turned the white font pinkish. |
+| DRCT-L ×4 | | Enlarged the VQ blocks faithfully, with grain. |
+| NMKD Superscale | | Sharp, with grain and streaks. |
+| RealESRNet ×4plus | BSD-3-Clause | Clean but blurred. |
+
+PBRify V4 took about a quarter of a second for a 64 × 64 or 128 × 128 texture in bf16, twice that with alpha, and 4.2 s for the 512 × 512 sky. RGT and DRCT failed in bf16 until the tool fell back to fp32 for models that do. The models and every image they made stay on that PC: a pack is the game's art.
+
+**The pack, and the eleventh Windows build.** PBRify V4 then made the whole dump four times the size on that PC: 1,532 images in 12 minutes, 338 MB; the other 19 textures were in one colour or invisible and were left out. `kr_play-hd.exe` in `Downloads\OpenDemolition-play` is the tenth build with Katana's play files of [5d883b4](https://github.com/CodaLilitari/katana-recomp/commit/5d883b4) relinked in (the pack read in the background, the list, read-back frames left out, anisotropic filtering), SHA-256 `e95165b9…7fb71`. `play-hd.bat` plays it with the pack at scale 3; `play-hd-and-dump.bat` also writes what the pack lacks to `textures-more`, which `make-pack.bat` then upscales too; `README-hd.txt` says the rest. Its `check-hd.bat` ran four scripted runs there on 15 December, on the RTX 5070 Ti (NVIDIA 621.47, 16× anisotropic filtering):
+
+| Run | Pack | Requests | Decodes | Images read | Waited |
+| --- | --- | ---: | ---: | --- | --- |
+| `steer` into the Desert, scale 2 | waited for | 3,579 | 740 | 338 in 1,775 ms | all of it, on the game's thread |
+| the same | none | 3,579 | 740 | | |
+| the same, at the game's own pace | in the background | 3,579 | 740 | the whole pack, 1,532 in 6.1 s on 4 threads | none: 2 textures showed as they were until their image came |
+| Death Star and a drive | waited for | 5,859 | 1,500 | 594 in 1,956 ms | all of it |
+
+The pack changed nothing else: requests, triangles (7,135,216) and decodes were the same with it as without. The first frames with it showed the Desert's ground ahead far blurrier than without: with mipmaps and only trilinear filtering, the tracks in the sand all but went. Anisotropic filtering, added to Katana for it, brought them back sharper than the original's; the speeder, the vaporators and the Death Star's girders and wall panels are cleaner than before. Nobody has played with it yet, and the frames were looked at by Red only.
+
 ## What has been checked
 
 [`tools/check_play.py`](../tools/check_play.py) runs a case's controller script through both builds. The trace build renders the case's reference request on the CPU, verified against the [pinned digests](preview.md#measurements); the play build saves the frame it drew on the GPU for the same request; the two images are compared pixel by pixel. A case passes when at least 98% of pixels are within 8/255 per channel.
