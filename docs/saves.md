@@ -37,23 +37,29 @@ Every block goes out in four writes of 128 bytes and is stored by the Get Last E
 
 ## What the calls are, so far
 
-From `KR_CALLS` on the baseline, 15 December 2026, in the `retry` case's first 780 frames: without a unit, then with a new one. The roles are readings from when and how each is called, not established names.
+From `KR_CALLS` on the baseline, 15 December 2026: the `retry` case's first 780 frames without a unit, and `tools/check_saves.py`'s two runs on a new unit (create, then load). "From" is the return address. The roles are readings from when and how each is called, not established names.
 
-| Address | Called from | When | Arguments seen | Answer | Reading |
+| Address | From | When | Arguments seen | Answer | Reading |
 | --- | --- | --- | --- | --- | --- |
 | `0x8C02F1B4` | `0x8C0B89B8` | once, at start-up | `0x7A`, `0xFF`, `0`, `0x8C0B9100` | `0` | initialise; the last argument is the manager's callback |
-| `0x8C02F43C` | `0x8C0B910A` | inside the above | `0x8C0B91A0`, `0x8C02F30C`, `0x240`, `0x240` | `0x74` | registers the handler `0x8C0B91A0` |
-| `0x8C02F442` | `0x8C0B9112` | inside the above | `0x8C0B92C0`, `0x8C37CDFC`, `0x80`, `0x8C37CDFC` | `0x78` | the same for a second handler, which records its arguments in the drive's record |
+| `0x8C02F43C` | `0x8C0B910A` | inside the above | `0x8C0B91A0`, `0x8C02F30C`, `0x240`, `0x240` | `0x74` | registers the handler `0x8C0B91A0`, told when an operation ends |
+| `0x8C02F442` | `0x8C0B9112` | inside the above | `0x8C0B92C0`, `0x8C37CDFC`, `0x80`, `0x8C37CDFC` | `0x78` | registers `0x8C0B92C0`, told each step of an operation (drive, operation, step, steps: 17 steps to mount); it keeps them in the drive's record |
 | `0x8C02AE88` | `0x8C0B92FA` | at start-up, then again | `n`, `n`, … for `n` = 1, 2, 7, 8, 13, 14, 19, 20 | `0` | per expansion socket: unit numbers 1 and 2 of each port, ports six apart |
 | `0x8C02F496` | `0x8C02F39C` | with a unit: once, when the library sees it | drive 0 | `0` | starts operation 18, the unit's size; finished, the handler gets 15 |
 | `0x8C02FDC4` | `0x8C0B8B72` | the scan, one drive every five frames | drive 0 to 7, a buffer, its size, `0` | `0xFFFFFF00`; with a unit, `0` for drive 0 | mount (operation 1): with a unit, drive 0 gets a 7,712-byte buffer; the others get no size and are refused |
-| `0x8C02F4D6` | `0x8C0B8BC0` | without a unit, after the prompt, each drive | drive, … | `0xFFFFFF01` | a second query per drive |
+| `0x8C02F5C4` | `0x8C0B9232`, `0x8C0B926E` | as a mount, a save or a load ends | drive, the record + 20 (`0x8C21CCA8`) | `0` | fills the drive's figures in the manager's record |
+| `0x8C02F620` | `0x8C060D06` | before the offer, and at the load | drive, a list of 200 entries (`0x8CB57820`), 200, … | `0xFFFFFF05` with no file; `0` | find the first file: one 26-byte entry |
+| `0x8C02F64E` | `0x8C060D28` | after a first file is found | drive, the next entry (`0x8CB5783A`), `0x33`, `1` | `0xFFFFFF05` | find the next file: there is none |
+| `0x8C02CADE` | `0x8C0B8ABC` | Yes to the offer | a record on the stack, "SWDEMOLI.TIO", the file's image (it begins "SW Demolition"), 6 | `0` | prepares the save |
+| `0x8C02FBC8` | `0x8C0B8AE2` | then | drive, "SWDEMOLI.TIO", the image, 6 | `0` | save, operation 12: the handler gets 12 and 0 once the six blocks are written and read back |
+| `0x8C02FB70` | `0x8C0B8A68` | the load | drive, "SWDEMOLI.TIO", a buffer (`0x8C203CBC`), `0` | `0` | load, operation 11: the handler gets 11 and 0, and the game says the save loaded |
+| `0x8C02F4D6` | `0x8C0B8BC0` | without a unit after the prompt; with one after the save | drive 0 to 7, … | `0` for a mounted drive, otherwise `0xFFFFFF01` | a status query per drive |
 
-Not called in these runs: `0x8C02F29A`, `0x8C02F5C4`, `0x8C02F8FA`, `0x8C02FB70`, `0x8C02FBC8`, `0x8C02CADE`, `0x8C02ADD8`, `0x8C02AF3C`, `0x8C02B2EC`. The runs that create and load the save use more of them; that is the next thing to log.
+Not called in these runs: `0x8C02F29A`, `0x8C02F8FA`, `0x8C02ADD8`, `0x8C02AF3C`, `0x8C02B2EC`. The game's code calls the library only through the manager, apart from the file search, which the front end calls itself.
 
 ## The plan
 
 1. **Done: the baseline unit**, Andrei's choice. The game finds it, creates its save and loads it, and the reference cases are unchanged.
-2. **Each call's contract**, from the library's own code and the manager's use of it: the calls the create and load runs make, their arguments and answers, the operations and what the callback gets for each, and the error codes (`0xFFFFFF00`, `0xFFFFFF01`, `-125` so far).
+2. **Each call's contract**, from the library's own code and the manager's use of it. The calls the create and load runs make are in the table above. Still to read from the code: the layouts of the 26-byte list entry, the drive's figures and the file's header, and the error codes (`0xFFFFFF00`, `0xFFFFFF01`, `0xFFFFFF05`, `-125` so far).
 3. **A native backup library in Katana** (`runtime/lib`, beside the [file library](files.md)), keeping each unit as the same kind of file. The game's table maps the entry points to it, as `native/files-us-v1.001.csv` does for files. `tools/check_saves.py` must then give the same unit, byte for byte, with the memory unit model switched off.
 4. **Opt-in, like the file library.** The startup cases keep running with no unit. A run that saves after a match comes next.
