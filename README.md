@@ -15,7 +15,7 @@ OpenDemolition is a native PC port of **Star Wars: Demolition** for the Sega Dre
 
 *Frames drawn by the play build: choosing an arena and a vehicle, then six of the eight arenas in the first ten seconds of a battle, driving, steering and firing under a controller script, and two players on Tatooine, player two flying while player one waits. Linux, OpenGL on Mesa's software renderer, at the console's own 640 × 480. [How they were made](docs/screenshots/README.md).*
 
-[Play it](docs/play.md) · [Controls](docs/controls.md) · [Library boundary](docs/library-boundary.md) · [Sound](docs/sound.md) · [Files](docs/files.md) · [Build and test](docs/startup.md) · [Preview frames](docs/preview.md) · [Input response](docs/motion.md#when-the-images-change) · [Arena results](docs/arenas.md) · [Graphics investigation](docs/graphics.md) · [Roadmap](docs/roadmap.md) · [Developer handoff](docs/handoff.md)
+[Play it](docs/play.md) · [Controls](docs/controls.md) · [Library boundary](docs/library-boundary.md) · [Sound](docs/sound.md) · [Files](docs/files.md) · [Saves](docs/saves.md) · [Build and test](docs/startup.md) · [Preview frames](docs/preview.md) · [Input response](docs/motion.md#when-the-images-change) · [Arena results](docs/arenas.md) · [Graphics investigation](docs/graphics.md) · [Roadmap](docs/roadmap.md) · [Developer handoff](docs/handoff.md)
 
 ## What the build does today
 
