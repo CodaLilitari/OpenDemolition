@@ -55,10 +55,10 @@ This is the part of the hardware that stays, because the game's code and not a l
 | --- | ---: | ---: |
 | The tile accelerator, through store queues: the game builds its own polygon lists | 17 | 333,794,947 blocks of 32 bytes |
 | The two registers that aim the store queues (QACR0 and QACR1) | 19 | 9,472,362 |
-| The frame buffer: `0x8C057EC0` writes a 640×480 picture straight into video memory | 1 | 5,683,200 pixels |
+| The frame buffer: `0x8C057EC0` reads the frame on display (640×480) back into main memory | 1 | 5,683,200 reads of 32 bits: 37 frames |
 | The cache control register, at start-up | 3 | 132 |
 
-The game's code reads or writes no PowerVR2 register, no sound hardware, no controller port, no disc drive, no timer and no interrupt register. All of that sits behind library calls. So the native port keeps a translator for tile-accelerator lists and a way to show a frame-buffer picture, and nothing else of the console. **The play build does not yet show that frame-buffer picture**: it draws only what goes through the tile accelerator. Which screen `0x8C057EC0` paints is still to be looked at.
+The game's code reads or writes no PowerVR2 register, no sound hardware, no controller port, no disc drive, no timer and no interrupt register. All of that sits behind library calls. So the native port keeps a translator for tile-accelerator lists and a way to give the game its last frame back, and nothing else of the console. `0x8C057EC0` is a screen capture, not a picture: it copies the frame on display from video memory into main memory, setting each pixel's alpha bit, and the game draws the copy as a texture while the next screen starts. It tilts away after the memory-unit question and folds down when a level begins. Until 15 December 2026 the play build drew its frames only on the GPU, so the copy was black; since Katana [bbdd584](https://github.com/CodaLilitari/katana-recomp/commit/bbdd584) the GPU's frame is written into video memory when the game reads it. (An earlier reading of this table took the function to write a picture; a debug build that printed the copy's addresses showed it reads `0xA556A000`, the frame buffer, and writes to `0x8CADAA00`, main memory.)
 
 ### Calls back into the game
 

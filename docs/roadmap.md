@@ -52,7 +52,7 @@
 - [x] Files: [instant reads](files.md#instant-reads) as an experiment (`SWD_INSTANT_FILES`): all 21 cases pass, and a level is reached about 190 frames sooner
 - [ ] References of its own for the native-library build; whether instant reads become the default
 - [ ] Frames whose length the runtime decides: the game measures each frame with the timer, so play is not the same to the last digit when a library's timing changes (and online play needs it)
-- [ ] Show the frame-buffer picture that `0x8C057EC0` writes (the play build draws only tile-accelerator frames)
+- [x] Give the game its last frame back: `0x8C057EC0` reads the frame buffer for its transitions, and the play build writes the GPU's frame there when it does (Katana bbdd584)
 - [ ] The mixer moves under the sound library and ADX replacements, unchanged: effects, voice clips, movie audio, and music from the CD audio tracks
 - [ ] VMU saves as files
 
