@@ -58,6 +58,12 @@ From power-on the game plays the LucasArts, Activision and Luxoflux logo movies 
 
 With `--memory saves` there is a memory unit, `saves/A1.bin`, made the first time. Then the game offers to create its save instead: Yes (Left, then A) writes it, and at every later start the game loads it and says so. [saves.md](saves.md) has what it writes and how that is checked.
 
+### Texture packs
+
+`--dump-textures FOLDER` writes the game's textures as PNG images as they are drawn, each once, named for [Katana's texture packs](https://github.com/CodaLilitari/katana-recomp/blob/main/docs/play.md#texture-packs). Paint over copies of them at any size, keep the sixteen hex digits at the end of each name, and play with `--textures` pointing at the folder of new images. A pack is made from the game's art: share it apart from this repository, never in it.
+
+Demolition's textures are mostly 64 × 64 and 128 × 128; on the way into the Desert level the `steer` script draws 306 of them, and the sky is 512 × 512. Some are drawn with more than one palette, each a texture of its own: the gauge at the top right is two, `128x128-3ab5855cabaadc75` and `128x128-472309eadb50afe5`. `--probe X,Y` with `--shot` prints the digest of every texture under a pixel, and with `--dump-textures` writes them, which is how to find one. On 15 December a pack of three (the sky at four times the size, grey with a grid painted on it, and both palettes of the gauge with their colours turned round) showed in the Desert frame of request 3,500, and nothing else changed: the run's requests, triangles and texture decodes were the same as without it.
+
 ## What has been checked
 
 [`tools/check_play.py`](../tools/check_play.py) runs a case's controller script through both builds. The trace build renders the case's reference request on the CPU, verified against the [pinned digests](preview.md#measurements); the play build saves the frame it drew on the GPU for the same request; the two images are compared pixel by pixel. A case passes when at least 98% of pixels are within 8/255 per channel.

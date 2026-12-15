@@ -69,7 +69,8 @@
 
 ## Phase 4: HD texture packs
 
-- [ ] Dump and replace textures through katana-recomp's texture hooks
+- [x] Dump and replace textures through katana-recomp's [texture packs](play.md#texture-packs): `--dump-textures`, `--textures`, a digest of each decoded texture (15 December)
+- [ ] A first pack, and a person looking at it on a real GPU
 - [ ] Packs are made from the game's art, so they are distributed separately and never live in this repository
 
 ## Phase 5: online multiplayer

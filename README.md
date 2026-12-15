@@ -25,7 +25,8 @@ OpenDemolition is a native PC port of **Star Wars: Demolition** for the Sega Dre
 - **The first library replaced.** Katana's native file library answers all 436,461,846 calls of the 21 test runs exactly as the game's own does ([files.md](docs/files.md)). It is built on request, not yet by default.
 - **Checked from power-on.** 21 scripted runs, from the logo movies into all eight arenas with pause and resume, are pinned as reference summaries ([startup.md](docs/startup.md)), along with the car's measured [response to input](docs/motion.md#when-the-images-change). Windows Clang, Linux GCC and Linux Clang agreed on them before the sound work changed 20 of them on 14 December; the current ones come from Linux and wait for a Windows run.
 - **Saves.** With `--memory FOLDER` the game finds a memory unit kept as a file there, creates its save on it and loads it at the next start, as on the console ([saves.md](docs/saves.md)). Either the game's own save library over Katana's model of the unit, or [Katana's native one](https://github.com/CodaLilitari/katana-recomp/blob/main/docs/backup.md) in a build with `native/backup-us-v1.001.csv`: the same unit, byte for byte.
-- **Not yet:** online play, HD textures, widescreen; three and four players are untried. The [roadmap](docs/roadmap.md) has the order.
+- **Texture packs.** `--dump-textures` writes the game's textures as PNG images; `--textures` draws your own, at any size, in their place ([play.md](docs/play.md#texture-packs)). No pack exists yet.
+- **Not yet:** online play, widescreen; three and four players are untried. The [roadmap](docs/roadmap.md) has the order.
 
 ## Goals
 

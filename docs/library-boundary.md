@@ -101,7 +101,7 @@ The game calls the movie player once per movie to start it (`0x8C011068` with `"
 3. **Files.** The file system above and CRI's ADXF. Native reads from the disc image; loading becomes instant. [files.md](files.md) has the map of what the game and the other libraries ask of it. Since 14 December Katana has the native library and it gives the game's own library's answers in every one of 436 million calls of the 21 cases; the game is not switched over to it yet, because the scripted cases cannot yet tell a faster load from a fault.
 4. **Controller.** Native input state; keyboard, mouse and rebinding build on it.
 5. **Movies.** Sofdec.
-6. **Graphics.** Kamui2's texture loading and render control. HD texture packs hook in at the texture load.
+6. **Graphics.** Kamui2's texture loading and render control. Texture packs did not have to wait for it: since 15 December Katana's GPU translator draws a pack's image wherever the decoded texture's digest matches ([play.md](play.md#texture-packs)).
 7. **System and timing.** Frames owned by the runtime, which is what save states and online play need.
 8. **Saves.** Memory-unit files on disk. On the baseline since 15 December: Katana's memory unit under the game's own save library, which creates and loads the save. Replaced the same day by [Katana's native save library](https://github.com/CodaLilitari/katana-recomp/blob/main/docs/backup.md) in builds with `native/backup-us-v1.001.csv`, which make the same unit byte for byte. [saves.md](saves.md) has the save file, the game's memory-unit manager and the library's entry points.
 
