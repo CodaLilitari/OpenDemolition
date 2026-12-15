@@ -109,8 +109,8 @@ def main(argv=None):
     parser.add_argument("tracks", type=Path)
     parser.add_argument("out", type=Path, help="a folder outside the checkout")
     parser.add_argument("--scale", type=int, default=1, choices=range(1, 9),
-                        help="internal resolution (default 1, the console's 640 x 480; above it, text shows thin lines "
-                             "from neighbouring letters: see docs/screenshots/README.md)")
+                        help="internal resolution (default 1, the console's 640 x 480; with a play build older than "
+                             "Katana 68eabec, text above it shows thin lines: see docs/screenshots/README.md)")
     parser.add_argument("--only", nargs="+", metavar="NAME", help="make only these shots")
     parser.add_argument("--around", type=int, default=0, metavar="N", help="also save the requests N and 2N either side")
     parser.add_argument("--timeout", type=int, default=1800, help="seconds per run")
