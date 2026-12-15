@@ -54,7 +54,8 @@
 - [ ] Frames whose length the runtime decides: the game measures each frame with the timer, so play is not the same to the last digit when a library's timing changes (and online play needs it)
 - [x] Give the game its last frame back: `0x8C057EC0` reads the frame buffer for its transitions, and the play build writes the GPU's frame there when it does (Katana bbdd584)
 - [ ] The mixer moves under the sound library and ADX replacements, unchanged: effects, voice clips, movie audio, and music from the CD audio tracks
-- [ ] VMU saves as files
+- [x] VMU saves as files on the baseline: Katana's memory unit, the game's own save library; the game creates its save and loads it ([saves.md](saves.md), checked by `tools/check_saves.py`)
+- [ ] The save library replaced natively, making the same unit byte for byte
 
 ## Phase 3: quality of life
 

@@ -1,0 +1,5 @@
+{
+  "about": "Digests of the memory unit Demolition US V1.001 leaves after tools/check_saves.py's first run, on the baseline (Katana 3f42a9a): the whole 128 KiB image, and the six blocks of SWDEMOLI.TIO in file order. Recorded 15 December 2026; the play build's unit from the same choices was the same, byte for byte.",
+  "unit_sha256": "0e2357842535705e91c90a6ca997189582924f19cddd0ff4a4ae3905f1af2c18",
+  "file_sha256": "6bbb1e1b6619c031fdde5e9482e04781e4fc9871bd18a75d0368f7c553340872"
+}

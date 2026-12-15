@@ -24,7 +24,8 @@ OpenDemolition is a native PC port of **Star Wars: Demolition** for the Sega Dre
 - **Controls.** A keyboard and mouse layout made for this game, any gamepad, rebinding by file. Typed keys and mouse movement reach the game exactly as a controller script does ([controls.md](docs/controls.md)).
 - **The first library replaced.** Katana's native file library answers all 436,461,846 calls of the 21 test runs exactly as the game's own does ([files.md](docs/files.md)). It is built on request, not yet by default.
 - **Checked from power-on.** 21 scripted runs, from the logo movies into all eight arenas with pause and resume, are pinned as reference summaries ([startup.md](docs/startup.md)), along with the car's measured [response to input](docs/motion.md#when-the-images-change). Windows Clang, Linux GCC and Linux Clang agreed on them before the sound work changed 20 of them on 14 December; the current ones come from Linux and wait for a Windows run.
-- **Not yet:** saves, a second player, online play, HD textures, widescreen. The [roadmap](docs/roadmap.md) has the order.
+- **Saves.** With `--memory FOLDER` the game finds a memory unit kept as a file there, creates its save on it and loads it at the next start, as on the console ([saves.md](docs/saves.md)). That is the game's own save library over Katana's model of the unit; the native library is next.
+- **Not yet:** online play, HD textures, widescreen; three and four players are untried. The [roadmap](docs/roadmap.md) has the order.
 
 ## Goals
 
