@@ -1,0 +1,51 @@
+# OpenDemolition: keyboard, mouse and gamepad for Star Wars: Demolition (Dreamcast).
+# Given to the play build with --bindings (docs/controls.md). The form of this file is
+# katana-recomp's docs/input.md; `python -B katana-recomp/tools/bindings.py play/controls.txt`
+# checks a changed copy.
+#
+# What the game does with its controller:
+#   direction pad up, or A        accelerate
+#   direction pad down, or X      brake
+#   direction pad or stick        steer; move through the menus
+#   right trigger                 fire the laser at the target
+#   left trigger                  fire the weapon picked up
+#   B                             choose a target
+#   Y                             look behind, while held
+#   Start, A                      go on in the menus; Start pauses
+
+# Driving: W A S D or the arrow keys, and the mouse steers.
+up    = key:W key:Up    pad:dpad-up
+down  = key:S key:Down  pad:dpad-down
+left  = key:A key:Left  pad:dpad-left
+right = key:D key:Right pad:dpad-right
+
+# Weapons: the mouse buttons, or Ctrl and Shift.
+right-trigger = mouse:left  key:LCtrl  key:E pad:right-trigger
+left-trigger  = mouse:right key:LShift key:Q pad:left-trigger
+b = mouse:wheel-up mouse:wheel-down mouse:middle key:F key:K pad:east
+
+# Looking behind, and the menus.
+y     = key:R key:I pad:north
+a     = key:Space key:J pad:south
+x     = key:U pad:west
+start = key:Enter pad:start
+
+# A gamepad's stick is the stick, as on the console.
+stick-left  = pad:lstick-left
+stick-right = pad:lstick-right
+stick-up    = pad:lstick-up
+stick-down  = pad:lstick-down
+
+fast = key:Tab
+
+# The mouse asks for an amount of turning. The game turns as the cube of the stick, and
+# fastest from 88 of 127, so the mouse's steering is handed over as the stick position
+# that turns as asked; and it takes a moment to follow the stick, so a flick is given
+# over about half a second (mouse-ease) instead of at once. docs/controls.md has the
+# measurements. mouse-turn is the feel: fewer counts turn further for the same movement.
+mouse-steer = turn
+mouse-turn  = 30
+mouse-ease  = 0.1
+mouse-bank  = 20
+mouse-power = 3
+mouse-full  = 88

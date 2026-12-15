@@ -58,7 +58,10 @@
 
 ## Phase 3: quality of life
 
-- [ ] Keyboard and mouse: driving on keys, mouse aim where the controls allow it, rebinding
+- [x] [Keyboard, mouse and gamepad](controls.md): a layout for this game (`play/controls.txt`), rebinding by file, every gamepad connected, the mouse steering with the game's steering curve undone; staged keys and mouse reach the game exactly as a controller script does. Nobody has played with it yet
+- [x] Measure what each control does, how the game steers, and how old the controller readings are that it acts on ([controls.md](controls.md#steering)); `SWD_FRESH_INPUT` gives it the newest
+- [ ] Hands on it: whether the layout and the mouse's settings feel right, on Windows, with a real gamepad
+- [ ] Players two to four (the game reads four ports; Katana's model answers on one), vibration
 - [ ] Widescreen with the HUD placed correctly, high resolution, frame pacing
 - [ ] Shorter loading (the game is notorious for long loads on the console)
 

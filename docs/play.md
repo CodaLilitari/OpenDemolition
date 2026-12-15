@@ -1,6 +1,6 @@
 # Play it in a window
 
-Since 14 December 2026 the game runs live: Katana's [play front end](https://github.com/CodaLilitari/katana-recomp/blob/main/docs/play.md) draws every frame on the GPU, reads the keyboard or a controller and holds 60 frames per second. **It is silent**, saves do not work, and it has been measured only on Linux with a software OpenGL driver so far. Treat it as a first playable build for finding what is wrong, not as a finished port.
+Since 14 December 2026 the game runs live: Katana's [play front end](https://github.com/CodaLilitari/katana-recomp/blob/main/docs/play.md) draws every frame on the GPU, plays the game's [sound](sound.md), takes the [keyboard, the mouse and gamepads](controls.md) and holds 60 frames per second. Saves do not work, most of what has been checked was on Linux with a software OpenGL driver, and nobody has played a whole match. Treat it as a first playable build for finding what is wrong, not as a finished port.
 
 Everything is built from your own US V1.001 disc. Keep the boot file, the tracks, the generated code and the executable outside the checkout, and do not share the executable: it contains the game's translated code.
 
@@ -10,10 +10,10 @@ You need the boot file and tracks from [Build once](startup.md#build-once), Pyth
 
 ```sh
 python -B katana-recomp/tools/play.py ../dc-work/boot/1ST_READ.BIN --scratch ../dc-work/builds --sdl PATH_TO_SDL3
-PATH_TO/kr_play ../dc-work/boot/1ST_READ.BIN --disc ../dc-work/tracks --cdda ../dc-work/cdda
+PATH_TO/kr_play ../dc-work/boot/1ST_READ.BIN --disc ../dc-work/tracks --cdda ../dc-work/cdda --bindings play/controls.txt
 ```
 
-`--cdda` is where the disc's eleven music tracks are, [exported once](sound.md#make-a-render) with `dcdisc.py audio`. Leave it out and the game plays without music. `--ramp 2` softens the clicks of sudden level and pan changes; it is [an experiment](sound.md#the-ramp-experiment) and off by default.
+`--bindings play/controls.txt` is the [keyboard, mouse and gamepad layout](controls.md) made for this game; leave it out for Katana's built-in one, which has no mouse. `--cdda` is where the disc's eleven music tracks are, [exported once](sound.md#make-a-render) with `dcdisc.py audio`. Leave it out and the game plays without music. `--ramp 2` softens the clicks of sudden level and pan changes; it is [an experiment](sound.md#the-ramp-experiment) and off by default.
 
 Omit `--sdl` where `pkg-config` knows SDL3. Add `--scale 3` or `--fullscreen` to taste; the default draws at 1280 × 960.
 
@@ -21,24 +21,35 @@ Omit `--sdl` where `pkg-config` knows SDL3. Add `--scale 3` or `--fullscreen` to
 
 ```sh
 python -B katana-recomp/tools/play.py ../dc-work/boot/1ST_READ.BIN --scratch ../dc-work/builds --sdl PATH_TO_SDL3 \
-    --overrides native/files-us-v1.001.csv --overrides native/seed-us-v1.001.csv \
-    --native native/swd_files.c --native native/swd_seed.c
-SWD_INSTANT_FILES=1 PATH_TO/kr_play ../dc-work/boot/1ST_READ.BIN --disc ../dc-work/tracks --cdda ../dc-work/cdda
+    --overrides native/files-us-v1.001.csv --overrides native/seed-us-v1.001.csv --overrides native/pad-us-v1.001.csv \
+    --native native/swd_files.c --native native/swd_seed.c --native native/swd_pad.c
+SWD_INSTANT_FILES=1 SWD_FRESH_INPUT=1 PATH_TO/kr_play ../dc-work/boot/1ST_READ.BIN --disc ../dc-work/tracks \
+    --cdda ../dc-work/cdda --bindings play/controls.txt
 ```
 
-`SWD_INSTANT_FILES=1` makes reads [instant](files.md#instant-reads): a level is reached about three seconds sooner. Leave it out and the library keeps the timing of the game's own. On Linux this build was run without a display through the logos, the menus and a load of the Desert level (4,400 frames of the `steer` script, 3,579 frames drawn, with instant reads), and ended cleanly. That is all that has been checked of it: nobody has looked at it or played it, the pinned frame comparisons below are the baseline's, and its Windows build (`kr_play-native.exe` and `play-native.bat` in `Downloads\OpenDemolition-play` on Andrei's PC, from OpenDemolition e905e01 and Katana 4469bef) has never been run.
+`SWD_INSTANT_FILES=1` makes reads [instant](files.md#instant-reads): a level is reached about three seconds sooner. Leave it out and the library keeps the timing of the game's own. `SWD_FRESH_INPUT=1` gives the game the newest controller reading each time instead of one up to seven frames old; [controls.md](controls.md#the-game-acts-on-old-readings) has why that happens and what it changes. Without it `native/swd_pad.c` runs the game's own code. On Linux this build was run without a display through the logos, the menus and a load of the Desert level (4,400 frames of the `steer` script, 3,579 frames drawn, with instant reads), and ended cleanly. That is all that has been checked of it: nobody has looked at it or played it, the pinned frame comparisons below are the baseline's, and its Windows build (`kr_play-native.exe` and `play-native.bat` in `Downloads\OpenDemolition-play` on Andrei's PC, from OpenDemolition e905e01 and Katana 4469bef) has never been run.
 
-| You press | The game sees |
-| --- | --- |
-| Arrow keys or W A S D | D-pad: menu selection, and in a level Up accelerates and Left and Right steer |
-| J or Space | A: accept |
-| K, U, I | B, X, Y |
-| Q, E | Left and right triggers |
-| Enter | Start: begin, pause and resume |
-| A game controller | The same buttons by position, with the left stick and triggers |
-| Tab (hold), F11, F12, Esc | Fast forward, full screen, save the frame, quit |
+## Input
 
-What each button does in a level beyond driving has not been mapped here yet; the buttons do what they do on the console.
+With `--bindings play/controls.txt`:
+
+| To | Keyboard and mouse | Gamepad |
+| --- | --- | --- |
+| Drive | W A S D or the arrow keys; the mouse steers | D-pad or left stick; A accelerates, X brakes |
+| Fire the laser, the weapon | Left and right mouse buttons (or Left Ctrl, Left Shift) | Right and left triggers |
+| Choose a target, look behind | Mouse wheel (or F), R | B, Y |
+| Menus | W A S D, Space to accept, Enter for Start | D-pad, A, Start |
+
+Esc quits, F10 lets go of the mouse, F11 is full screen, F12 saves the frame and Tab held runs fast. [controls.md](controls.md) has the whole layout, what the game does with each control and the measurements behind the mouse's steering. Every gamepad connected plays, and the window holds the mouse while the game runs.
+
+**Checked on 15 December 2026, on Linux.** The play build on the native file library (`SWD_INSTANT_FILES=1`, the baseline's seed) was run twice to frame 4,420 without a display:
+
+- **Scripted.** Once with the startup cases' controller script, then Up from frame 4,000, a mouse movement of 300 counts at 4,100 (as the stick positions the input code gives for it) and the right trigger from 4,250 to 4,300.
+- **Staged.** Once with the same things staged through SDL as a person would do them: key presses, then the mouse moving and its left button, through `play/controls.txt`.
+- **The result.** The frames drawn for render requests 3,250, 3,330, 3,410, 3,490 and 3,560 were identical to the byte, and so were the runs' totals (3,599 requests, 7,050,236 triangles). Those requests are at frames 4,071 to 4,381: before the mouse moved, during the turn and after the shots.
+- **The first attempt differed in every frame.** Staged input was counted by the window's own calls and reached the game one frame before the script's. One frame in the menus changes the game's random draws, and with them the opponents. Katana now counts both the same way, and its own test covers it.
+
+This shows that a person's keys and mouse reach the game exactly as a controller script does. Whether the layout feels right needs hands on it.
 
 From power-on the game plays the LucasArts, Activision and Luxoflux logo movies (Start skips them), shows the title screen, and after Start says that no VMU was detected and asks whether to continue with saving disabled. Choose Yes with Left and A to reach the main menu.
 
@@ -85,5 +96,6 @@ On 14 December 2026, with Katana [37f8f3a](https://github.com/CodaLilitari/katan
 - **Saving.** There is no memory unit, so the game runs with defaults.
 - **Windows beyond a first run.** Coda ran the MinGW build on Windows on 14 December (NVIDIA RTX 5070 Ti, driver 621.47, OpenGL 3.3): 600 paced frames, every render request drawn, and four captures within 8/255 of the CPU preview for 98.7% to 100% of pixels. A whole match, a controller and long sessions are untested there.
 - **Per-pixel sorting of translucent polygons**, modifier volumes and the other [renderer differences](https://github.com/CodaLilitari/katana-recomp/blob/main/docs/play.md#the-gpu-renderer).
-- **A second controller**, rebinding, mouse aim, widescreen.
+- **A second controller.** The game reads four ports and Katana's controller model answers on one. Vibration and widescreen are not done either.
+- **Hands on the controls.** [Keyboard, mouse and gamepad](controls.md) reach the game as tested above, but nobody has played with them, and no real gamepad has been connected to any build.
 - **Play itself.** The checks stop a few seconds into each arena. Whether a whole match plays correctly is the next thing to find out by playing.

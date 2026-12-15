@@ -1,0 +1,119 @@
+# Controls: keyboard, mouse and gamepad
+
+The [play build](play.md) takes [`play/controls.txt`](../play/controls.txt) with `--bindings`. It lays the game's controller out for a keyboard and mouse and keeps a gamepad as the Dreamcast pad was. The machinery is Katana's: [how bindings files work](https://github.com/CodaLilitari/katana-recomp/blob/main/docs/input.md). This page is what is particular to Demolition: the layout, what the game does with each control, and the measurements behind the mouse's settings.
+
+**Nobody has played with these yet.** Everything below was measured on scripted runs or checked by staged input on Linux, on 15 December 2026. How it feels in the hand is the open question, and the settings at the end of `play/controls.txt` are there to be changed.
+
+## The layout
+
+| To | Keyboard and mouse | Gamepad |
+| --- | --- | --- |
+| Accelerate | W or Up | D-pad up, or the bottom face button (A) |
+| Brake | S or Down | D-pad down, or the left face button (X) |
+| Steer | A and D, or Left and Right; or move the mouse | D-pad or left stick |
+| Fire the laser | Left mouse button, Left Ctrl or E | Right trigger |
+| Fire the weapon picked up | Right mouse button, Left Shift or Q | Left trigger |
+| Choose a target | Mouse wheel, middle button, F or K | Right face button (B) |
+| Look behind (while held) | R or I | Top face button (Y) |
+| Go on in the menus | Space or J (A), Enter (Start) | A, Start |
+| Move through the menus | W A S D or the arrow keys | D-pad or stick |
+| Pause | Enter | Start |
+
+The window's own keys are the same everywhere: Esc quits, F10 lets go of the mouse or takes it again, F11 is full screen, F12 saves the frame, and holding Tab runs fast.
+
+- **Every gamepad connected plays.** It does not matter which one the system lists first, and one can be plugged in after the game has started.
+- **The mouse is held by the window** while these bindings are in use, because it steers. F10 gives the pointer back.
+- **In the menus the mouse moves the selection sideways.** The game treats the stick as the direction pad there once it is past half way, and the mouse is on the stick. A small movement does nothing. A flick of about 120 counts or more counts as left or right: with these settings that is what puts the stick past half way.
+- **To change anything**, copy the file, edit the copy and pass it instead. `python -B katana-recomp/tools/bindings.py YOUR-FILE` checks it without building anything and prints the table it results in.
+
+## What the game does with its controller
+
+Read from the code and then measured in the Desert level on the baseline: each control held from frame 4000 to 4350 of the scripted run, with the car's position, its facing, the camera and the sound effects started compared against the same run with nothing held.
+
+| Control | Effect | How it shows |
+| --- | --- | --- |
+| D-pad up | accelerates | 73 units travelled against 13 |
+| A | the same as D-pad up | the same path to the last digit |
+| D-pad down | brakes | the car stops within a few frames and stays stopped while it is held |
+| X | the same as D-pad down | the same path |
+| Stick or D-pad, left and right | steers | see below |
+| Stick, up and down | nothing in a level | the same path as nothing held |
+| Y | looks behind while held | the camera is on the other side of the car during the hold and back after |
+| Right trigger | fires the laser, when a target is in view | five to seven more sound effects started than the same turn without it; with no target in view, none |
+| Left trigger | nothing measurable | the published controls give it the picked-up weapon, and the script picks none up |
+| B | nothing measurable | the published controls give it the choice of target |
+
+- **The last two rows are not confirmed here.** They follow the game's default layout as players have written it down. Our scripts never hold a pickup, and the target changes by itself as cars come into view.
+- **The triggers reach the game as buttons.** The library sets a bit of the button word for each trigger, and the game turns those into two bits of its own (`0x8C04D8C0`). Whether it also uses how far a trigger is pulled has not been checked. The mouse buttons pull a trigger all the way.
+- **The stick is the direction pad in the menus.** The game sets direction bits from the stick once it is past 64 either way (`0x8C053FE0`). At the memory-unit prompt stick-left reached the same screens, with the same counts of calls, as D-pad left. In a level, stick up and down do nothing.
+- **The game reads four controllers.** `0x8C04D740` copies ports A to D every vertical blank. Katana's controller model answers on port A only, so players two to four have nothing to hold yet.
+
+## Steering
+
+**The game turns as the cube of the stick.** Turning rate while accelerating from rest, against how far the stick is from its centre (127 is the end):
+
+| Stick | 12 | 16 | 24 | 32 | 40 | 48 | 56 | 64 | 72 | 80 | 84 | 88 | 96 to 127 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Degrees a frame | 0 | 0.02 | 0.06 | 0.16 | 0.33 | 0.59 | 0.94 | 1.40 | 2.02 | 2.78 | 3.23 | 3.63 | 3.63 |
+| (stick ÷ 88)³ × 3.63 | 0.01 | 0.02 | 0.07 | 0.17 | 0.34 | 0.59 | 0.94 | 1.40 | 1.99 | 2.73 | 3.16 | 3.63 | |
+
+- Nothing happens up to 12, the cube fits within 3% from 40 to 88 (below 40 the car turns a little less, and was still gaining when the run ended), and from 88 on the car turns its fastest. So the last third of the stick's travel does nothing more, and half the stick gives a seventh of the turn.
+- D-pad left and right steer like the stick at its end.
+- A car turns on the spot. Standing, full lock is 3.58 degrees a frame, 215 degrees a second. At speed it is faster: 4.1 to 4.8 degrees a frame by the direction of travel.
+
+**The car takes time to follow the stick.** With the stick pushed to its end on one frame, a standing car's facing first moves 8 frames later on the baseline and reaches its full rate about 18 frames after that. When the stick is let go the car keeps turning for about half a second more. Sixty frames of full lock turned 199 degrees, 93% of sixty times the full rate, so a long push adds up nearly right. A short one does not: ten frames of full lock while driving turned the car's path 14 to 16 degrees, where ten times the full rate is 36 or more.
+
+### The game acts on old readings
+
+Four of those 8 frames are not the car. They are the age of the controller reading the game is acting on, and that age is an accident of loading.
+
+- **How it works.** The game copies the controller state into a ring of eight snapshots every vertical blank (`0x8C04D740`), and its own loop takes one out per pass (`0x8C04D820`). The reader moves on by one each time unless that would reach the writer. So it only catches up when the loop runs more often than the blank, which it never does for long.
+- **What follows.** While a level loads, the blank keeps writing and nothing reads. The writer goes round the ring many times, and when play starts the reader is wherever that left it: from zero to seven blanks behind, and it stays there for the level.
+- **Measured.** On the baseline the menus are played on readings one blank old and the Desert level on readings four old (all 785 reads from frame 3865 to the end of the run). With the [native file library](files.md), which starts up 21,715 cycles sooner, the menus are the same and the level is played on readings one old. A function at `0x8C04D860` that would bring the reader level with the writer is not called on the way there.
+
+| Build | Readings are | Facing first moves after | 10 degrees turned after |
+| --- | --- | --- | --- |
+| Baseline | 4 blanks old | 8 frames | 20 frames |
+| Native file library | 1 old | 5 frames | 17 frames |
+| Native file library, `SWD_FRESH_INPUT=1` | the newest | 4 frames | 16 frames |
+
+**`SWD_FRESH_INPUT=1` gives the game the newest reading every time.** [`native/swd_pad.c`](../native/swd_pad.c) stands in for the reader when [`native/pad-us-v1.001.csv`](../native/pad-us-v1.001.csv) is among a build's tables. Without the variable it runs the game's own code: the 21 startup cases gave the same summaries, to the byte, as the build without the table. With it, what a player does reaches the game on the next pass, however long loading took. That changes how the game behaves, on purpose, so it has to be asked for. The price is small: a reading written between two passes of a slow frame is skipped, where the ring would have kept it for later.
+
+Whether a console played this way cannot be told from here. The code is the game's own and the arithmetic does not depend on our runtime, but how many blanks pass during a load on real hardware decides the number, and that we have not measured.
+
+## The mouse
+
+`play/controls.txt` sets `mouse-steer = turn`: moving the mouse asks for an amount of turning, and the car should turn that much however fast the mouse moved. Three settings make that work for this game, and each was measured with the car standing: modelled mouse movement was turned into stick positions by the same code the play build runs, fed to the game frame by frame, and the turn read from the car's own facing.
+
+| Mouse movement | Asked | Stick as it comes (`mouse-ease 1`) | Over half a second (`mouse-ease 0.1`) | The same without undoing the cube |
+| --- | --- | --- | --- | --- |
+| 30 counts in 2 frames | 3.6° | 0.8° (22%) | 3.3° (91%) | 0.0° |
+| 60 in 2 | 7.2° | 0.8° (11%) | 6.7° (93%) | |
+| 120 in 4 | 14.3° | 2.7° (19%) | 13.7° (96%) | 1.8° (12%) |
+| 240 in 4 | 28.6° | 9.6° (34%) | 23.7° (83%) | |
+| 480 in 8 | 57.3° | 35.5° (62%) | 45.6° (80%) | 40.9° (71%) |
+| 120 in 20 | 14.3° | 13.8° (96%) | 14.2° (99%) | |
+| 240 in 60 | 28.6° | 29.0° (101%) | 28.8° (100%) | 0.6° (2%) |
+| 960 in 30 | 114.6° | 94.8° (83%) | 117.1° (102%) | |
+
+- **`mouse-power = 3` and `mouse-full = 88` undo the cube.** Without them a slow movement of the mouse does nothing at all (last column), because a small push on the stick turns the car by its cube.
+- **`mouse-ease = 0.1` spreads a flick over about half a second.** Handed over at once, a flick is a frame or two of full lock, which the car hardly follows (third column). Given a tenth of what is owed each frame, the turn comes out between 80% and 102% of what was asked across all eight movements.
+- **It costs time.** With `mouse-ease 0.1` nine tenths of the turn of the five flicks is done 36 to 46 frames after the mouse starts moving, on the baseline's four-blank-old readings. `0.14` was quicker by 4 or 5 frames and `0.2` by 6 to 8, and both were less faithful: 71% to 101%, and 59% to 101%.
+- **The stick settles slowly.** Each frame gives a tenth of what is still owed, so the share never quite reaches zero. For a second or two after a flick the stick sits a few steps off centre, inside the game's dead zone, where it does nothing. `KR_LOG_INPUT` shows every one of those steps.
+- **`mouse-turn = 30`** is the feel and is a guess: 30 counts ask for one frame of full turning, about 0.12 degrees a count with the car standing. A smaller number turns further for the same movement.
+
+A moving car turns faster than a standing one, by the game's own rules, so the same movement turns further at speed. `mouse-steer = wheel` is the other way to steer, where the mouse is a wheel that stays where it is put; the toolkit's page has its settings.
+
+## How it was checked
+
+- **The bindings.** Katana's own tests cover the table, the file format and both ways of steering, and stage input through SDL ([its account](https://github.com/CodaLilitari/katana-recomp/blob/main/docs/input.md#how-it-is-checked)). `tests/test_controls.py` here checks that `play/controls.txt` reads without complaint and binds what the table at the top says.
+- **In the game.** The play build was run without a display through the logos and menus into the Desert level twice: once with the controller script the startup cases use, and once with the same presses staged as key presses, mouse movement and mouse buttons through `play/controls.txt`. [play.md](play.md#input) has what was compared.
+- **The measurements** on this page are from the trace build on Linux (GCC 13.3), each control or stick position its own run of the `frames` case. Controller scripts gained a field for the stick and triggers to make them possible ([Katana's maple.md](https://github.com/CodaLilitari/katana-recomp/blob/main/docs/maple.md#headless-input)).
+
+## Not done
+
+- **A person playing it**, on Windows, with a real mouse and a real gamepad.
+- **Players two to four.** The game reads four ports and the model answers on one.
+- **Vibration.** The model has no vibration pack.
+- **Steering that does not go through the stick.** The mouse here can only do what a stick can. Turning the car by the mouse directly would mean standing in for the game's own steering code, which is a different piece of work.
+- **The left trigger and B**, confirmed by a run that picks a weapon up and one that cycles targets.
