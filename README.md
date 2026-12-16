@@ -68,6 +68,8 @@ python -B tools/swd_disc.py ls ../dc-work/game.chd
 
 To explore the disc layout without running a build, see the [EXP inspector](docs/containers.md) and [disc notes](docs/disc-notes.md).
 
+**Playing from the image.** Since 15 December the play build reads the CHD or GDI itself: `kr_play game.chd`, or start it with nothing and it finds the image or asks for it ([play.md](docs/play.md#from-the-image)). It plays only an image whose `1ST_READ.BIN` is the one the build was made from. You still need the boot file once, to build. There is no package for players yet ([handoff](docs/handoff.md)).
+
 ## What we know so far
 
 | | |

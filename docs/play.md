@@ -18,6 +18,12 @@ PATH_TO/kr_play ../dc-work/boot/1ST_READ.BIN --disc ../dc-work/tracks --cdda ../
 
 Omit `--sdl` where `pkg-config` knows SDL3. Add `--scale 3` or `--fullscreen` to taste; the default draws at 1280 × 960.
 
+### From the image
+
+Builds from Katana 7dbe099 on read the disc image itself, music included, and need neither the track folder nor `--cdda`. Give the image instead of the boot file: `PATH_TO/kr_play ../dc-work/game.chd --bindings play/controls.txt --memory ../dc-work/saves`. This is Katana's [player mode](https://github.com/CodaLilitari/katana-recomp/blob/main/docs/play.md#player-mode). The program reads `1ST_READ.BIN` from the image and plays only if its SHA-256 is the one the build was made from (`5a2e46e7…efbace0f`). It reads `options.txt` beside itself first, and writes its log to `last-run.log` there. Started with nothing, it looks in `disc.txt`, then for the only image beside it or in a `disc` folder there, and otherwise opens a file dialog. `SWD_INSTANT_FILES` and `SWD_FRESH_INPUT` still come from the environment.
+
+On Linux on 15 December, the [drive script](online.md) played this way from the CHD gave the same `KR_STATE_HASHES` as from the track folder at all 4,699 frames. A GDI made from the same image gave the same sectors and music ([Katana's notes](https://github.com/CodaLilitari/katana-recomp/blob/main/docs/disc-images.md)). Player mode has not been run on Windows yet.
+
 **On the native file library.** The same build with the game's file library replaced by [Katana's native one](files.md):
 
 ```sh

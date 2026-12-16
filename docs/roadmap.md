@@ -56,6 +56,8 @@
 - [ ] The mixer moves under the sound library and ADX replacements, unchanged: effects, voice clips, movie audio, and music from the CD audio tracks
 - [x] VMU saves as files on the baseline: Katana's memory unit, the game's own save library; the game creates its save and loads it ([saves.md](saves.md), checked by `tools/check_saves.py`)
 - [x] The save library replaced natively, making the same unit byte for byte ([saves.md](saves.md#the-native-library), `tools/check_saves.py --native`)
+- [x] Play straight from the CHD or GDI image, checked against the build's boot file ([play.md](play.md#from-the-image), Katana 7dbe099)
+- [ ] A preview package for Windows and Linux: a release build switch, `tools/package.py`, a run on Windows from Andrei's image, a private two-PC match, then Andrei decides about publishing ([handoff](handoff.md))
 
 ## Phase 3: quality of life
 
