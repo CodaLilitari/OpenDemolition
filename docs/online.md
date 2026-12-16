@@ -67,9 +67,14 @@ A frame is played at once. A reading of the other player that is not in yet is g
 
 The guesses go wrong only where the other player changes what they press: the route has player two press a key, then the stick right, back, left and back, and the trigger twice, and player one press its way through the menus. The host waited 619 to 1,911 frames in all because, with no clock to hold them, the two windows ran at different speeds and the faster one kept reaching the window.
 
-A checkpoint took 3.6 to 4.4 ms on average and a rewind 1.8 to 6.8 ms on this machine, a small cloud computer whose memory is slow: copying the renderer's 2.2 MB of recorded lists every frame is most of it. On a desktop it should be a fraction of a millisecond; the Windows check will say.
+**On Windows**, Andrei's PC (NVIDIA RTX 5070 Ti, MinGW builds), `check-rollback.bat` and `check-rollback2.bat` ran the same route with `KR_NET_LAG=100:30` on both games and a window of 10:
 
-`check-rollback.bat` runs the same on Andrei's PC with the sixteenth build and `KR_NET_LAG=100:30`, into `rollback-check`; not run yet.
+| Build | Rollbacks (host, guest) | Frames played again (host, guest) | At most at once | A checkpoint, on average | Against lockstep |
+| --- | --- | --- | ---: | ---: | --- |
+| sixteenth (Katana 6d02665) | 9, 19 | 31, 144 | 11 | 3.90 and 3.83 ms | Linux lockstep's fingerprints at all 4,899 frames; the three frames byte for byte those of Windows lockstep (the fifteenth build) |
+| seventeenth (Katana 28be268) | 10, 20 | 103, 180 | 11 | 0.15 ms both | the same |
+
+**What a checkpoint costs.** The sixteenth build's 3.9 ms a frame was most of a frame's budget once frames are played again. Timing each part showed that it scanned the 18 MB of the sparse parts (area 0, the on-chip registers) for pages that were not zero, and saved the renderer's lists word by word; Katana 28be268 looks only at pages ever touched and copies the lists whole, with the same bytes out. A checkpoint now takes 0.15 ms on Andrei's PC (0.72 ms in the cloud workspace), and a rewind 0.2 to 0.9 ms.
 
 ## Not yet
 
