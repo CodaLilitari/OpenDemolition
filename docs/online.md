@@ -1,0 +1,56 @@
+# Online play
+
+Two players, each at their own PC, play Demolition's two-player modes over the network: the game's own split screen on both PCs, one controller each. Every PC runs the whole game and only the controllers travel, six bytes a player a frame. [Katana's online page](https://github.com/CodaLilitari/katana-recomp/blob/main/docs/online.md) has how it works: lockstep with a few frames of input delay, over UDP, the host passing everyone's readings on, and a fingerprint of the whole machine compared every 30 frames so that two games out of step are caught.
+
+**Where it stands, 15 December 2026.** Two copies of the play build played the two-player route against each other on one machine, on Linux and on Windows. The two games were the same at every frame, and the same on Linux as on Windows, to the last cycle. **No match has been played between two PCs yet, and nobody has played online by hand.** That needs two people and a port the host can open; it is the next check.
+
+![The two-player battle on Tatooine, drawn by the host's window in the online check on Windows](screenshots/online-windows.jpg)
+
+*The host's window on Windows at render request 3,872 of the online check: player two's Boba Fett on the right, played from the other window. The guest's window drew the same frame, byte for byte. ([How it was made](screenshots/README.md).)*
+
+## Playing
+
+Both players need the same build, the same release of the disc (US V1.001, their own copy) and the same game options. Player one hosts:
+
+```sh
+SWD_INSTANT_FILES=1 SWD_FRESH_INPUT=1 PATH_TO/kr_play ../dc-work/boot/1ST_READ.BIN --disc ../dc-work/tracks \
+    --cdda ../dc-work/cdda --bindings play/controls.txt --host 7845 --input-delay 4
+```
+
+Player two runs the same with `--join HOST_ADDRESS:7845` in place of `--host 7845 --input-delay 4`.
+
+- **The host's UDP port 7845 must be reachable** from player two: on a home network, forward it on the router to the host's PC; on one network nothing is needed. Windows asks the host once whether the program may use the network. A relay, so that nobody has to forward anything, is planned in its own repository.
+- **The input delay** is the host's choice, and player two learns it. Each frame is 16.7 ms: 4 frames (67 ms) is what the Windows scripts use. If the window title often says it is waiting for the other player, the host raises it.
+- **The game options must match**: `SWD_INSTANT_FILES` and `SWD_FRESH_INPUT` change how the game runs ([play.md](play.md)). A build whose recompiled code differs is refused when joining; a different option is caught by the fingerprints within 30 frames, and the window title says "out of step".
+- **No memory unit.** Every PC has to start the same, and a unit is outside the machine, so Katana refuses `--memory` online, and `--load-state` too. F9 does nothing online; F5 still saves a state.
+- **Each player's own:** the window and its scale, full screen, the controls and their bindings, texture packs, the music files, sound on or off. None of these reaches the game. The frames the game reads back are drawn again on the CPU from the game's own video memory, the same at any scale and with any pack ([Katana's renderer notes](https://github.com/CodaLilitari/katana-recomp/blob/main/docs/play.md#the-gpu-renderer)), and the game sees only the disc drive's state, not the music. Checked on Linux with the drive into the Desert, 4,699 frames: the same fingerprints with and without the music files, and the same game fingerprint at every frame in real time with sound playing (SDL's dummy device, music included) as faster than real time with none. Only the host's fingerprint differs there, which holds what the mixer has played and is never compared online.
+
+Both games start from power-on together. The logos play, then the title. The game finds no memory unit and asks whether to go on without saving: Yes (Left, then A). Player one then takes the menus: 2 PLAYER GAMES (the game offers it because port B has a controller: player two's), then the mode, the arena and a contestant. Player two picks their own contestant with their own controller. Player one is port A, on the left of the split screen; player two is port B, on the right.
+
+On Andrei's PC, `Downloads\OpenDemolition-play` has the fourteenth build, `kr_play-online.exe`, with `play-online-host.bat` and `play-online-join.bat` (which asks for the host's address) and `README-online.txt`. The fifteenth build, `kr_play-online2.exe`, changes only how scripted input arrives (below), so it plays the same.
+
+## What has been checked
+
+All on 15 December 2026, with every native table (files, seed, pad and saves), `SWD_INSTANT_FILES=1`, `SWD_FRESH_INPUT=1`, `--scale 1 --unthrottled --mute`, and a fingerprint of the machine at every frame (`KR_STATE_HASHES`). Each run is two play builds on one machine, the host and the guest, playing each other over UDP on 127.0.0.1 with 3 frames of delay. Their controllers are played back from timetables (`KR_PLAY_INPUT`, [Katana's input page](https://github.com/CodaLilitari/katana-recomp/blob/main/docs/input.md#staging-input-yourself)): key presses through SDL's event queue and a gamepad through SDL's virtual joystick, the same way in as a person's.
+
+| Run | Where | Frames | The two games | Against Linux |
+| --- | --- | ---: | --- | --- |
+| The drive: the host drives into the Desert ([state.md](state.md#the-play-build)), the guest presses nothing | Linux (Katana [10cc555](https://github.com/CodaLilitari/katana-recomp/commit/10cc555)) | 4,700 | the same at all 4,699 safe points | |
+| Two players: the route below | Linux (the same build) | 4,900 | the same at all 4,899; frames 3,700, 3,872 and 4,000 the same byte for byte | |
+| Two players, `check-online.bat` | Windows, the fourteenth build | 4,900 | the same at all 4,899; the three frames the same | the same to safe point 3,963, then different: the scripted stick, below |
+| Two players, `check-online2.bat` | Windows, the fifteenth build (Katana [d92069d](https://github.com/CodaLilitari/katana-recomp/commit/d92069d)) | 4,900 | the same at all 4,899; the three frames the same | the same at all 4,899, to the last cycle |
+
+**The two-player route** is the one the README's [two-player picture](screenshots/README.md) comes from (`TWO_PLAYERS` in [`tools/screenshots.py`](../tools/screenshots.py)), split between the two machines. The host plays player one with keys: Start through the logos and the title, Yes to going on without a memory unit, 2 PLAYER GAMES, Battle Versus, the objective, Tatooine and a contestant, and A to start the battle. The guest plays player two: J for a contestant at frame 2,700, then in the battle Up held from 3,700 and a pretend gamepad plugged in at 3,900, its stick right and back, left and back, and the right trigger twice, while player one waits.
+
+**The end of the two-player runs** on both systems: cycle 16,329,724,691, fingerprints `0db2fe7b2ad5ed12` (the game) and `b2e83a96d71aca89` (the host's devices), 4,254 render requests and 12,935,498 triangles on each machine, and 2 frames the game read back, drawn again on the CPU. The frames drawn on Windows (NVIDIA RTX 5070 Ti, driver 621.47) and on Linux (Mesa's llvmpipe 25.2 under Xvfb) differ only by the GPU: at every pixel within 8/255, with 64% to 70% of them identical. The Windows run took about 40 seconds for both games together.
+
+**The scripted stick on Windows.** In the fourteenth build's run the guest's pretend stick went right at frame 3,900 and never came back at 3,960, so the two-player battle went on differently than on Linux from safe point 3,964. The two games were still the same as each other: what travels is each machine's readings, so whatever player two's PC read, both games got. The cause was SDL: while a window does not have the keyboard, SDL drops a gamepad's moves away from where it first saw each stick, and the timetable plugged the pad in and pushed it in the same frame, so SDL took the push for the middle. The window was behind another, as a window started by a script can be. A small SDL program with a hidden window showed the same on Linux. Katana d92069d lets scripted input through wherever the window is; a person's gamepad still steers nothing while the window is in the background, except back to the middle. The fifteenth build's `check-pad2.bat` logged the stick back at frame 3,960, as on Linux.
+
+## Not yet
+
+- **A match between two PCs**, over the internet: the next check, with Andrei.
+- **Three and four players**: Katana takes up to four, but MULTI PLAYER GAMES has never been tried, online or off.
+- **Rollback**, so that nobody waits for a late reading: the game goes on with a guess and plays the frames again when the reading differs. It needs a snapshot every frame to be cheap.
+- **Each player's view full screen** instead of the split screen, which is the game's own drawing.
+- **A relay and a lobby**, so that nobody needs an address or a forwarded port.
+- **A stricter build check.** Joining compares a digest of the recompiled code's addresses; two builds of the same code with different native tables or a different Katana pass it, and differences show up only as fingerprints out of step.

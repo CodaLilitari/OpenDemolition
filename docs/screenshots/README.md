@@ -13,6 +13,7 @@ The pictures on the [README](../../README.md) are frames drawn by OpenDemolition
 | [yavin4.jpg](yavin4.jpg) | Yavin 4: the temple steps | `yavin4` | 3,300 |
 | [cloud-city.jpg](cloud-city.jpg) | Cloud City: an opponent ahead | `cloudcity` | 3,200 |
 | [two-players.jpg](two-players.jpg) | Two players on Tatooine: player one waits in the X-34 Landspeeder, player two flies Boba Fett towards the huts | `two-players` | 3,872 |
+| [online-windows.jpg](online-windows.jpg) | The same battle played online: the host's window on Windows, player two in the other window | `check-online2.bat` | 3,872 |
 
 ## How they were made
 
@@ -25,6 +26,8 @@ On 15 December 2026, with [`tools/screenshots.py`](../../tools/screenshots.py):
 - **Saved** as JPEG at quality 88 with full colour resolution, by Pillow.
 
 **The two-player picture** was made the same way the same day, from a script of its own (`TWO_PLAYERS` in the tool): a second controller in port B, 2 PLAYER GAMES, Battle Versus on Tatooine and a contestant each, then player two flies, steers and fires while player one waits. It needs Katana 2af2a47, whose controller model answers on ports B to D; the build was the one above with that controller model linked in. The same route was also played as live input, the keyboard for player one and an SDL gamepad for player two ([controls.md](../controls.md#two-players)), and all 31 frames saved from the two runs, this one among them, were the same byte for byte.
+
+**The online picture** is the frame the host's window drew for render request 3,872 in the fifteenth Windows build's online check (`check-online2.bat`, [online.md](../online.md#what-has-been-checked)) on 15 December 2026: OpenDemolition aa62ebb with Katana d92069d, MinGW, SDL 3.4.22, OpenGL 3.3 on an NVIDIA RTX 5070 Ti (driver 621.47), `--scale 1`. Two play builds on one PC played the two-player route against each other over UDP on 127.0.0.1, player two's controls played back in the second window; the guest's window drew the same frame, byte for byte. Saved as JPEG at quality 88 with full colour resolution, by Pillow, from the host's PPM.
 
 To make them again from your own disc, with a play build from [play.md](../play.md):
 

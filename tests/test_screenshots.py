@@ -13,14 +13,18 @@ import check_startup  # noqa: E402
 import screenshots  # noqa: E402
 
 FOLDER = ROOT / "docs/screenshots"
+# Pictures there that tools/screenshots.py does not make; each has a row and a paragraph in its README.
+ELSEWHERE = {"online-windows"}       # the host's window in the Windows online check (docs/online.md)
 
 
 class Screenshots(unittest.TestCase):
     def test_every_picture_is_made_by_the_tool_and_described(self):
         names = {name for name, _, _, _ in screenshots.SHOTS}
-        self.assertEqual({p.stem for p in FOLDER.glob("*.jpg")}, names)
+        self.assertEqual({p.stem for p in FOLDER.glob("*.jpg")}, names | ELSEWHERE)
         self.assertEqual(set(p.suffix for p in FOLDER.iterdir()), {".jpg", ".md"})
         notes = (FOLDER / "README.md").read_text(encoding="utf-8")
+        for name in ELSEWHERE:
+            self.assertIn(f"| [{name}.jpg]({name}.jpg) | ", notes, name)
         for name, case, request, _ in screenshots.SHOTS:
             row = re.search(rf"^\| \[{re.escape(name)}\.jpg\]\({re.escape(name)}\.jpg\) \| [^|]+ \| `([\w-]+)` \| ([\d,]+) \|$",
                             notes, re.M)

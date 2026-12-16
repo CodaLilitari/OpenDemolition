@@ -81,8 +81,9 @@
 - [x] Quick save and load in the play build (F5, F9), with the renderer's own state (Katana 1a4166a)
 - [x] Windows and Linux compared frame for frame: the same at every frame but for the frames the game reads back from the GPU ([state.md](state.md#linux-and-windows))
 - [x] The frames the game reads back made the same on every host, drawn again on the CPU (Katana 034502a): Linux and Windows the same at every frame, and the same state file byte for byte
-- [ ] Lockstep over UDP with input delay, two processes on one machine first, a desync caught by the fingerprints
-- [ ] The game's 2 to 4 player modes over the internet: lockstep with input delay first, then rollback through GGPO
+- [x] Lockstep over UDP with input delay, two processes on one machine first, a desync caught by the fingerprints (Katana 10cc555): the two-player route played between two play builds, the same at every frame on Linux and on Windows, and Linux and Windows the same ([online.md](online.md))
+- [ ] A match between two PCs over the internet, with Andrei
+- [ ] Rollback: go on with a guess and play the frames again when a reading differs, from a snapshot taken every frame
 - [ ] Each player sees their own viewport full screen instead of a split screen
 - [ ] A lobby and relay server later, in its own repository
 
