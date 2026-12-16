@@ -1,8 +1,8 @@
 # Online play
 
-Two players, each at their own PC, play Demolition's two-player modes over the network: the game's own split screen on both PCs, one controller each. Every PC runs the whole game and only the controllers travel, six bytes a player a frame. [Katana's online page](https://github.com/CodaLilitari/katana-recomp/blob/main/docs/online.md) has how it works: lockstep with a few frames of input delay, over UDP, the host passing everyone's readings on, and a fingerprint of the whole machine compared every 30 frames so that two games out of step are caught.
+Two players, each at their own PC, play Demolition's two-player modes over the network: the game's own split screen on both PCs, one controller each. Every PC runs the whole game and only the controllers travel, six bytes a player a frame. [Katana's online page](https://github.com/CodaLilitari/katana-recomp/blob/main/docs/online.md) has how it works: lockstep with a few frames of input delay, over UDP, the host passing everyone's readings on, and a fingerprint of the whole machine compared every 30 frames so that two games out of step are caught. With `--rollback` nobody waits at all: what the other player does is guessed until it arrives, and frames are played again unseen when a guess was wrong ([below](#rollback)).
 
-**Where it stands, 15 December 2026.** Two copies of the play build played the two-player route against each other on one machine, on Linux and on Windows. The two games were the same at every frame, and the same on Linux as on Windows, to the last cycle. **No match has been played between two PCs yet, and nobody has played online by hand.** That needs two people and a port the host can open; it is the next check.
+**Where it stands, 15 December 2026.** Two copies of the play build played the two-player route against each other on one machine, on Linux and on Windows. The two games were the same at every frame, and the same on Linux as on Windows, to the last cycle. With rollback over a line made long and uneven (100 to 130 ms each way), they rolled back up to 12 times and still ended with lockstep's game at every frame. **No match has been played between two PCs yet, and nobody has played online by hand.** That needs two people and a port the host can open; it is the next check.
 
 ![The two-player battle on Tatooine, drawn by the host's window in the online check on Windows](screenshots/online-windows.jpg)
 
@@ -27,7 +27,7 @@ Player two runs the same with `--join HOST_ADDRESS:7845` in place of `--host 784
 
 Both games start from power-on together. The logos play, then the title. The game finds no memory unit and asks whether to go on without saving: Yes (Left, then A). Player one then takes the menus: 2 PLAYER GAMES (the game offers it because port B has a controller: player two's), then the mode, the arena and a contestant. Player two picks their own contestant with their own controller. Player one is port A, on the left of the split screen; player two is port B, on the right.
 
-On Andrei's PC, `Downloads\OpenDemolition-play` has the fourteenth build, `kr_play-online.exe`, with `play-online-host.bat` and `play-online-join.bat` (which asks for the host's address) and `README-online.txt`. The fifteenth build, `kr_play-online2.exe`, changes only how scripted input arrives (below), so it plays the same.
+On Andrei's PC, `Downloads\OpenDemolition-play` has the fourteenth build, `kr_play-online.exe`, with `play-online-host.bat` and `play-online-join.bat` (which asks for the host's address) and `README-online.txt`. The fifteenth build, `kr_play-online2.exe`, changes only how scripted input arrives (below), so it plays the same. The sixteenth, `kr_play-rollback.exe`, has rollback: `play-rollback-host.bat` (2 frames of delay, a window of 8) and `play-rollback-join.bat`, with `README-rollback.txt`; both players need it.
 
 ## What has been checked
 
@@ -46,11 +46,37 @@ All on 15 December 2026, with every native table (files, seed, pad and saves), `
 
 **The scripted stick on Windows.** In the fourteenth build's run the guest's pretend stick went right at frame 3,900 and never came back at 3,960, so the two-player battle went on differently than on Linux from safe point 3,964. The two games were still the same as each other: what travels is each machine's readings, so whatever player two's PC read, both games got. The cause was SDL: while a window does not have the keyboard, SDL drops a gamepad's moves away from where it first saw each stick, and the timetable plugged the pad in and pushed it in the same frame, so SDL took the push for the middle. The window was behind another, as a window started by a script can be. A small SDL program with a hidden window showed the same on Linux. Katana d92069d lets scripted input through wherever the window is; a person's gamepad still steers nothing while the window is in the background, except back to the middle. The fifteenth build's `check-pad2.bat` logged the stick back at frame 3,960, as on Linux.
 
+## Rollback
+
+Add `--rollback FRAMES` on each PC (8 to 10 is plenty), and the host can lower the delay to 2 or 3:
+
+```sh
+... --host 7845 --input-delay 2 --rollback 8           # player one
+... --join HOST_ADDRESS:7845 --rollback 8             # player two
+```
+
+A frame is played at once. A reading of the other player that is not in yet is guessed (they go on doing what they last did), and the PC takes a [rewind checkpoint](state.md#rewinding) every frame. When the reading comes and differs from the guess, the PC goes back to the frame before and plays the frames since again at once, unseen, with the right readings; then the game goes on, on the right course. A PC never gets more than FRAMES frames past what it has from the other; past that it waits, as in lockstep. The readings and the frames they apply to are the same as lockstep's with the same delay, so the game that ends up played is the same, frame for frame.
+
+**Checked on 15 December 2026**, on Linux, with the same build, options and route as above (Katana [6d02665](https://github.com/CodaLilitari/katana-recomp/commit/6d02665)), the host and the guest both with `--rollback`, and every packet held back on the way:
+
+| The line, each way | Window | Rollbacks (host, guest) | Frames played again (host, guest) | At most at once | Against lockstep |
+| --- | ---: | --- | --- | ---: | --- |
+| 60 ms and up to 20 more, through a relay | 8 | 3, 4 | 15, 13 | 9 | the same at all 4,899 frames, and the three frames byte for byte |
+| 100 ms and up to 30 more, through a relay | 10 | 2, 10 | 13, 50 | 9 | the same at all 4,899 frames, and the three frames byte for byte |
+| 100 ms and up to 30 more, `KR_NET_LAG=100:30` | 10 | 7, 12 | 39, 56 | 11 | the same at all 4,899 frames, and the three frames byte for byte |
+
+The guesses go wrong only where the other player changes what they press: the route has player two press a key, then the stick right, back, left and back, and the trigger twice, and player one press its way through the menus. The host waited 619 to 1,911 frames in all because, with no clock to hold them, the two windows ran at different speeds and the faster one kept reaching the window.
+
+A checkpoint took 3.6 to 4.4 ms on average and a rewind 1.8 to 6.8 ms on this machine, a small cloud computer whose memory is slow: copying the renderer's 2.2 MB of recorded lists every frame is most of it. On a desktop it should be a fraction of a millisecond; the Windows check will say.
+
+`check-rollback.bat` runs the same on Andrei's PC with the sixteenth build and `KR_NET_LAG=100:30`, into `rollback-check`; not run yet.
+
 ## Not yet
 
 - **A match between two PCs**, over the internet: the next check, with Andrei.
 - **Three and four players**: Katana takes up to four, but MULTI PLAYER GAMES has never been tried, online or off.
-- **Rollback**, so that nobody waits for a late reading: the game goes on with a guess and plays the frames again when the reading differs. It needs a snapshot every frame to be cheap.
+- **Keeping time with the other PC.** A PC ahead of the other guesses more and rolls back more; only the window holds it back.
+- **Cheaper checkpoints.** The renderer's recorded lists could be kept by reference instead of copied every frame.
 - **Each player's view full screen** instead of the split screen, which is the game's own drawing.
 - **A relay and a lobby**, so that nobody needs an address or a forwarded port.
 - **A stricter build check.** Joining compares a digest of the recompiled code's addresses; two builds of the same code with different native tables or a different Katana pass it, and differences show up only as fingerprints out of step.

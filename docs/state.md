@@ -51,6 +51,18 @@ Katana [034502a](https://github.com/CodaLilitari/katana-recomp/commit/034502a) d
 
 The two states written at safe point 4300, one by each host, were the same file, byte for byte (29,511,131 bytes). Windows from Linux's state drew render requests 3700, 3800 and 3879 byte for byte as Windows from power-on did. **The same build runs this game the same on both hosts, frame for frame, picture of the transitions included.**
 
+## Rewinding
+
+Rollback ([online.md](online.md#rollback)) needs a checkpoint every frame, and Katana [b092b7e](https://github.com/CodaLilitari/katana-recomp/commit/b092b7e) makes one cheap: it copies only the 4 KB pages of main, video and sound memory that were written since the last, and the small parts ([Katana's state.md](https://github.com/CodaLilitari/katana-recomp/blob/main/docs/state.md#rewinding)). On this game, while driving in the Desert, a frame writes about 650 KB of main RAM (at most 800 KB), 5 KB of sound memory and no video memory; the renderer's recorded lists (2.2 MB) are most of the rest.
+
+**Checked on 15 December 2026** with a headless trace build of that Katana and every native table, on all 21 reference cases, each run twice: plainly with `KR_STATE_HASHES`, and with `KR_STATE_REWIND=10:4 KR_STATE_VERIFY_PAGES=1`, which takes a checkpoint at every safe point, goes back 4 at every tenth reached for the first time, and compares every page not marked as written at every checkpoint.
+
+| Cases | Safe points | Rewinds | Safe points gone through again | Different when gone through again | Pages written and not marked | Fingerprints against the plain run |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| all 21, from `logos` to `steer` | 86,430 | 8,643 | 34,572 | 0 | 0 | the same at every safe point |
+
+So every place that writes this game's memory marks it, the movies' included, and going back and on again changes nothing. The play build with the same marks drove into the Desert with the same fingerprints as the build before them at all 4,699 frames.
+
 ## What this does not show yet
 
 - **Other hosts and compilers**: macOS, ARM, a Clang build of the play program.
