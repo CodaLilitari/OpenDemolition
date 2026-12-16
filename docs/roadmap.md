@@ -80,7 +80,7 @@
 - [x] [Save states](state.md) and a fingerprint of the machine every frame (Katana 322468c, headless): rewinds and a load in a new process go on the same, frame for frame, and taking them changes nothing
 - [x] Quick save and load in the play build (F5, F9), with the renderer's own state (Katana 1a4166a)
 - [x] Windows and Linux compared frame for frame: the same at every frame but for the frames the game reads back from the GPU ([state.md](state.md#linux-and-windows))
-- [ ] The frames the game reads back made the same on every host
+- [x] The frames the game reads back made the same on every host, drawn again on the CPU (Katana 034502a): Linux and Windows the same at every frame, and the same state file byte for byte
 - [ ] Lockstep over UDP with input delay, two processes on one machine first, a desync caught by the fingerprints
 - [ ] The game's 2 to 4 player modes over the internet: lockstep with input delay first, then rollback through GGPO
 - [ ] Each player sees their own viewport full screen instead of a split screen

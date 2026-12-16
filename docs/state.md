@@ -40,8 +40,19 @@ The two builds' fingerprints, frame by frame, from power-on:
 
 `tools/state_diff.py` on the two states at 4300 found one part different: video RAM, 23,066 of 8,388,608 bytes, in 4,651 runs from `0xA527FE0E` to `0xA56CEDDA`, each word a step of one in one colour channel. Everything else, including main RAM, sound RAM, the context and every device, was the same byte for byte. Those must be frames the game read back: the play build writes the GPU's pixels into video RAM only when the game reads a frame it drew (`0x8C057EC0` copies the frame on display for its transitions, [library-boundary.md](library-boundary.md)), and llvmpipe and NVIDIA round a few pixels differently. Safe point 3062 is the first frame after one such read whose pixels differ. **So the game itself runs the same on both hosts, frame for frame; only the pixels of a frame read back from a GPU differ.** From Linux's state, Windows went on with Linux's fingerprints, and drew the same three frames as from its own: the arena does not show the frame read back.
 
+### With the frames read back drawn on the CPU
+
+Katana [034502a](https://github.com/CodaLilitari/katana-recomp/commit/034502a) draws a frame the game reads back again with the CPU preview's reference renderer, instead of taking the GPU's picture. In the drive above the game read back two frames (at its transitions), and each was drawn again from the same lists as the GPU had drawn it. The thirteenth build (`kr_play-readback.exe`, `check-readback.bat`, on Andrei's PC) and the same Katana on Linux, the same drive to frame 4700:
+
+| | Safe points | Lines that differ |
+| --- | --- | --- |
+| Linux and Windows, each from power-on | 1 to 4699 | none: cycle count and both fingerprints the same at every one |
+| Windows from Linux's state at 4300, and Linux | 4300 to 4699 | none |
+
+The two states written at safe point 4300, one by each host, were the same file, byte for byte (29,511,131 bytes). Windows from Linux's state drew render requests 3700, 3800 and 3879 byte for byte as Windows from power-on did. **The same build runs this game the same on both hosts, frame for frame, picture of the transitions included.**
+
 ## What this does not show yet
 
-- **The frames this game reads back** must be made the same on every host before two players can compare fingerprints. After a load they are also the last frame drawn before it.
+- **Other hosts and compilers**: macOS, ARM, a Clang build of the play program.
 - **The game's own reading of the clock.** The runs agree because the runtime's time is virtual; whether that holds over a whole match with four players is not checked.
 - **Memory units** are left as they are by a load, as a real one would be.
