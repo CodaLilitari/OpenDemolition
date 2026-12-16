@@ -84,6 +84,7 @@
 - [x] Lockstep over UDP with input delay, two processes on one machine first, a desync caught by the fingerprints (Katana 10cc555): the two-player route played between two play builds, the same at every frame on Linux and on Windows, and Linux and Windows the same ([online.md](online.md))
 - [x] Rewind checkpoints that copy only the pages written (Katana b092b7e): all 21 cases rewound every 10 frames, every page checked, nothing different ([state.md](state.md#rewinding))
 - [x] Rollback (Katana 6d02665): the two-player route over 60 to 130 ms of line each way, up to 12 rollbacks, the same game as lockstep at every frame ([online.md](online.md#rollback))
+- [x] Keeping time with the other PC (Katana 25e6ae2): the longest rollback 3 frames instead of 7 on a 60 to 70 ms line
 - [ ] A match between two PCs over the internet, with Andrei
 - [ ] Each player sees their own viewport full screen instead of a split screen
 - [ ] A lobby and relay server later, in its own repository

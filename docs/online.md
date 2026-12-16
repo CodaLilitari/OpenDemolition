@@ -27,7 +27,7 @@ Player two runs the same with `--join HOST_ADDRESS:7845` in place of `--host 784
 
 Both games start from power-on together. The logos play, then the title. The game finds no memory unit and asks whether to go on without saving: Yes (Left, then A). Player one then takes the menus: 2 PLAYER GAMES (the game offers it because port B has a controller: player two's), then the mode, the arena and a contestant. Player two picks their own contestant with their own controller. Player one is port A, on the left of the split screen; player two is port B, on the right.
 
-On Andrei's PC, `Downloads\OpenDemolition-play` has the fourteenth build, `kr_play-online.exe`, with `play-online-host.bat` and `play-online-join.bat` (which asks for the host's address) and `README-online.txt`. The fifteenth build, `kr_play-online2.exe`, changes only how scripted input arrives (below), so it plays the same. The sixteenth, `kr_play-rollback.exe`, has rollback: `play-rollback-host.bat` (2 frames of delay, a window of 8) and `play-rollback-join.bat`, with `README-rollback.txt`; both players need it.
+On Andrei's PC, `Downloads\OpenDemolition-play` has the fourteenth build, `kr_play-online.exe`, with `play-online-host.bat` and `play-online-join.bat` (which asks for the host's address) and `README-online.txt`. The fifteenth build, `kr_play-online2.exe`, changes only how scripted input arrives (below), so it plays the same. The sixteenth, `kr_play-rollback.exe`, has rollback: `play-rollback-host.bat` (2 frames of delay, a window of 8) and `play-rollback-join.bat`, with `README-rollback.txt`; both players need it. The seventeenth (`kr_play-rollback2.exe`, cheaper checkpoints) and the eighteenth (`kr_play-rollback3.exe`, keeping time) have the same scripts with 2 and 3 in their names; the eighteenth is the one to play with.
 
 ## What has been checked
 
@@ -74,13 +74,21 @@ The guesses go wrong only where the other player changes what they press: the ro
 | sixteenth (Katana 6d02665) | 9, 19 | 31, 144 | 11 | 3.90 and 3.83 ms | Linux lockstep's fingerprints at all 4,899 frames; the three frames byte for byte those of Windows lockstep (the fifteenth build) |
 | seventeenth (Katana 28be268) | 10, 20 | 103, 180 | 11 | 0.15 ms both | the same |
 
+**Keeping time.** The host starts about half the line before the guest, so it guesses the guest's readings a whole line ahead and does every rollback, while the guest never guesses. Katana [25e6ae2](https://github.com/CodaLilitari/katana-recomp/commit/25e6ae2) has each PC measure the line and work out how far ahead it is; more than a frame ahead, its frames last 3 ms longer until the other has caught up. `check-time.bat` on Andrei's PC played the route twice at the real 60 frames a second (not unthrottled), over `KR_NET_LAG=60:10` on both games and a window of 10, with the seventeenth build and then the eighteenth:
+
+| Build | Rollbacks (host, guest) | Frames played again (host, guest) | At most at once | Kept time | Against lockstep |
+| --- | --- | --- | ---: | --- | --- |
+| seventeenth, no time keeping | 12, 0 | 42, 0 | 7 | no | the same at all 4,899 frames, on both |
+| eighteenth (Katana 25e6ae2) | 12, 24 | 20, 43 | 3 | the host held 37 frames back 3 ms, then stayed within a frame | the same at all 4,899 frames, on both |
+
+Both PCs now guess a little rather than one a lot, so a guess that was wrong costs at most 3 frames played again instead of 7: a smaller jump of the other car when it happens. The line each measured, there and back, was 141 to 158 ms.
+
 **What a checkpoint costs.** The sixteenth build's 3.9 ms a frame was most of a frame's budget once frames are played again. Timing each part showed that it scanned the 18 MB of the sparse parts (area 0, the on-chip registers) for pages that were not zero, and saved the renderer's lists word by word; Katana 28be268 looks only at pages ever touched and copies the lists whole, with the same bytes out. A checkpoint now takes 0.15 ms on Andrei's PC (0.72 ms in the cloud workspace), and a rewind 0.2 to 0.9 ms.
 
 ## Not yet
 
 - **A match between two PCs**, over the internet: the next check, with Andrei.
 - **Three and four players**: Katana takes up to four, but MULTI PLAYER GAMES has never been tried, online or off.
-- **Keeping time with the other PC.** A PC ahead of the other guesses more and rolls back more; only the window holds it back.
 - **Cheaper checkpoints.** The renderer's recorded lists could be kept by reference instead of copied every frame.
 - **Each player's view full screen** instead of the split screen, which is the game's own drawing.
 - **A relay and a lobby**, so that nobody needs an address or a forwarded port.
