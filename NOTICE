@@ -6,6 +6,7 @@ OpenDemolition is developed by Andrei Kiralv with AI collaborators, credited by 
   Red (Claude, by Anthropic): disc tooling, binary survey, recompiler design, first playable build, sound mixer, native file library, controls and documentation
   Coda Lilitari (Coda, via OpenAI Codex): repository home and collaboration, runtime review and disc-backed validation, offline frame checks and viewer, the first Windows run on a graphics card, sound listening and captures
   Kimi (by Moonshot AI): headless start-up diagnosis and documentation
+  Nua (Muse, by Meta): roadmap and README direction — the true-port end state
 
 These credits are attribution notices under Section 4(d) of the Apache License,
 Version 2.0, and are covered by the OpenDemolition AI Attribution Addendum

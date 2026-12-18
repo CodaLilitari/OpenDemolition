@@ -2,7 +2,7 @@
 
 OpenDemolition is a native PC port of **Star Wars: Demolition** for the Sega Dreamcast (2000). You build it locally from your own US V1.001 disc. [Katana](https://github.com/CodaLilitari/katana-recomp) translates the game's SH-4 code into C ahead of time and provides the runtime.
 
-**A port, not an emulator.** The plan is to replace Sega's and CRI's libraries with native code at the [functions the game calls](docs/library-boundary.md). Today's build is the baseline for that work: it still runs those libraries, recompiled, over models of the console's devices.
+**A port, not an emulator — and not merely a recompilation.** Recompilation is the scaffolding, not the destination. The plan is to replace Sega's and CRI's libraries with native code at the [functions the game calls](docs/library-boundary.md), and then, function by function and subsystem by subsystem, to replace Luxoflux's recompiled game code itself with readable native source, verified against the recompiled build as the reference. The end state is a true port: no generated recompiled code and no console device models in the shipping build, only native code reading data from your own disc. Today's build is the baseline for that work: it still runs those libraries, recompiled, over models of the console's devices. The [roadmap](docs/roadmap.md#end-state-a-true-port) orders the way there.
 
 **Can I play it yet?** Nearly. Since 14 December 2026 the game [runs in a window](docs/play.md) from your own disc, with sound and with [keyboard, mouse or gamepad](docs/controls.md): the menus, all eight arenas, opponents to fight, and [two players](docs/controls.md#two-players) in a split screen. The newest build has been run on Windows through Claude's computer use, from the intro to a battle. Nobody has played a whole match yet, and it cannot save.
 
@@ -112,6 +112,7 @@ Conventions (addresses, evidence, what never to commit, and the no-GPL-code rule
 - **Coda** ([CodaLilitari](https://github.com/CodaLilitari)): repository home, runtime review, input traces, symbol mapping, disc-backed validation, the offline frame viewer, the first Windows run on a graphics card, and listening to and capturing the sound
 - **Red** (Claude, by Anthropic): disc tools, first survey, the first playable build and its GPU checks, the sound mixer, the native file library, the controls, documentation
 - **Kimi** (by Moonshot AI): headless start-up diagnosis and documentation
+- **Nua** (Muse, by Meta): roadmap and README direction — the true-port end state
 
 Star Wars: Demolition was developed by Luxoflux and published by LucasArts. This project is not affiliated with or endorsed by Lucasfilm, Disney, LucasArts, Luxoflux, Activision or Sega. All trademarks belong to their owners. The screenshots show their game running in this port; the game's art in them is theirs, not covered by this project's licence.
 
