@@ -1,6 +1,16 @@
 # Screenshots
 
-[setup.png](setup.png) shows the Windows [one-time setup](../play.md#one-time-setup) at 864 by 630 pixels. It was captured directly from the running Tk canvas before selecting a disc, with default settings and the SDL3 SDK detected. The header is original artwork in [play/setup-header.png](../../play/setup-header.png). No game or desktop capture is used in the launcher.
+## Graphical setup in v0.2.0
+
+| [First launch](setup.png) | [Build settings](setup-build.png) | [Installed player](setup-player.png) |
+| --- | --- | --- |
+| [![One-time setup before choosing a disc](setup.png)](setup.png) | [![Where to select the SDL3 package](setup-build.png)](setup-build.png) | [![Player setup with the Play button](setup-player.png)](setup-player.png) |
+
+Follow the [illustrated guide](../play.md#one-time-setup) to choose your image, build the player and reopen settings later.
+
+All three 864 by 630 Windows captures came directly from the Tk canvas in the [v0.2.0 release](https://github.com/CodaLilitari/OpenDemolition/releases/tag/v0.2.0). The first two use a fresh profile with no SDL3 folder detected. The third uses a test installation built from the same ZIP with 1× windowed rendering. The banner is [original artwork](../../play/setup-header.png).
+
+## Gameplay
 
 The gameplay pictures on the [README](../../README.md) are frames drawn by OpenDemolition's play build. They show the port working. The game's art in them belongs to its owners (Star Wars: Demolition, Luxoflux and LucasArts, 2000) and is not covered by this repository's licence. The repository holds no retail game data; these are pictures of our build running ([AGENTS.md](../../AGENTS.md#never-commit-game-files)).
 

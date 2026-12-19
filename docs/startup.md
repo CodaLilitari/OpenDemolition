@@ -1,5 +1,7 @@
 # Reproducing OpenDemolition startup and the level loop
 
+**Here to play?** Follow [one-time setup](play.md#one-time-setup). The launcher handles extraction and compilation. This page covers the separate developer tests.
+
 These tests use the [US V1.001 disc and executable](../data/known-files.json). The game runs entirely from local inputs. Keep the image, extracted files, generated C, executable and logs outside the checkout. The checks report numbers and addresses only.
 
 ## Build once

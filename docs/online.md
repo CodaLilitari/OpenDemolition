@@ -10,7 +10,18 @@ Two players, each at their own PC, play Demolition's two-player modes over the n
 
 ## Playing
 
-Both players need the same build, the same release of the disc (US V1.001, their own copy) and the same game options. Player one hosts:
+Use the same game build and options on both computers. Each player needs their own US V1.001 image. After [graphical setup](play.md#one-time-setup), open a terminal in the **player folder** shown by [Setup.pyw](play.md#reopen-setup). Pass the network flags to the installed player. The setup launcher handles setup and updates only.
+
+| System | Host | Join |
+| --- | --- | --- |
+| Windows PowerShell | `.\OpenDemolition.exe --host 7845 --input-delay 4` | `.\OpenDemolition.exe --join HOST_ADDRESS:7845` |
+| Linux | `./OpenDemolition --host 7845 --input-delay 4` | `./OpenDemolition --join HOST_ADDRESS:7845` |
+
+Replace `HOST_ADDRESS` with the host's address. The commands use the [player's network options](https://github.com/CodaLilitari/katana-recomp/blob/b5047eaa88b27c0a8d1f27ee75d96c2c8ebed8f9/runtime/play/kr_play.c). Two-PC play with this release remains unverified.
+
+### Manual builds with extracted tracks
+
+The historical test build below used two optional native hooks. Both players need the same hooks and settings. Player one hosts with
 
 ```sh
 SWD_INSTANT_FILES=1 SWD_FRESH_INPUT=1 PATH_TO/kr_play ../dc-work/boot/1ST_READ.BIN --disc ../dc-work/tracks \
@@ -19,15 +30,17 @@ SWD_INSTANT_FILES=1 SWD_FRESH_INPUT=1 PATH_TO/kr_play ../dc-work/boot/1ST_READ.B
 
 Player two runs the same with `--join HOST_ADDRESS:7845` in place of `--host 7845 --input-delay 4`.
 
+### Connection and game settings
+
 - **The host's UDP port 7845 must be reachable** from player two: on a home network, forward it on the router to the host's PC; on one network nothing is needed. Windows asks the host once whether the program may use the network. A relay, so that nobody has to forward anything, is planned in its own repository.
 - **The input delay** is the host's choice, and player two learns it. Each frame is 16.7 ms: 4 frames (67 ms) is what the Windows scripts use. If the window title often says it is waiting for the other player, the host raises it.
 - **The game options must match**: `SWD_INSTANT_FILES` and `SWD_FRESH_INPUT` change how the game runs ([play.md](play.md)). A build whose recompiled code differs is refused when joining; a different option is caught by the fingerprints within 30 frames, and the window title says "out of step".
-- **No memory unit.** Every PC has to start the same, and a unit is outside the machine, so Katana refuses `--memory` online, and `--load-state` too. F9 does nothing online; F5 still saves a state.
+- **Saves are offline only.** The player ignores the launcher's saved `--memory` option during online play. Leave `options.txt` in place. Explicit `--memory` and `--load-state` flags are rejected online. F9 is disabled. F5 still saves a state.
 - **Each player's own:** the window and its scale, full screen, the controls and their bindings, texture packs, the music files, sound on or off. None of these reaches the game. The frames the game reads back are drawn again on the CPU from the game's own video memory, the same at any scale and with any pack ([Katana's renderer notes](https://github.com/CodaLilitari/katana-recomp/blob/main/docs/play.md#the-gpu-renderer)), and the game sees only the disc drive's state, not the music. Checked on Linux with the drive into the Desert, 4,699 frames: the same fingerprints with and without the music files, and the same game fingerprint at every frame in real time with sound playing (SDL's dummy device, music included) as faster than real time with none. Only the host's fingerprint differs there, which holds what the mixer has played and is never compared online.
 
 Both games start from power-on together. The logos play, then the title. The game finds no memory unit and asks whether to go on without saving: Yes (Left, then A). Player one then takes the menus: 2 PLAYER GAMES (the game offers it because port B has a controller: player two's), then the mode, the arena and a contestant. Player two picks their own contestant with their own controller. Player one is port A, on the left of the split screen; player two is port B, on the right.
 
-On Andrei's PC, `Downloads\OpenDemolition-play` has the fourteenth build, `kr_play-online.exe`, with `play-online-host.bat` and `play-online-join.bat` (which asks for the host's address) and `README-online.txt`. The fifteenth build, `kr_play-online2.exe`, changes only how scripted input arrives (below), so it plays the same. The sixteenth, `kr_play-rollback.exe`, has rollback: `play-rollback-host.bat` (2 frames of delay, a window of 8) and `play-rollback-join.bat`, with `README-rollback.txt`; both players need it. The seventeenth (`kr_play-rollback2.exe`, cheaper checkpoints) and the eighteenth (`kr_play-rollback3.exe`, keeping time) have the same scripts with 2 and 3 in their names; the eighteenth is the one to play with.
+The Windows binaries and batch scripts named in the test reports below were local development builds. The v0.2.0 launcher builds `OpenDemolition.exe` on Windows or `OpenDemolition` on Linux.
 
 ## What has been checked
 

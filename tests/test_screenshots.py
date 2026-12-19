@@ -22,9 +22,14 @@ class Screenshots(unittest.TestCase):
         names = {name for name, _, _, _ in screenshots.SHOTS}
         self.assertEqual({p.stem for p in FOLDER.glob("*.jpg")}, names | ELSEWHERE)
         self.assertEqual(set(p.suffix for p in FOLDER.iterdir()), {".jpg", ".md", ".png"})
-        self.assertEqual([p.name for p in FOLDER.glob("*.png")], ["setup.png"])
-        for doc in (FOLDER / "README.md", ROOT / "README.md"):
-            self.assertIn("setup.png", doc.read_text(encoding="utf-8"))
+        setup = {"setup.png", "setup-build.png", "setup-player.png"}
+        self.assertEqual({p.name for p in FOLDER.glob("*.png")}, setup)
+        for doc in (FOLDER / "README.md", ROOT / "docs/play.md"):
+            text = doc.read_text(encoding="utf-8")
+            for name in setup:
+                self.assertIn(name + ")", text)
+        self.assertIn("docs/screenshots/setup.png", (ROOT / "README.md").read_text(encoding="utf-8"))
+
         notes = (FOLDER / "README.md").read_text(encoding="utf-8")
         for name in ELSEWHERE:
             self.assertIn(f"| [{name}.jpg]({name}.jpg) | ", notes, name)

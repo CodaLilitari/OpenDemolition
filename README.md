@@ -1,22 +1,30 @@
 # OpenDemolition
 
-OpenDemolition is a native PC port of **Star Wars: Demolition** for the Sega Dreamcast (2000). You build it locally from your own US V1.001 disc. [Katana](https://github.com/CodaLilitari/katana-recomp) translates the game's SH-4 code into C ahead of time and provides the runtime.
+OpenDemolition brings **Star Wars: Demolition** (Dreamcast, 2000) to PC. The graphical launcher builds the player on your computer using your own **US V1.001** disc image.
 
 ## Start playing
 
-1. **[Download OpenDemolition-v0.2.0-source.zip](https://github.com/CodaLilitari/OpenDemolition/releases/download/v0.2.0/OpenDemolition-v0.2.0-source.zip)** and extract the ZIP. It includes the required Katana toolkit. For newer versions, look for the matching `-source.zip` on the [latest release](https://github.com/CodaLilitari/OpenDemolition/releases/latest) page. GitHub's automatic source archives omit the toolkit.
-2. Have your US V1.001 CHD or GDI ready. Install [the build prerequisites](docs/play.md#one-time-setup) for your system. Setup uses Python with Tk, a C compiler and SDL3 development files.
-3. On Windows, double-click [OpenDemolition.pyw](OpenDemolition.pyw). On Linux, run `python3 OpenDemolition.pyw`. Choose the disc image, pick your display settings and select **Set up & play**. The launcher builds a private player on your machine and remembers it.
+**[Download OpenDemolition v0.2.0](https://github.com/CodaLilitari/OpenDemolition/releases/download/v0.2.0/OpenDemolition-v0.2.0-source.zip)** | [Latest release](https://github.com/CodaLilitari/OpenDemolition/releases/latest) | [Illustrated setup guide](docs/play.md#one-time-setup)
 
-Open the same launcher next time to play. [Setup.pyw](Setup.pyw) reopens the settings window. [Update checks](docs/play.md#updates) are optional and off by default. Developers can also use the [offline controls and MCP server](docs/agent.md).
+1. Extract the complete **OpenDemolition-v0.2.0-source.zip**. It includes Katana, the toolkit the launcher uses. GitHub's automatic source archives omit the toolkit.
+2. Install [Python with Tk, a C compiler and SDL3 development files](docs/play.md#what-you-need). The launcher handles disc extraction, verification and compilation.
+3. On **Windows**, double-click **OpenDemolition.pyw** in the extracted folder. On **Linux**, run `python3 OpenDemolition.pyw` there.
+4. Select your `.chd` or `.gdi` file. If setup asks for SDL3, open [**Build settings**](docs/play.md#build-settings), select the unpacked development folder and choose **Done**. Pick your display settings and choose **Set up & play**.
+5. Choose **Yes** when the game asks to create a [VMU save](docs/saves.md#saving-now). Keep the image available for future launches.
 
-[![One-time setup with disc, player folder, display and update controls](docs/screenshots/setup.png)](docs/screenshots/setup.png)
+[![OpenDemolition v0.2.0 one-time setup on Windows with the disc picker, Build settings and Set up & play](docs/screenshots/setup.png)](docs/play.md#one-time-setup)
+
+**Next time**, open **OpenDemolition.pyw** to play. Use [**Setup.pyw**](docs/play.md#reopen-setup) to change display settings, locate a moved disc or check for updates. Automatic checks start off.
+
+**Coming from v0.1.0?** Download the complete ZIP above and extract it into a fresh folder. The older release predates the graphical launcher. Keep your old player and saves. See [updates and save locations](docs/play.md#updates).
+
+[Controls](docs/controls.md) | [Local multiplayer](docs/controls.md#two-players) | [Offline controls and MCP](docs/agent.md)
 
 ## Project status
 
 **A port, not an emulator — and not merely a recompilation.** Recompilation is the scaffolding, not the destination. The plan is to replace Sega's and CRI's libraries with native code at the [functions the game calls](docs/library-boundary.md), and then, function by function and subsystem by subsystem, to replace Luxoflux's recompiled game code itself with readable native source, verified against the recompiled build as the reference. The end state is a true port: no generated recompiled code and no console device models in the shipping build, only native code reading data from your own disc. Today's build is the baseline for that work: it still runs those libraries, recompiled, over models of the console's devices. The [roadmap](docs/roadmap.md#end-state-a-true-port) orders the way there.
 
-**Can I play it yet?** Nearly. Since 14 December 2026 the game [runs in a window](docs/play.md) from your own disc, with sound and with [keyboard, mouse or gamepad](docs/controls.md): the menus, all eight arenas, opponents to fight, and [two players](docs/controls.md#two-players) in a split screen. Claude tested an earlier Windows build from the intro to a battle. The [offline test driver](docs/agent.md#verified-behavior) has since reached all eight arenas on Windows. Nobody has played a whole match yet. The launcher sets up [offline saves](docs/saves.md) automatically. Manual builds can use `--memory FOLDER`.
+**What can I play?** The current build supports menus, all eight arenas, sound, [keyboard, mouse and gamepad input](docs/controls.md) and [two-player split screen](docs/controls.md#two-players). Claude tested an earlier Windows build from the intro to a battle. The [offline test driver](docs/agent.md#verified-behavior) has since reached all eight arenas on Windows. A complete match remains unverified.
 
 | [![Choosing an arena](docs/screenshots/select-arena.jpg)](docs/screenshots/select-arena.jpg) | [![Choosing a driver and vehicle](docs/screenshots/choose-contestant.jpg)](docs/screenshots/choose-contestant.jpg) |
 | --- | --- |
@@ -31,12 +39,12 @@ Open the same launcher next time to play. [Setup.pyw](Setup.pyw) reopens the set
 
 ## What the build does today
 
-- **The game plays in a window.** Katana's front end draws every frame on the GPU (OpenGL 3.3) at any multiple of the console's 640 × 480 and holds 60 frames per second. In the 16 cases compared, 98.7% to 100% of its pixels are within 8/255 of the CPU preview ([play.md](docs/play.md#what-has-been-checked)).
+- **The game plays in a window.** Katana's front end draws every frame on the GPU (OpenGL 3.3) at a target of 60 frames per second. The setup window offers 1× to 4× the console's 640 × 480 resolution. In the 16 cases compared, 98.7% to 100% of its pixels are within 8/255 of the CPU preview ([play.md](docs/play.md#what-has-been-checked)).
 - **Sound.** Effects, movie soundtracks, voices and the disc's music are mixed natively and played through SDL3 ([sound.md](docs/sound.md)). Nobody has heard it on a real sound device yet.
 - **Controls.** A keyboard and mouse layout made for this game, any gamepad, rebinding by file. Typed keys and mouse movement reach the game exactly as a controller script does ([controls.md](docs/controls.md)).
 - **The first library replaced.** Katana's native file library answers all 436,461,846 calls of the 21 test runs exactly as the game's own does ([files.md](docs/files.md)). It is built on request, not yet by default.
 - **Checked from power-on.** 21 scripted runs, from the logo movies into all eight arenas with pause and resume, are pinned as reference summaries ([startup.md](docs/startup.md)), along with the car's measured [response to input](docs/motion.md#when-the-images-change). Windows Clang, Linux GCC and Linux Clang agreed on them before the sound work changed 20 of them on 14 December; the current ones come from Linux and wait for a Windows run.
-- **Saves.** With `--memory FOLDER` the game finds a memory unit kept as a file there, creates its save on it and loads it at the next start, as on the console ([saves.md](docs/saves.md)). Either the game's own save library over Katana's model of the unit, or [Katana's native one](https://github.com/CodaLilitari/katana-recomp/blob/main/docs/backup.md) in a build with `native/backup-us-v1.001.csv`: the same unit, byte for byte.
+- **Saves.** Setup configures the [memory unit](docs/saves.md) in the player folder. The game creates its save on that unit and loads it at the next start. Either the game's own save library over Katana's model of the unit, or [Katana's native one](https://github.com/CodaLilitari/katana-recomp/blob/main/docs/backup.md) in a build with `native/backup-us-v1.001.csv`: the same unit, byte for byte.
 - **Texture packs.** `--dump-textures` writes the game's textures as PNG images; `--textures` draws your own, at any size, in their place ([play.md](docs/play.md#texture-packs)). `tools/dump_textures.py` dumps every arena from scripts, and Katana's upscale tool makes a pack from that with an image model: a first one, all 1,532 textures four times the size, exists on Andrei's PC. Packs are the game's art and never go in this repository.
 - **Save states, the first step to online play.** F5 saves the whole machine and F9 loads it back, at any moment of play. A run rewound, or loaded in a new process, goes on exactly as it went, frame for frame, and taking states changes nothing. The same build on Linux and Windows runs the game the same at every frame, to the last byte of the machine's state ([state.md](docs/state.md)).
 - **Online play, with rollback.** Two players, each at their own PC, play the game's two-player modes over the network, one controller each, with a fingerprint of the whole machine compared every 30 frames. In lockstep, or with rollback: nobody waits, the other player's presses are guessed until they arrive, and when a guess was wrong the game goes back a few frames and plays them again unseen. Two copies played the two-player route against each other on one machine, on Linux and on Windows: the same game at every frame, the same on both systems to the last cycle, and with rollback over a long, uneven line still lockstep's game at every frame ([online.md](docs/online.md)). Nobody has played a match between two PCs yet.
@@ -53,7 +61,7 @@ Open the same launcher next time to play. [Setup.pyw](Setup.pyw) reopens the set
 
 Use a CHD or GDI image of the US Dreamcast release (T-23003N, V1.001). The repository excludes the retail executable, game assets and generated C. Keep your image and all generated files outside the checkout.
 
-Clone the project and its toolkit from either host. The relative [submodule URL](.gitmodules) keeps both downloads on the host you choose.
+For [graphical setup](docs/play.md#one-time-setup), the complete release ZIP above is enough. Developers can clone the project and its toolkit from either host. The relative [submodule URL](.gitmodules) keeps both downloads on the host you choose.
 
 From [GitHub](https://github.com/CodaLilitari/OpenDemolition)
 

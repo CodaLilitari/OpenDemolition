@@ -1,8 +1,8 @@
 # Controls: keyboard, mouse and gamepad
 
-The [play build](play.md) takes [`play/controls.txt`](../play/controls.txt) with `--bindings`. It lays the game's controller out for a keyboard and mouse and keeps a gamepad as the Dreamcast pad was. The machinery is Katana's: [how bindings files work](https://github.com/CodaLilitari/katana-recomp/blob/main/docs/input.md). This page is what is particular to Demolition: the layout, what the game does with each control, and the measurements behind the mouse's settings.
+[One-time setup](play.md#one-time-setup) copies [the default layout](../play/controls.txt) to `controls.txt` in your **player folder**. The player reads that copy every time it starts. To customize it, close the game, back up the file and edit the copy in the player folder. You can find this folder in [Setup.pyw](play.md#reopen-setup).
 
-**Nobody has played with these yet.** Everything below was measured on scripted runs or checked by staged input on Linux, on 15 December 2026. How it feels in the hand is the open question, and the settings at the end of `play/controls.txt` are there to be changed.
+For a manual build, pass `--bindings play/controls.txt` or the path to your own copy. See [Katana's bindings guide](https://github.com/CodaLilitari/katana-recomp/blob/main/docs/input.md) for the file format. The measurements below come from scripted runs and staged input on Linux on 15 December 2026.
 
 ## The layout
 
@@ -24,7 +24,7 @@ The window's own keys are the same everywhere: Esc quits, F10 lets go of the mou
 - **Every gamepad connected plays.** It does not matter which one the system lists first, and one can be plugged in after the game has started.
 - **The mouse is held by the window** while these bindings are in use, because it steers. F10 gives the pointer back.
 - **In the menus the mouse moves the selection sideways.** The game treats the stick as the direction pad there once it is past half way, and the mouse is on the stick. A small movement does nothing. A flick of about 120 counts or more counts as left or right: with these settings that is what puts the stick past half way.
-- **To change anything**, copy the file, edit the copy and pass it instead. `python -B katana-recomp/tools/bindings.py YOUR-FILE` checks it without building anything and prints the table it results in.
+- **Check an edited profile** from the extracted source folder with `python -B katana-recomp/tools/bindings.py "PATH_TO_CONTROLS_FILE"`. The checker prints the resulting table.
 
 ## What the game does with its controller
 
@@ -106,14 +106,14 @@ A moving car turns faster than a standing one, by the game's own rules, so the s
 
 ## Two players
 
-The game splits the screen for two players, one half each, and offers 2 PLAYER GAMES only when there is a second controller. To play two, remove the `#` before `players = 2` at the end of `play/controls.txt`, or of the copy beside the Windows build, before starting the game.
+To make **2 PLAYER GAMES** available, close the game and remove the `#` before `players = 2` near the end of the active `controls.txt`. For two gamepads, also add `pads = A B` on its own line. Save the file and reopen the launcher.
 
 | In `controls.txt` | Player 1 | Player 2 |
 | --- | --- | --- |
 | `players = 2` | the keyboard and mouse | every gamepad |
 | `players = 2` and `pads = A B` | the first gamepad, and the keyboard and mouse | the second gamepad |
 
-The window says which port each gamepad plays as it finds it: `gamepad 1, port B: …`. Gamepads are numbered in the order they are found, and one pulled out and plugged back in keeps its number. Katana's [input page](https://github.com/CodaLilitari/katana-recomp/blob/main/docs/input.md#two-to-four-players) has the rest, including three and four players.
+Check `last-run.log` in the player folder for each gamepad's assigned port, for example `gamepad 1, port B: …`. Gamepads are numbered in the order they are found, and one pulled out and plugged back in keeps its number. Katana's [input page](https://github.com/CodaLilitari/katana-recomp/blob/main/docs/input.md#two-to-four-players) has the rest, including three and four players.
 
 **Checked in the game, without a display, on 15 December 2026.** The route went through 2 PLAYER GAMES, Battle Versus on Tatooine and a contestant each, Wade Vox's X-34 Landspeeder for player one and Boba Fett's rocket pack for player two. In the battle, player two flew, steered right and then left, and fired, while player one sat still. It ran twice: once as a controller script that names port B, and once as live input, with key presses for player one and an SDL gamepad for player two through `players = 2`. The 31 frames saved from each run were the same, byte for byte, and in them only player two's half moves: across the Dune Sea, past the bones and into the huts. [The README's two-player picture](screenshots/README.md) is one of those frames.
 

@@ -1,8 +1,8 @@
 # Play it in a window
 
-Since 14 December 2026 the game runs live: Katana's [play front end](https://github.com/CodaLilitari/katana-recomp/blob/main/docs/play.md) draws every frame on the GPU, plays the game's [sound](sound.md), takes the [keyboard, the mouse and gamepads](controls.md) and holds 60 frames per second. With `--memory FOLDER` it [saves](saves.md) to a memory unit kept in that folder. Most of what has been checked was on Linux with a software OpenGL driver, and nobody has played a whole match. Treat it as a first playable build for finding what is wrong, not as a finished port.
+**[Download v0.2.0 with the graphical launcher](https://github.com/CodaLilitari/OpenDemolition/releases/download/v0.2.0/OpenDemolition-v0.2.0-source.zip)** | [Latest release](https://github.com/CodaLilitari/OpenDemolition/releases/latest) | [Controls](controls.md) | [Saves](saves.md) | [Updates](#updates)
 
-Everything is built from your own US V1.001 disc. Keep the boot file, the tracks, the generated code and the executable outside the checkout, and do not share the executable: it contains the game's translated code.
+Use the one-time setup window to build the player from your US V1.001 disc. [Katana](https://github.com/CodaLilitari/katana-recomp/blob/main/docs/play.md) translates the game's executable on your machine. Keep your disc files, generated code and player private. The [manual build](#build-and-run) is for developers.
 
 ## One-time setup
 
@@ -18,24 +18,50 @@ Download and extract [the complete v0.2.0 bundle](https://github.com/CodaLilitar
 
 ### First launch and settings
 
-1. On Windows, double-click [OpenDemolition.pyw](../OpenDemolition.pyw). On Linux, run `python3 OpenDemolition.pyw` from the source directory.
-2. Choose your disc image. Keep the suggested player folder, or select an empty folder outside any Git checkout.
-3. Pick a render scale and display mode. The default is windowed at 1280 × 960. **Tab** moves focus, arrows change the selected setting and **Enter** activates a control.
-4. Choose **Set up & play**. [Setup](../tools/swd_install.py) checks the boot file against [the supported build](../data/known-files.json), compiles the player locally, installs [controls](controls.md) and sets up saves. The first build can take several minutes. If it fails, see `setup.log` in the player folder.
+| System | Play or set up for the first time | Reopen settings |
+| --- | --- | --- |
+| Windows | Double-click `OpenDemolition.pyw` | Double-click `Setup.pyw` |
+| Linux | `python3 OpenDemolition.pyw` | `python3 Setup.pyw` |
 
-[![OpenDemolition setup on Windows](screenshots/setup.png)](screenshots/setup.png)
+Open the launcher from the extracted folder. If Windows opens a text editor, open PowerShell in that folder and run `py .\OpenDemolition.pyw` with your Python installation.
 
-Reopen `OpenDemolition.pyw` to play directly. Reopen [Setup.pyw](../Setup.pyw) or pass `--setup` to the launcher to change settings, select an existing setup folder or locate a moved image. Keep the image available while playing. The player reads it directly. Check `last-run.log` in the player folder for launch diagnostics.
+[![The v0.2.0 Windows first-launch window asks for the SDL3 folder when it cannot find one](screenshots/setup.png)](screenshots/setup.png)
+
+1. Select **Browse** beside **Disc image** and choose the `.chd` or `.gdi` file. With a GDI, leave all the track files together.
+2. Keep the suggested **Player folder** or choose an empty folder outside the extracted source folder and any Git checkout.
+3. Choose **Render scale** and **Display mode**. The default is a 1280 × 960 window. **Tab** moves focus, arrows change the selected setting and **Enter** activates a control.
+
+### Build settings
+
+If setup asks for SDL3, choose **Build settings** at the bottom left. Browse to the unpacked **SDL3 development folder**. For the VC package, select the folder containing `include` and `lib`. For MinGW, choose the folder containing `x86_64-w64-mingw32`. Leave **C compiler** on automatic detection unless you need to point it to the matching compiler executable.
+
+[![Build settings with separate pickers for the SDL3 development folder and the C compiler](screenshots/setup-build.png)](screenshots/setup-build.png)
+
+Choose **Done** to return to setup. Select **Set up & play** to apply your choices and start the build. The [installer](../tools/swd_install.py) checks the boot file against [the supported version](../data/known-files.json), compiles the player and installs the controls. The first build can take several minutes. If it fails, see `setup.log` in the player folder.
+
+**When the game asks to create a VMU save, choose Yes.** Choosing **No** disables saving for that session. Setup already configured the memory unit. See [saving and loading](saves.md#saving-now).
+
+### Reopen setup
+
+Open `OpenDemolition.pyw` to play directly. Keep the disc image in place. If you moved it, select its new location when setup opens. Use `Setup.pyw` or pass `--setup` to the launcher to change display settings or switch between player folders.
+
+[![Player setup after installation with a disc selected and Play in the lower right](screenshots/setup-player.png)](screenshots/setup-player.png)
+
+Select **Play** to save your choices and launch the selected player. The **Automatic update checks** switch takes effect immediately. For launch diagnostics, see `last-run.log` in the selected player folder.
 
 The default data folder is `%LOCALAPPDATA%\OpenDemolition` on Windows or `$XDG_DATA_HOME/OpenDemolition` on Linux (usually `~/.local/share/OpenDemolition`). It holds `launcher.json` and the default `player` folder. The player folder contains `controls.txt`, `options.txt`, `disc.txt`, `saves` for [VMU saves](saves.md) and `states` for quick states. Older standalone builds can keep their own separate folders.
 
 ## Updates
 
-Open **Setup** and choose **Check now** to check once. The equivalent command is `python OpenDemolition.pyw --check-updates`. **Automatic update checks** are off by default. Turning them on saves the choice immediately. The launcher then checks GitHub at startup, skipping checks for 24 hours after a successful one. If the check fails, the existing game can still start offline.
+After first launch, open [Setup.pyw](../Setup.pyw) and choose **Check now**. You can also run `python OpenDemolition.pyw --check-updates` on Windows or `python3 OpenDemolition.pyw --check-updates` on Linux. Checking before setup only reports whether a release is available.
+
+**Automatic update checks** are off by default. Turn them on to check GitHub at startup. The launcher skips checks for 24 hours after a successful one. An unsuccessful check still lets you play offline.
 
 **Before updating, save in-game and quit the player.** When an update is available, choose **Install & play** to approve the download and local build. You can also defer. The [downloader](../tools/swd_release.py) rechecks the stable release, exact ZIP name, size and SHA-256 digest supplied by GitHub before extracting. Installing runs build tools from that release. The updater sends no disc image, path or save data to GitHub.
 
-The [updater](../tools/swd_update.py) builds from your image under the data folder, keeps the old installation and copies your controls, options and standard VMU `saves/*.bin`. Quick states can depend on the exact runtime and stay with the old build. Custom texture packs and other extras may need their paths adjusted. New versions live under `versions/vX.Y.Z/player` with their source in the adjacent `source` folder. Your original launcher follows the selected player. Open the newer source folder's launcher for any launcher or MCP changes. To go back, choose the previous player folder in **Setup**. Saves in the two folders evolve independently.
+The [updater](../tools/swd_update.py) builds from your image under the data folder, keeps the old installation and copies your controls, options and standard VMU `saves/*.bin`. Quick states can depend on the exact runtime and stay with the old build. Custom texture packs and other extras may need their paths adjusted. New versions live under `versions/vX.Y.Z/player` with their source in the adjacent `source` folder. Your original launcher follows the selected player. For newer launcher features open the launcher in the updated `source` folder. To update an [MCP client](agent.md), point it at the new `source/tools/swd_mcp.py` and restart the server. To go back, choose the previous player folder in **Setup**. Saves in the two folders evolve independently.
+
+**Manual downloads.** Opening a new copy of the launcher can still start the previously selected player. To upgrade with save transfer, use **Check now** and approve **Install & play**. For an independent build, choose a fresh empty player folder under **Player folder**. If you started with v0.1.0, keep its separate save folder and back up your VMU files before moving any progress.
 
 For release maintainers, package the source and pinned toolkit under `OpenDemolition-vX.Y.Z-source/` in `OpenDemolition-vX.Y.Z-source.zip`. Include a root `VERSION.txt` containing the matching tag so a fresh installation records its version. GitHub's automatic repository archive omits submodule contents. Exclude generated code, compiled players and all retail data.
 
@@ -109,7 +135,7 @@ Demolition's textures are mostly 64 × 64 and 128 × 128; on the way into the De
 
 **The tenth Windows build** has it: `kr_play-textures.exe` in `Downloads\OpenDemolition-play` on Andrei's PC, with every native table (files, seed, pad and saves), from OpenDemolition 7d36890 and Katana 3dfbc4b (SHA-256 `6414d56e…a2fa41`). `play-textures.bat` plays it with the pack in the `textures` folder beside it and the same `saves` folder as the ninth build; `dump-textures.bat` also writes the textures to `textures-as-drawn`; `README-textures.txt` says how to make a pack; `textures-demo` is the three-image pack above. Its `check-textures.bat` ran the same two scripted runs there on 15 December: the same requests, triangles and decodes as on Linux, 350 textures written of which 348 were the same files as Linux's, byte for byte (the other two are the frame the game reads back at a transition, which each GPU draws a little differently, so they are no use in a pack), and the pack's frame within 8/255 of Linux's in every pixel. Nobody has made a pack by hand yet.
 
-Later Windows builds on Andrei's PC are described where their features are: the HD pack in the section above (`kr_play-hd.exe`), save states and the frames read back on the CPU in [state.md](state.md) (the twelfth and thirteenth), online play and rollback in [online.md](online.md) (the fourteenth to the eighteenth; `kr_play-rollback3.exe` is the one to play with).
+Later Windows builds on Andrei's PC are described where their features are: the HD pack in the section above (`kr_play-hd.exe`), save states and the frames read back on the CPU in [state.md](state.md) (the twelfth and thirteenth), online play and rollback in [online.md](online.md) (the fourteenth to the eighteenth).
 
 **Every arena, from scripts.** Since [Katana 4acb75a](https://github.com/CodaLilitari/katana-recomp/commit/4acb75a) a dump leaves out such copies of a frame read back, and writes `textures.tsv`, a list of how the game draws each texture. [`tools/dump_textures.py`](../tools/dump_textures.py) runs the eight [arena cases](arenas.md) and the three selection controls, each followed by a drive around the arena (forward turning right, forward, forward turning left, forward), into one folder:
 
@@ -183,7 +209,7 @@ On 14 December 2026, with Katana [37f8f3a](https://github.com/CodaLilitari/katan
 
 - **Ears on the sound.** Effects, movie soundtracks, voice streams and the music are [mixed](sound.md) and played through SDL3 (`--mute` to switch off). The program prints two lines about [its queue to the sound device](https://github.com/CodaLilitari/katana-recomp/blob/main/docs/play.md#sound), at start and at exit; send them along with what you hear. Coda captured the first build's output and found holes in it, which changed the queue; nobody has heard the build since, and nobody has heard any build through speakers.
 - **The save after a match.** The game creates and loads its save through `--memory`, but no run has yet played a match and saved what it changed.
-- **Windows beyond a first run.** Coda ran the MinGW build on Windows on 14 December (NVIDIA RTX 5070 Ti, driver 621.47, OpenGL 3.3): 600 paced frames, every render request drawn, and four captures within 8/255 of the CPU preview for 98.7% to 100% of pixels. A whole match, a controller and long sessions are untested there.
+- **Long Windows sessions.** The [v0.2.0 setup and arena checks](agent.md#verified-behavior) reached all eight arenas. Coda ran the MinGW build on Windows on 14 December (NVIDIA RTX 5070 Ti, driver 621.47, OpenGL 3.3): 600 paced frames, every render request drawn, and four captures within 8/255 of the CPU preview for 98.7% to 100% of pixels. A whole match, a controller and long sessions are untested there.
 - **Per-pixel sorting of translucent polygons**, modifier volumes and the other [renderer differences](https://github.com/CodaLilitari/katana-recomp/blob/main/docs/play.md#the-gpu-renderer).
 - **Three and four players** have not been tried, though Katana now gives the game four controllers; [two players](controls.md#two-players) have. Vibration and widescreen are not done either.
 - **Hands on the controls.** [Keyboard, mouse and gamepad](controls.md) reach the game as tested above, but nobody has played with them, and no real gamepad has been connected to any build.

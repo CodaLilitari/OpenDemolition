@@ -4,7 +4,8 @@ Demolition saves to a memory unit (VMU). On 15 December 2026 Andrei chose to do 
 
 ## Saving now
 
-- **Play build:** `--memory FOLDER` keeps the units in that folder. `A1.bin` is the one in port A's first socket, made and formatted the first time. Without the option the game finds no unit.
+- **Using [one-time setup](play.md#one-time-setup)** automatically enables an offline memory unit at `saves/A1.bin` inside the [selected player folder](play.md#reopen-setup). Choose **Yes** at the first prompt to create the save. Close the game before backing up or moving VMU files.
+- **Manual builds** use `--memory FOLDER` to keep the units in a chosen folder. `A1.bin` is the one in port A's first socket. Without the option a manual build finds no unit.
 - **Headless:** `KR_MAPLE_MEMORY=FOLDER`, the same folder rules.
 - **Either library.** A build made with `--overrides native/backup-us-v1.001.csv --native native/swd_backup.c` saves through the native library; without them, through the game's own. The units are the same files.
 - **The first start with a new unit** reads it and asks: "No Star Wars Demolition game detected on VMU in Port A Expansion Socket 1. Do you want to create one now (if you do not create one, saving will be disabled)?" Yes, to the left of No, creates the save. No turns saving off for that session.
