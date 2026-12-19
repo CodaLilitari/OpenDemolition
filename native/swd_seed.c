@@ -19,6 +19,7 @@
 
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 #define STATE 0x8C0EBD20u            /* the generator's one word of state */
 
@@ -26,13 +27,15 @@ void swd_seed(kr_ctx *c) {
     uint32_t asked = c->r[4], seed = asked;
     const char *fixed = getenv("SWD_SEED");
     if (fixed && *fixed) {
-        char *end;
-        unsigned long value = strtoul(fixed, &end, 16);
-        if (*end || value > 0xFFFFFFFFul) {
+        /* On Windows an overflowing strtoul also returns 0xffffffff, a valid seed.
+         * Check the digits first, allowing the optional hexadecimal prefix. */
+        if (fixed[0] == '0' && (fixed[1] == 'x' || fixed[1] == 'X')) fixed += 2;
+        size_t digits = strspn(fixed, "0123456789abcdefABCDEF");
+        if (!digits || digits > 8 || fixed[digits]) {
             fprintf(stderr, "swd: SWD_SEED must be up to eight hexadecimal digits\n");
             exit(2);
         }
-        seed = (uint32_t)value;
+        seed = (uint32_t)strtoul(fixed, NULL, 16);
     }
     kr_write32(c, STATE, seed);
     fprintf(stderr, "swd: random seed %08x (the game asked for %08x)\n", seed, asked);

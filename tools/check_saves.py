@@ -56,6 +56,12 @@ def text_at(boot, address):
 
 
 def run(runner, boot, tracks, units, cycles, script):
+    # Each child runs in a fresh directory. Resolve inputs in the caller's directory.
+    # Leave a bare executable name available for the system PATH lookup.
+    if Path(runner).is_file() or Path(runner).parent != Path("."):
+        runner = Path(runner).resolve(strict=True)
+    boot = Path(boot).resolve(strict=True)
+    tracks = Path(tracks).resolve(strict=True)
     env = {k: v for k, v in os.environ.items() if not k.upper().startswith("KR_")}
     env.update(KR_DISC=str(tracks), KR_CYCLES=str(cycles), KR_TIMEOUT="600", KR_MAPLE_SCRIPT=script,
                KR_MAPLE_MEMORY=str(units), KR_LOG_MAPLE="1", KR_CALLS=f"{PROMPT:08x}", KR_ABORT_ON_MENU="1",

@@ -1,9 +1,12 @@
 """tools/check_saves.py reads a memory unit's file system and the runner's bus log as they are."""
 
+import os
 from pathlib import Path
 import struct
 import sys
+import tempfile
 import unittest
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
@@ -49,6 +52,32 @@ def unit(blocks=(199, 198, 197, 196, 195, 194), size=None, name=b"SWDEMOLI.TIO",
     image[first:first + 13] = b"SW Demolition"
     image[first + 16:first + 36] = b"Star Wars Demolition"
     return bytes(image)
+
+
+class RunnerPaths(unittest.TestCase):
+    def test_relative_inputs_survive_the_change_of_directory(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            previous = Path.cwd()
+            try:
+                os.chdir(tmp)
+                tracks = Path("disc files")
+                tracks.mkdir()
+                (tracks / "marker").write_text("present", encoding="ascii")
+                # Python stands in for the runner and this script for its boot file.
+                boot = Path("probe.py")
+                boot.write_text(
+                    "import os, pathlib\n"
+                    "disc = pathlib.Path(os.environ['KR_DISC'])\n"
+                    "print('cycle target at virtual cycle', (disc / 'marker').read_text())\n",
+                    encoding="ascii")
+                log = check_saves.run(Path(sys.executable), boot, tracks, Path(tmp), 1, "")
+                self.assertIn("cycle target at virtual cycle present", log)
+                exe = Path(sys.executable)
+                with patch.dict(os.environ, {"PATH": str(exe.parent) + os.pathsep + os.environ["PATH"]}):
+                    log = check_saves.run(exe.name, boot, tracks, Path(tmp), 1, "")
+                self.assertIn("cycle target at virtual cycle present", log)
+            finally:
+                os.chdir(previous)
 
 
 class ReadUnit(unittest.TestCase):
