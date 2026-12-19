@@ -4,6 +4,43 @@ Since 14 December 2026 the game runs live: Katana's [play front end](https://git
 
 Everything is built from your own US V1.001 disc. Keep the boot file, the tracks, the generated code and the executable outside the checkout, and do not share the executable: it contains the game's translated code.
 
+## One-time setup
+
+Download and extract [the complete v0.2.0 bundle](https://github.com/CodaLilitari/OpenDemolition/releases/download/v0.2.0/OpenDemolition-v0.2.0-source.zip) or use a [recursive checkout](../README.md#bring-your-own-disc). Check that the folder contains both `OpenDemolition.pyw` and `katana-recomp/tools/play.py`. If you have the older v0.1.0 release, extract the new bundle into a fresh folder to get the launcher.
+
+### What you need
+
+- Your own Dreamcast US V1.001 CHD or GDI. Keep all GDI tracks together. Some CHD files need [libFLAC](https://github.com/CodaLilitari/katana-recomp/blob/main/docs/chd.md).
+- Python 3.10 or later with Tk 8.6. The launcher uses the standard library. On Linux, Tk may be a separate `python3-tk` package.
+- **Windows x64**. Use LLVM Clang with the Visual Studio C++ build tools and Windows SDK, plus the [SDL3 development ZIP](https://github.com/libsdl-org/SDL/releases) marked `VC`. Alternatively use 64-bit MinGW-w64 GCC and the `mingw` development package. Extract the SDK and select it in **Build settings**. Setup also looks for a folder called `sdl3` alongside the project folder. Use **C compiler** if automatic detection picks the wrong compiler.
+- **Linux**. Install GCC or Clang, `pkg-config` and the SDL3 development package. Setup can also use an SDL3 install prefix selected under **Build settings**.
+- An OpenGL 3.3 display. Keep the build tools installed for future updates.
+
+### First launch and settings
+
+1. On Windows, double-click [OpenDemolition.pyw](../OpenDemolition.pyw). On Linux, run `python3 OpenDemolition.pyw` from the source directory.
+2. Choose your disc image. Keep the suggested player folder, or select an empty folder outside any Git checkout.
+3. Pick a render scale and display mode. The default is windowed at 1280 × 960. **Tab** moves focus, arrows change the selected setting and **Enter** activates a control.
+4. Choose **Set up & play**. [Setup](../tools/swd_install.py) checks the boot file against [the supported build](../data/known-files.json), compiles the player locally, installs [controls](controls.md) and sets up saves. The first build can take several minutes. If it fails, see `setup.log` in the player folder.
+
+[![OpenDemolition setup on Windows](screenshots/setup.png)](screenshots/setup.png)
+
+Reopen `OpenDemolition.pyw` to play directly. Reopen [Setup.pyw](../Setup.pyw) or pass `--setup` to the launcher to change settings, select an existing setup folder or locate a moved image. Keep the image available while playing. The player reads it directly. Check `last-run.log` in the player folder for launch diagnostics.
+
+The default data folder is `%LOCALAPPDATA%\OpenDemolition` on Windows or `$XDG_DATA_HOME/OpenDemolition` on Linux (usually `~/.local/share/OpenDemolition`). It holds `launcher.json` and the default `player` folder. The player folder contains `controls.txt`, `options.txt`, `disc.txt`, `saves` for [VMU saves](saves.md) and `states` for quick states. Older standalone builds can keep their own separate folders.
+
+## Updates
+
+Open **Setup** and choose **Check now** to check once. The equivalent command is `python OpenDemolition.pyw --check-updates`. **Automatic update checks** are off by default. Turning them on saves the choice immediately. The launcher then checks GitHub at startup, skipping checks for 24 hours after a successful one. If the check fails, the existing game can still start offline.
+
+**Before updating, save in-game and quit the player.** When an update is available, choose **Install & play** to approve the download and local build. You can also defer. The [downloader](../tools/swd_release.py) rechecks the stable release, exact ZIP name, size and SHA-256 digest supplied by GitHub before extracting. Installing runs build tools from that release. The updater sends no disc image, path or save data to GitHub.
+
+The [updater](../tools/swd_update.py) builds from your image under the data folder, keeps the old installation and copies your controls, options and standard VMU `saves/*.bin`. Quick states can depend on the exact runtime and stay with the old build. Custom texture packs and other extras may need their paths adjusted. New versions live under `versions/vX.Y.Z/player` with their source in the adjacent `source` folder. Your original launcher follows the selected player. Open the newer source folder's launcher for any launcher or MCP changes. To go back, choose the previous player folder in **Setup**. Saves in the two folders evolve independently.
+
+For release maintainers, package the source and pinned toolkit under `OpenDemolition-vX.Y.Z-source/` in `OpenDemolition-vX.Y.Z-source.zip`. Include a root `VERSION.txt` containing the matching tag so a fresh installation records its version. GitHub's automatic repository archive omits submodule contents. Exclude generated code, compiled players and all retail data.
+
+For offline automation, see [agent controls and MCP](agent.md).
+
 ## Build and run
 
 You need the boot file and tracks from [Build once](startup.md#build-once), Python 3.10+, GCC or Clang, and [SDL3](https://github.com/libsdl-org/SDL/releases) development files (see [Katana's notes for each platform](https://github.com/CodaLilitari/katana-recomp/blob/main/docs/play.md#build-and-run)).
@@ -22,7 +59,7 @@ Omit `--sdl` where `pkg-config` knows SDL3. Add `--scale 3` or `--fullscreen` to
 
 Builds from Katana 7dbe099 on read the disc image itself, music included, and need neither the track folder nor `--cdda`. Give the image instead of the boot file: `PATH_TO/kr_play ../dc-work/game.chd --bindings play/controls.txt --memory ../dc-work/saves`. This is Katana's [player mode](https://github.com/CodaLilitari/katana-recomp/blob/main/docs/play.md#player-mode). The program reads `1ST_READ.BIN` from the image and plays only if its SHA-256 is the one the build was made from (`5a2e46e7…efbace0f`). It reads `options.txt` beside itself first, and writes its log to `last-run.log` there. Started with nothing, it looks in `disc.txt`, then for the only image beside it or in a `disc` folder there, and otherwise opens a file dialog. `SWD_INSTANT_FILES` and `SWD_FRESH_INPUT` still come from the environment.
 
-On Linux on 15 December, the [drive script](online.md) played this way from the CHD gave the same `KR_STATE_HASHES` as from the track folder at all 4,699 frames. A GDI made from the same image gave the same sectors and music ([Katana's notes](https://github.com/CodaLilitari/katana-recomp/blob/main/docs/disc-images.md)). Player mode has not been run on Windows yet.
+On Linux on 15 December, the [drive script](online.md) played this way from the CHD gave the same `KR_STATE_HASHES` as from the track folder at all 4,699 frames. A GDI made from the same image gave the same sectors and music ([Katana's notes](https://github.com/CodaLilitari/katana-recomp/blob/main/docs/disc-images.md)). On 19 December 2026, the setup launcher built a Windows player from the US V1.001 CHD with Clang, SDL3 3.4.22 and [Katana b5047ea](https://github.com/CodaLilitari/katana-recomp/commit/b5047eaa88b27c0a8d1f27ee75d96c2c8ebed8f9). First launch and relaunch on an RTX 5070 Ti each drew all 187 render requests over 240 muted frames at scale 1. See the [agent checks](agent.md#verified-behavior) for longer runs.
 
 **On the native file library.** The same build with the game's file library replaced by [Katana's native one](files.md):
 

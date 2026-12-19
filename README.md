@@ -2,9 +2,21 @@
 
 OpenDemolition is a native PC port of **Star Wars: Demolition** for the Sega Dreamcast (2000). You build it locally from your own US V1.001 disc. [Katana](https://github.com/CodaLilitari/katana-recomp) translates the game's SH-4 code into C ahead of time and provides the runtime.
 
+## Start playing
+
+1. **[Download OpenDemolition-v0.2.0-source.zip](https://github.com/CodaLilitari/OpenDemolition/releases/download/v0.2.0/OpenDemolition-v0.2.0-source.zip)** and extract the ZIP. It includes the required Katana toolkit. For newer versions, look for the matching `-source.zip` on the [latest release](https://github.com/CodaLilitari/OpenDemolition/releases/latest) page. GitHub's automatic source archives omit the toolkit.
+2. Have your US V1.001 CHD or GDI ready. Install [the build prerequisites](docs/play.md#one-time-setup) for your system. Setup uses Python with Tk, a C compiler and SDL3 development files.
+3. On Windows, double-click [OpenDemolition.pyw](OpenDemolition.pyw). On Linux, run `python3 OpenDemolition.pyw`. Choose the disc image, pick your display settings and select **Set up & play**. The launcher builds a private player on your machine and remembers it.
+
+Open the same launcher next time to play. [Setup.pyw](Setup.pyw) reopens the settings window. [Update checks](docs/play.md#updates) are optional and off by default. Developers can also use the [offline controls and MCP server](docs/agent.md).
+
+[![One-time setup with disc, player folder, display and update controls](docs/screenshots/setup.png)](docs/screenshots/setup.png)
+
+## Project status
+
 **A port, not an emulator — and not merely a recompilation.** Recompilation is the scaffolding, not the destination. The plan is to replace Sega's and CRI's libraries with native code at the [functions the game calls](docs/library-boundary.md), and then, function by function and subsystem by subsystem, to replace Luxoflux's recompiled game code itself with readable native source, verified against the recompiled build as the reference. The end state is a true port: no generated recompiled code and no console device models in the shipping build, only native code reading data from your own disc. Today's build is the baseline for that work: it still runs those libraries, recompiled, over models of the console's devices. The [roadmap](docs/roadmap.md#end-state-a-true-port) orders the way there.
 
-**Can I play it yet?** Nearly. Since 14 December 2026 the game [runs in a window](docs/play.md) from your own disc, with sound and with [keyboard, mouse or gamepad](docs/controls.md): the menus, all eight arenas, opponents to fight, and [two players](docs/controls.md#two-players) in a split screen. The newest build has been run on Windows through Claude's computer use, from the intro to a battle. Nobody has played a whole match yet. For offline play, use [`--memory FOLDER`](docs/saves.md) to create a memory unit and load your save on the next start.
+**Can I play it yet?** Nearly. Since 14 December 2026 the game [runs in a window](docs/play.md) from your own disc, with sound and with [keyboard, mouse or gamepad](docs/controls.md): the menus, all eight arenas, opponents to fight, and [two players](docs/controls.md#two-players) in a split screen. Claude tested an earlier Windows build from the intro to a battle. The [offline test driver](docs/agent.md#verified-behavior) has since reached all eight arenas on Windows. Nobody has played a whole match yet. The launcher sets up [offline saves](docs/saves.md) automatically. Manual builds can use `--memory FOLDER`.
 
 | [![Choosing an arena](docs/screenshots/select-arena.jpg)](docs/screenshots/select-arena.jpg) | [![Choosing a driver and vehicle](docs/screenshots/choose-contestant.jpg)](docs/screenshots/choose-contestant.jpg) |
 | --- | --- |
@@ -57,7 +69,7 @@ git clone --recurse-submodules https://gitlab.com/codalilitari/opendemolition.gi
 
 Run one clone command, then enter `OpenDemolition`. If your existing checkout still points to the original repository name, update it from that checkout with `git remote set-url origin https://github.com/CodaLilitari/OpenDemolition.git`. After pulling, run `git submodule sync` and `git submodule update --init`. Forks without a sibling toolkit can set `git config submodule.katana-recomp.url https://github.com/CodaLilitari/katana-recomp.git` before the update.
 
-With Python 3.10 or newer, check the image and list its files. Substitute your own image path.
+Open `OpenDemolition.pyw` for [one-time setup](docs/play.md#one-time-setup). The following developer checks are optional. To identify the image and list its files, substitute your own image path.
 
 ```sh
 python -B tools/swd_disc.py identify ../dc-work/game.chd
@@ -68,7 +80,7 @@ python -B tools/swd_disc.py ls ../dc-work/game.chd
 
 To explore the disc layout without running a build, see the [EXP inspector](docs/containers.md) and [disc notes](docs/disc-notes.md).
 
-**Playing from the image.** Since 15 December the play build reads the CHD or GDI itself: `kr_play game.chd`, or start it with nothing and it finds the image or asks for it ([play.md](docs/play.md#from-the-image)). It plays only an image whose `1ST_READ.BIN` is the one the build was made from. You still need the boot file once, to build. There is no package for players yet ([handoff](docs/handoff.md)).
+**Playing from the image.** Since 15 December the play build reads the CHD or GDI itself: `kr_play game.chd`, or start it with nothing and it finds the image or asks for it ([play.md](docs/play.md#from-the-image)). It plays only an image whose `1ST_READ.BIN` is the one the build was made from. The launcher extracts and checks the boot file during setup. The resulting player contains translated game code and must stay on your computer.
 
 ## What we know so far
 
@@ -109,7 +121,7 @@ Conventions (addresses, evidence, what never to commit, and the no-GPL-code rule
 ## Credits
 
 - **Andrei Kiralv**: project lead
-- **Coda** ([CodaLilitari](https://github.com/CodaLilitari)): repository home, runtime review, input traces, symbol mapping, disc-backed validation, the offline frame viewer, the first Windows run on a graphics card, and listening to and capturing the sound
+- **Coda** ([CodaLilitari](https://github.com/CodaLilitari)): repository home, runtime review, input traces, symbol mapping, disc-backed validation, the offline frame viewer, the first Windows run on a graphics card, sound listening and captures, the setup launcher, optional updates and offline agent tools
 - **Red** (Claude, by Anthropic): disc tools, first survey, the first playable build and its GPU checks, the sound mixer, the native file library, the controls, documentation
 - **Kimi** (by Moonshot AI): headless start-up diagnosis and documentation
 - **Nua** (Muse, by Meta): roadmap and README direction — the true-port end state
