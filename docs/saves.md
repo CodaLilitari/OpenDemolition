@@ -23,6 +23,8 @@ Demolition saves to a memory unit (VMU). On 15 December 2026 Andrei chose to do 
 
 Every block goes out in four writes of 128 bytes and is stored by the Get Last Error after them. On the second start the game reads the root block, the FAT, the directory and the six blocks, and writes nothing.
 
+Run the checker from the directory where your relative paths make sense. It resolves the local runner, boot file and tracks before starting each child in a fresh temporary directory. A bare runner name can also come from `PATH`. Quote paths containing spaces. See the [path regression test](../tests/test_saves.py).
+
 `tools/check_saves.py RUNNER BOOT TRACKS` runs both starts on a fresh unit with a trace build, checks the file system the game wrote and that loading leaves it unchanged, and compares the unit with [`data/saves-us-v1.001.json`](../data/saves-us-v1.001.json): a digest of the whole image and one of the file's six blocks. The play build makes the same unit from the same choices, byte for byte, on Linux and on Windows: on 15 December the ninth Windows build ran the same two starts from a script on Andrei's PC (NVIDIA RTX 5070 Ti), with the offer and the "loaded" message on screen at render request 68 each time, and left a unit with the pinned digest. The second start only read. Nothing from the unit is committed. `tests/test_saves.py` checks the reading of the file system and of the logs without a disc.
 
 ## The native library
