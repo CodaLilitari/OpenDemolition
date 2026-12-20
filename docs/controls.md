@@ -106,6 +106,8 @@ A moving car turns faster than a standing one, by the game's own rules, so the s
 
 ## Two players
 
+In the [in-game Online menu](online.md#in-game-online-menu), use the D-pad, left stick or arrow keys to move. A or Enter accepts. B or Esc goes back. Type an IPv4 address without the port, or press A on the field and adjust each digit with the D-pad. Delete clears a field. Backspace removes the last character. Leave the Input Delay at four frames to start.
+
 **Playing on two PCs?** Follow the [online instructions](../README.md#play-online). The network session assigns Player 2 automatically. These settings are for sharing one computer.
 
 To make **2 PLAYER GAMES** available locally, close the game and remove the `#` before `players = 2` near the end of the active `controls.txt`. For two gamepads, also add `pads = A B` on its own line. Save the file and reopen the launcher.

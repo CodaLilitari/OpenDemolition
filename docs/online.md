@@ -1,14 +1,38 @@
 # Online play
 
-[Host and join commands](../README.md#play-online) · [Español](README.es.md) · [Português do Brasil](README.pt-BR.md) · [Français](README.fr.md)
+[Host and join in the game](../README.md#play-online) · [Español](README.es.md) · [Português do Brasil](README.pt-BR.md) · [Français](README.fr.md)
 
-Two players see the same split screen. Each computer runs the game from its own US V1.001 image and sends controller input to the other. OpenDemolition v0.2.0 supports direct connections. There is no public room browser.
+Two players see the same split screen. Each computer runs the game from its own US V1.001 image and sends controller input to the other. OpenDemolition v0.3.0 supports direct connections. There is no public room browser.
 
 ![The Windows host's split screen on Tatooine, with Boba Fett on the right](screenshots/online-windows.jpg)
 
 *The guest drew the same frame as the host in this [Windows test](screenshots/README.md).*
 
+## In-game Online menu
+
+In v0.3.0, select **Online** below **Multi Player Games**. Both people need the same version. The host shares their IPv4 address and port privately. Use the local address on the same network, or see [how to connect over the internet](#connecting-over-the-internet).
+
+**Missing Online?** [Update](play.md#updates) both players. For a manual install, open the new **Setup.pyw**, pick a new, empty **Player folder** and run **Set up & play**. Selecting your old folder reuses the existing game. Keep your old player and [VMU saves](play.md#reopen-setup).
+
+| Main Menu → Online | Choose a role |
+| --- | --- |
+| ![Online selected in the game](screenshots/online-main.png) | ![Host Game, Join Game and Back](screenshots/online-menu.png) |
+| **Player 1 starts the host** | **Player 2 enters the host address** |
+| ![Port 7845, four frames of delay and Host Game selected](screenshots/online-host.png) | ![Join Game with separate Host IP and Port fields](screenshots/online-join.png) |
+
+1. **Player 1** picks **Host Game**. Use the defaults for a first match. Select **Host Game** again and wait. The game restarts while it connects, and the screen may stay dark until the second player joins.
+2. **Player 2** picks **Join Game**. Enter the host's actual IPv4 address in **Host IP**. The screenshot uses `192.168.1.23` as an example. Enter `7845` in **Port** unless the host chose another number. Choose **Join Game**.
+3. On the fresh start, Player 1 chooses **Yes** to continue without saving, then **2 PLAYER GAMES → Battle Versus**. Choose the arena and drivers. When prompted, press **A** or `J` to start.
+
+Use arrows to move and Enter to confirm. Highlight a number to type a replacement. Backspace removes a digit. Delete clears the field. On a controller, press A to edit a field, use Left/Right to choose a digit and Up/Down to adjust it. A accepts and B cancels. Esc backs out of a menu or cancels a pending connection.
+
+![A local two-player session started from the Online menu on two Linux players](screenshots/online-match.png)
+
+The [game-specific menu hooks](../native/swd_online.c) use the disc's own label renderer. They leave the original menu in place during a match, in classic mode and in the isolated offline agent driver. The menu starts a direct UDP session with input delay. The [command line](#playing) also supports advanced options.
+
 ## Playing
+
+The following terminal commands are an alternative to the in-game menus. Skip them if you chose **Host Game** or **Join Game** above.
 
 1. Both players complete [graphical setup](play.md#one-time-setup) with the same release and game settings. Close the game. Find **Player folder** in [Setup.pyw](play.md#reopen-setup) and open a terminal in that folder.
 2. The host shares their IPv4 address privately. On a shared home network, look in the active connection's settings or use `ipconfig` on Windows. For different networks, [check the route to the host](#connecting-over-the-internet).
@@ -29,10 +53,12 @@ Use the host's public IPv4 address when connecting from another network. The gue
 
 - **Command or file missing?** Look for `OpenDemolition.exe` on Windows or `OpenDemolition` on Linux alongside `disc.txt` and `controls.txt`. The folder containing `Setup.pyw` holds the installer. A fresh setup normally puts the player in `%LOCALAPPDATA%\OpenDemolition\player` or `~/.local/share/OpenDemolition/player`. Check **Player folder** again after an update.
 - **Waiting for the other player?** Run the host first. Check the address and port. `127.0.0.1` always points back to your own machine. Some guest Wi-Fi networks prevent devices from talking to each other.
-- **Missing 2 PLAYER GAMES?** Check that both started with the network commands. Online play connects the second controller automatically. The [two-player edits in controls.txt](controls.md#two-players) are for two people sharing a PC.
+- **Missing 2 PLAYER GAMES?** Start the session on both PCs using Online or the network commands. Online play connects the second controller automatically. The [two-player edits in controls.txt](controls.md#two-players) are for two people sharing a PC.
 - **Out of step?** Confirm that the releases, disc revisions and game options match, then restart both players. Leave saved states and VMU files in place. The game starts a fresh session online.
 
 ## What has been tested
+
+Two Linux players used the in-game Host Game and Join Game options on an isolated loopback network. Both restarted, agreed on four frames of input delay and reached the same [split-screen battle](screenshots/online-match.png). All 5,287 common state records matched. The [menu tests](../tests/test_online_menu.py) also cover controller editing, invalid addresses, back navigation and offline-only sessions.
 
 Two Windows players built with v0.2.0 ran 4,760 frames over local UDP with four frames of input delay. All 4,759 recorded state fingerprints matched. Both players drew the same split-screen battle at render request 3,800 and wrote no VMU saves. These checks used one computer. A match between separate PCs remains unverified.
 
@@ -58,7 +84,7 @@ Player two runs the same with `--join HOST_ADDRESS:7845` in place of `--host 784
 - **Saves are offline only.** The player ignores the launcher's saved `--memory` option during online play. Leave `options.txt` in place. Explicit `--memory` and `--load-state` flags are rejected online. F9 is disabled. F5 still saves a state.
 - **Each player's own:** the window and its scale, full screen, the controls and their bindings, texture packs, the music files, sound on or off. None of these reaches the game. The frames the game reads back are drawn again on the CPU from the game's own video memory, the same at any scale and with any pack ([Katana's renderer notes](https://github.com/CodaLilitari/katana-recomp/blob/main/docs/play.md#the-gpu-renderer)), and the game sees only the disc drive's state, not the music. Checked on Linux with the drive into the Desert, 4,699 frames: the same fingerprints with and without the music files, and the same game fingerprint at every frame in real time with sound playing (SDL's dummy device, music included) as faster than real time with none. Only the host's fingerprint differs there, which holds what the mixer has played and is never compared online.
 
-The Windows binaries and batch scripts named in the earlier reports below were local development builds. The v0.2.0 launcher builds `OpenDemolition.exe` on Windows or `OpenDemolition` on Linux.
+The Windows binaries and batch scripts named in the earlier reports below were local development builds. The current launcher builds `OpenDemolition.exe` on Windows or `OpenDemolition` on Linux.
 
 ## What has been checked
 

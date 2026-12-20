@@ -1,6 +1,6 @@
 """Build a local OpenDemolition player from the owner's US V1.001 image.
 
-Uses the checkout's pinned Katana tools. No downloads or native overrides.
+Uses the selected source bundle's pinned Katana tools and native Online menu.
 The generated player contains translated game code and must stay local.
 
 SPDX-License-Identifier: Apache-2.0 (with the project's AI Attribution Addendum)
@@ -143,9 +143,15 @@ def _run(args, work, log, timeout, problem):
         raise InstallError(f"{problem} See {log.name}.")
 
 
-def _build(tools, boot, work, log, sdl, cc):
+def _build(source, boot, work, log, sdl, cc):
+    overrides = source / "native/online-us-v1.001.csv"
+    online = source / "native/swd_online.c"
+    for path in (overrides, online):
+        if not path.is_file():
+            raise InstallError(f"Missing native/{path.name}. Restore the complete OpenDemolition source bundle.")
     compiler, sdk = _toolchain(sdl, cc)
-    args = [tools / "play.py", boot, "--scratch", work, "--cc", compiler, "--name", "OpenDemolition",
+    args = [source / "katana-recomp/tools/play.py", boot, "--scratch", work, "--cc", compiler,
+            "--overrides", overrides, "--native", online, "--name", "OpenDemolition",
             "--disc-name", "Star Wars: Demolition (Dreamcast US V1.001)"]
     if sdk:
         args.extend(["--sdl", sdk])
@@ -207,7 +213,7 @@ def install(image: Path, folder: Path, sdl: Path | None = None, cc: str | None =
                 if not _built(folder):
                     (work / VERSION).write_text(source_version(source) + "\n", encoding="ascii")
                     progress("Compiling OpenDemolition locally. This may take several minutes.")
-                    built = _build(tools, boot, work, log, sdl, cc)
+                    built = _build(source, boot, work, log, sdl, cc)
 
             progress("Preparing controls and local saves")
             for name in ("saves", "states"):

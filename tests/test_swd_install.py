@@ -41,7 +41,11 @@ assert Path(args[1]).read_bytes() == b'expected boot'
 assert Path(value('--scratch')) == Path.cwd()
 assert Path(value('--cc')).is_absolute()
 assert value('--name') == 'OpenDemolition'
-assert '--native' not in args and '--overrides' not in args
+native = Path(__file__).resolve().parents[2] / 'native'
+for flag, name in [('--overrides', 'online-us-v1.001.csv'), ('--native', 'swd_online.c')]:
+    assert args.count(flag) == 1
+    assert Path(value(flag)) == native / name
+    assert (native / name).is_file()
 assert '--scale' not in args and '--fullscreen' not in args
 if '--sdl' in args:
     assert Path(value('--sdl')).is_dir()
@@ -71,8 +75,10 @@ class Install(unittest.TestCase):
             path = self.sdk / name
             path.parent.mkdir(parents=True, exist_ok=True)
             path.touch()
-        for path in (self.tools, self.root / "data", self.root / "play"):
+        for path in (self.tools, self.root / "data", self.root / "play", self.root / "native"):
             path.mkdir(parents=True)
+        (self.root / "native/online-us-v1.001.csv").touch()
+        (self.root / "native/swd_online.c").touch()
         (self.root / "play/controls.txt").write_text("standard controls", encoding="utf-8")
         boot = {"sha256": hashlib.sha256(self.image.read_bytes()).hexdigest()}
         (self.root / "data/known-files.json").write_text(
@@ -119,6 +125,7 @@ class Install(unittest.TestCase):
 
     def test_reuse_with_moved_gdi_preserves_user_files(self):
         player = self.install()
+        (self.root / "native/swd_online.c").unlink()
         files = ("saves/A1.bin", "states/quick.state", "controls.txt", "options.txt")
         for name in files:
             (self.folder / name).write_bytes(b"keep me")
@@ -132,9 +139,10 @@ class Install(unittest.TestCase):
         for name in files:
             self.assertEqual((self.folder / name).read_bytes(), b"keep me")
 
-    def test_verified_source_supplies_tools_boot_hash_and_controls(self):
+    def test_verified_source_supplies_tools_online_code_boot_hash_and_controls(self):
         source = shutil.copytree(self.root, self.base / "verified update")
         (source / "play/controls.txt").write_text("updated controls", encoding="utf-8")
+        (self.root / "native/online-us-v1.001.csv").unlink()
         (self.tools / "dcdisc.py").write_text("raise SystemExit(1)", encoding="utf-8")
         self.play.write_text("raise SystemExit(1)", encoding="utf-8")
         (self.root / "data/known-files.json").write_text("{}", encoding="utf-8")
@@ -142,6 +150,18 @@ class Install(unittest.TestCase):
         self.assertEqual(player.read_bytes(), b"local player")
         self.assertEqual((self.folder / "controls.txt").read_text(), "updated controls")
         self.assertEqual(setup.ROOT, self.root)
+
+    def test_missing_online_sources_stop_fresh_build(self):
+        for name in ("online-us-v1.001.csv", "swd_online.c"):
+            with self.subTest(name=name), mock.patch.object(setup, "_toolchain") as toolchain:
+                path = self.root / "native" / name
+                path.unlink()
+                with self.assertRaisesRegex(setup.InstallError, name):
+                    self.install()
+                toolchain.assert_not_called()
+                self.assertFalse(setup.player_path(self.folder).exists())
+                self.assertFalse((self.folder / setup.VERSION).exists())
+                path.touch()
 
     def test_update_keeps_both_source_trees_free_of_generated_files(self):
         source = shutil.copytree(self.root, self.base / "verified update")

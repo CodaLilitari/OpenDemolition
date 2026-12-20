@@ -101,12 +101,15 @@ class ReleaseTests(unittest.TestCase):
         self.assertFalse(list(self.work.iterdir()))
 
     def test_verified_source_tree(self):
-        self.approve(package(f"{ROOT}/.github/workflows/check.yml"))
+        paths = (".github/workflows/check.yml", "native/online-us-v1.001.csv",
+                 "native/swd_online.c", "native/online_menu.h")
+        self.approve(package(*(f"{ROOT}/{path}" for path in paths)))
         dest = swd.fetch_source(swd.latest("v0.9.1"), self.work)
         self.assertEqual(self.open.call_count, 3)
         self.assertEqual(list(self.work.iterdir()), [dest])
         self.assertEqual(dest.name, ROOT)
-        self.assertEqual((dest / ".github/workflows/check.yml").read_bytes(), b"extra")
+        for path in paths:
+            self.assertEqual((dest / path).read_bytes(), b"extra")
         self.assertTrue((dest / "tools/example.py").is_file())
         with self.assertRaises(ValueError):
             swd.fetch_source(self.release, self.work)

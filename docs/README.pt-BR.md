@@ -2,9 +2,11 @@
 
 **[Jogo online](#como-jogar-online-com-um-amigo)** · [README em inglês](../README.md) · [Guia de instalação](play.md) · [Controles](controls.md)
 
-**[Baixe o OpenDemolition v0.2.0 para Windows ou Linux](https://github.com/CodaLilitari/OpenDemolition/releases/download/v0.2.0/OpenDemolition-v0.2.0-source.zip)** · [Versão mais recente](https://github.com/CodaLilitari/OpenDemolition/releases/latest)
+**[Baixe o OpenDemolition v0.3.0 para Windows ou Linux](https://github.com/CodaLilitari/OpenDemolition/releases/download/v0.3.0/OpenDemolition-v0.3.0-source.zip)** · [Versão mais recente](https://github.com/CodaLilitari/OpenDemolition/releases/latest)
 
-Use uma imagem CHD ou GDI do seu próprio disco de **Star Wars: Demolition** para Dreamcast, edição americana **US V1.001**. Extraia o arquivo `OpenDemolition-v0.2.0-source.zip` inteiro. Ele inclui o Katana, que falta nos arquivos **Source code** do GitHub.
+Use uma imagem CHD ou GDI do seu próprio disco de **Star Wars: Demolition** para Dreamcast, edição americana **US V1.001**. Extraia o arquivo `OpenDemolition-v0.3.0-source.zip` inteiro em uma pasta nova. O pacote inclui o menu **Online** e o Katana. Os arquivos automáticos **Source code** do GitHub vêm sem o Katana.
+
+**Já usa a v0.2.0?** Salve e feche o jogo. Abra `Setup.pyw` e escolha **Check now → Install & play** para transferir os controles e os arquivos da VMU. Para instalar a v0.3.0 manualmente, extraia o pacote completo em uma pasta nova, abra o novo `Setup.pyw` e escolha outra pasta vazia em **Player folder**. A pasta antiga reutiliza o executável anterior.
 
 ## O que você precisa instalar
 
@@ -15,11 +17,11 @@ Você precisa de **Python 3.10 ou mais recente com Tk 8.6** e suporte a **OpenGL
 
 ## Primeira vez
 
-1. Na pasta extraída, abra `OpenDemolition.pyw` no Windows ou execute `python3 OpenDemolition.pyw` no Linux.
-2. Em **Disc image**, clique em **Browse** e escolha o `.chd` ou `.gdi`. Mantenha as faixas junto do GDI.
-3. Em **Player folder**, mantenha a sugestão ou escolha uma pasta vazia fora da pasta extraída e de qualquer repositório Git. Anote o caminho para jogar online.
-4. Se o programa pedir a SDL3, abra **Build settings**. Em **SDL3 development folder**, selecione a pasta que contém `include` e `lib` para VC ou `x86_64-w64-mingw32` para MinGW. Clique em **Done**.
-5. Escolha **Render scale** e **Display mode**. Clique em **Set up & play**. A verificação do disco e a compilação local podem levar alguns minutos.
+1. Abra `OpenDemolition.pyw` no Windows ou execute `python3 OpenDemolition.pyw` no Linux.
+2. Em **Disc image**, clique em **Browse** e selecione o arquivo. Mantenha as faixas junto do GDI.
+3. Na primeira instalação, aceite a pasta sugerida em **Player folder**.
+4. Se o programa pedir a SDL3, abra **Build settings**. Selecione a pasta que contém `include` e `lib` para VC ou `x86_64-w64-mingw32` para MinGW. Clique em **Done**.
+5. Ajuste a imagem e clique em **Set up & play**. A compilação local pode levar alguns minutos.
 
 [![Configuração inicial do OpenDemolition no Windows](screenshots/setup.png)](screenshots/setup.png)
 
@@ -27,21 +29,31 @@ Você precisa de **Python 3.10 ou mais recente com Tk 8.6** e suporte a **OpenGL
 
 ## Como jogar online com um amigo
 
-Os dois veem a mesma [tela dividida](screenshots/online-windows.jpg). Os testes usaram duas cópias na mesma máquina. Ainda falta testar uma partida entre computadores diferentes.
+Usem a mesma versão e as mesmas opções. Os testes em [tela dividida](screenshots/online-match.png) usaram duas cópias na mesma máquina. Ainda falta testar uma partida entre computadores diferentes.
 
-1. Usem a mesma versão e as mesmas opções de jogo. Fechem o jogo e abram `Setup.pyw` (`python3 Setup.pyw` no Linux) para consultar [**Player folder**](screenshots/setup-player.png). Abram essa pasta. No Windows, digitem `powershell` na barra de endereços do Explorador de Arquivos e apertem **Enter**. No Linux, abram um terminal nessa pasta.
-2. **P1** compartilha o endereço em particular. Na mesma rede, usem o IPv4 local de P1. No Windows, `ipconfig` mostra o endereço do adaptador ativo. Pela internet, usem o IPv4 público de P1. Talvez P1 precise encaminhar a porta UDP `7845` do roteador para o próprio computador. `127.0.0.1` aponta para a própria máquina.
-3. **P1** executa o comando para criar a partida e aguarda. **P2** substitui `192.168.1.23` pelo IPv4 de P1, mantém `:7845` e executa o comando para entrar.
+P1 compartilha o endereço em particular. Na mesma rede, usem o IPv4 local de P1. Pela internet, usem o IPv4 público de P1. Nesse caso, talvez P1 precise encaminhar a porta UDP `7845` do roteador para o próprio computador. `127.0.0.1` aponta para a própria máquina.
+
+1. No menu principal, os dois escolhem [**Online**](screenshots/online-main.png), logo abaixo de **Multi Player Games**.
+2. **P1** escolhe [**Host Game**](screenshots/online-host.png), mantém **Port** em `7845` e **Input Delay** em `4` e confirma em **Host Game**. O jogo reinicia. A tela pode ficar preta até P2 entrar.
+3. **P2** escolhe [**Join Game**](screenshots/online-join.png), digita apenas o IPv4 de P1 em **Host IP**, informa `7845` em **Port** e confirma em **Join Game**.
+
+Navegue com as setas e confirme com **Enter**. No controle, aperte **A** para editar. Escolha o dígito com esquerda ou direita e altere o valor com cima ou baixo. **A** confirma e **B** cancela.
+
+A VMU fica desativada online. P1 escolhe **Yes** para continuar **sem salvar** (esquerda e depois `J` ou **A**), depois **2 PLAYER GAMES → Battle Versus** e a arena. Cada um escolhe seu piloto. P1 joga à esquerda e P2 à direita.
+
+### Alternativa pela linha de comando
+
+Fechem o jogo e abram o PowerShell ou um terminal na pasta indicada em [**Player folder**](screenshots/setup-player.png) no `Setup.pyw`. P1 executa seu comando e aguarda. P2 substitui `192.168.1.23` pelo IPv4 de P1 e mantém `:7845` no [comando para entrar](online.md).
 
 | Sistema | P1 cria a partida | P2 entra |
 | --- | --- | --- |
 | Windows PowerShell | `.\OpenDemolition.exe --host 7845 --input-delay 4` | `.\OpenDemolition.exe --join 192.168.1.23:7845` |
 | Linux | `./OpenDemolition --host 7845 --input-delay 4` | `./OpenDemolition --join 192.168.1.23:7845` |
 
-**Depois da conexão**, a VMU fica desativada. P1 escolhe **Yes** para continuar **sem salvar** (seta para a esquerda e depois `J` ou botão A). P1 escolhe **2 PLAYER GAMES → Battle Versus**, a arena e seu piloto. P2 escolhe o próprio piloto. O jogo atribui o segundo controle automaticamente. P1 joga à esquerda e P2 à direita.
+Depois de se conectarem, sigam os mesmos passos para iniciar a partida.
 
 ## Controles e atualizações
 
 Use **WASD** para dirigir e o mouse para virar. O botão esquerdo dispara o laser e o direito usa a arma coletada. **Enter** pausa. Para [personalizar os controles](controls.md), edite `controls.txt` na pasta indicada em **Player folder**.
 
-Salve pelo jogo e feche a partida. Abra `Setup.pyw` no Windows ou execute `python3 Setup.pyw` no Linux. Escolha **Check now** e, se houver uma [atualização](play.md#updates), **Install & play**. As verificações automáticas começam desativadas. A nova instalação recebe uma cópia dos controles e dos arquivos da VMU. Os estados rápidos ficam na pasta antiga.
+Para futuras [atualizações](play.md#updates), salve e feche o jogo. Abra `Setup.pyw`, escolha **Check now** e depois **Install & play**. A verificação automática vem desativada.

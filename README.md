@@ -6,9 +6,9 @@ OpenDemolition brings **Star Wars: Demolition** (Dreamcast, 2000) to PC. The gra
 
 ## Start playing
 
-**[Download OpenDemolition v0.2.0](https://github.com/CodaLilitari/OpenDemolition/releases/download/v0.2.0/OpenDemolition-v0.2.0-source.zip)** | [Latest release](https://github.com/CodaLilitari/OpenDemolition/releases/latest) | [Illustrated setup guide](docs/play.md#one-time-setup)
+**[Download OpenDemolition v0.3.0](https://github.com/CodaLilitari/OpenDemolition/releases/download/v0.3.0/OpenDemolition-v0.3.0-source.zip)** | [Latest release](https://github.com/CodaLilitari/OpenDemolition/releases/latest) | [Illustrated setup guide](docs/play.md#one-time-setup)
 
-1. Extract the complete **OpenDemolition-v0.2.0-source.zip**. It includes Katana, the toolkit the launcher uses. GitHub's automatic source archives omit the toolkit.
+1. Extract the complete **OpenDemolition-v0.3.0-source.zip**. It includes Katana, the toolkit the launcher uses. GitHub's automatic source archives omit the toolkit.
 2. Install [Python with Tk, a C compiler and SDL3 development files](docs/play.md#what-you-need). The launcher handles disc extraction, verification and compilation.
 3. On **Windows**, double-click **OpenDemolition.pyw** in the extracted folder. On **Linux**, run `python3 OpenDemolition.pyw` there.
 4. Select your `.chd` or `.gdi` file. If setup asks for SDL3, open [**Build settings**](docs/play.md#build-settings), select the unpacked development folder and choose **Done**. Pick your display settings and choose **Set up & play**.
@@ -18,13 +18,30 @@ OpenDemolition brings **Star Wars: Demolition** (Dreamcast, 2000) to PC. The gra
 
 **Next time**, open **OpenDemolition.pyw** to play. Use [**Setup.pyw**](docs/play.md#reopen-setup) to change display settings, locate a moved disc or check for updates. Automatic checks start off.
 
+**Already on v0.2.0?** Save and quit the game. In **Setup.pyw**, choose **Check now → Install & play** to build v0.3.0 and carry over your settings and VMU saves. For a [manual upgrade](docs/play.md#updates), choose a new, empty **Player folder**. Reusing the old folder starts the old player.
+
 **Coming from v0.1.0?** Download the complete ZIP above and extract it into a fresh folder. The older release predates the graphical launcher. Keep your old player and saves. See [updates and save locations](docs/play.md#updates).
 
 [Controls](docs/controls.md) | [Local multiplayer](docs/controls.md#two-players) | [Offline controls and MCP](docs/agent.md)
 
 ## Play online
 
-**Two computers, one player each.** Both screens show the same split-screen battle. In v0.2.0 the graphical launcher handles setup. Start the online game from the installed player's folder with the commands below.
+Select **Online** on the main menu, just below **Multi Player Games**. Each player needs v0.3.0 and their own US V1.001 disc image. You can set up the whole match in the game. The [terminal commands](#optional-command-line-play) also work.
+
+| Main menu | Online |
+| --- | --- |
+| ![Online selected between Multi Player Games and Tournament Chart](docs/screenshots/online-main.png) | ![Online submenu with Host Game, Join Game and Back](docs/screenshots/online-menu.png) |
+
+1. **Player 1** shares their IPv4 address privately. On the same network, use the host's local IPv4 address. On Windows, `ipconfig` lists it under the active adapter. For different networks, see [connecting over the internet](docs/online.md#connecting-over-the-internet).
+2. **Player 1** selects **Online → Host Game**. Leave **Port** at `7845` and **Input Delay** at `4`, then select **Host Game** to wait for Player 2.
+3. **Player 2** selects **Online → Join Game**. Type the host's IPv4 address in **Host IP**. Enter the port separately. On a controller, press A to edit digits, move left or right, change digits with up or down and press A to accept. Choose **Join Game**.
+4. The game restarts to connect. Player 1 chooses **Yes** to continue without saving, then **2 PLAYER GAMES → Battle Versus**. Each player picks a driver. Both PCs show the same split screen.
+
+[Host and join screens](docs/online.md#in-game-online-menu) · [Connection help](docs/online.md#connection-help) · [Controls](docs/controls.md)
+
+### Optional command-line play
+
+To start from a terminal instead, run the commands below in the installed player's folder. Skip these steps if you started from **Online**.
 
 1. **Both players** finish [one-time setup](docs/play.md#one-time-setup) with the same release and game settings, then close the game. Open `Setup.pyw` (`python3 Setup.pyw` on Linux) to find [**Player folder**](docs/screenshots/setup-player.png). Open that folder in your file manager. On Windows, type `powershell` in the address bar and press Enter. On Linux, open a terminal there.
 2. **Player 1** shares their address privately. On the same Wi-Fi or wired network, use the host's local IPv4 address. Find it in network settings or run `ipconfig` on Windows and look under the active adapter. For different networks, see [connecting over the internet](docs/online.md#connecting-over-the-internet).
@@ -39,7 +56,7 @@ OpenDemolition brings **Star Wars: Demolition** (Dreamcast, 2000) to PC. The gra
 
 [See the split screen](docs/screenshots/online-windows.jpg) · [Connection help](docs/online.md#connection-help) · [Controls](docs/controls.md)
 
-Two copies on one PC reached a battle in testing. A match between separate PCs still needs verification.
+The new in-game menus connected two Linux players on one PC and reached a [split-screen battle](docs/screenshots/online-match.png). A match between separate PCs still needs verification.
 
 ## Project status
 
@@ -150,7 +167,7 @@ Conventions (addresses, evidence, what never to commit, and the no-GPL-code rule
 ## Credits
 
 - **Andrei Kiralv**: project lead
-- **Coda** ([CodaLilitari](https://github.com/CodaLilitari)): repository home, runtime review, input traces, symbol mapping, disc-backed validation, the offline frame viewer, the first Windows run on a graphics card, sound listening and captures, the setup launcher, optional updates and offline agent tools
+- **Coda** ([CodaLilitari](https://github.com/CodaLilitari)): repository home, runtime review, input traces, symbol mapping, disc-backed validation, the offline frame viewer, the first Windows run on a graphics card, sound listening and captures, the setup launcher, in-game Online menu, optional updates and offline agent tools
 - **Red** (Claude, by Anthropic): disc tools, first survey, the first playable build and its GPU checks, the sound mixer, the native file library, the controls, documentation
 - **Kimi** (by Moonshot AI): headless start-up diagnosis and documentation
 - **Nua** (Muse, by Meta): roadmap and README direction — the true-port end state

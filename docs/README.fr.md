@@ -1,12 +1,14 @@
 # OpenDemolition — Guide de jeu
 
-**[Jeu en ligne](#jouer-à-deux-en-réseau)** · [English](../README.md) · [Télécharger la version 0.2.0](https://github.com/CodaLilitari/OpenDemolition/releases/download/v0.2.0/OpenDemolition-v0.2.0-source.zip) · [Dernière version](https://github.com/CodaLilitari/OpenDemolition/releases/latest) · [Installation](play.md) · [Commandes](controls.md)
+**[Jeu en ligne](#jouer-à-deux-en-réseau)** · [English](../README.md) · [Télécharger la version 0.3.0](https://github.com/CodaLilitari/OpenDemolition/releases/download/v0.3.0/OpenDemolition-v0.3.0-source.zip) · [Dernière version](https://github.com/CodaLilitari/OpenDemolition/releases/latest) · [Installation](play.md) · [Commandes](controls.md)
 
 Pour jouer à **Star Wars: Demolition** sur PC, il vous faut votre propre image du disque Dreamcast **US V1.001** au format CHD ou GDI.
 
 ## Préparer la première partie
 
-Décompressez **OpenDemolition-v0.2.0-source.zip** dans un nouveau dossier. Les archives automatiques de GitHub omettent les outils Katana indispensables à l’installation.
+Décompressez tout le contenu de **OpenDemolition-v0.3.0-source.zip** dans un nouveau dossier. Le menu **Online** est inclus. Les archives automatiques **Source code** de GitHub ne contiennent pas Katana.
+
+**Vous utilisez la v0.2.0 ?** Sauvegardez et quittez le jeu. Ouvrez `Setup.pyw` et choisissez **Check now → Install & play** pour transférer les commandes et les sauvegardes VMU. Pour une installation manuelle, décompressez la v0.3.0 dans un nouveau dossier, ouvrez son `Setup.pyw` et choisissez un autre dossier vide dans **Player folder**. L’ancien dossier réutilise le jeu déjà installé.
 
 Il vous faut **Python 3.10 ou plus récent avec Tk 8.6** et une carte graphique compatible **OpenGL 3.3**. Certains CHD nécessitent aussi libFLAC.
 
@@ -15,10 +17,10 @@ Il vous faut **Python 3.10 ou plus récent avec Tk 8.6** et une carte graphique 
 | Windows x64 | LLVM Clang, outils de compilation C++ de Visual Studio, SDK Windows et [SDL3](https://github.com/libsdl-org/SDL/releases) pour développeurs (`VC`). Vous pouvez aussi utiliser MinGW-w64 GCC 64 bits avec SDL3 `mingw`. | Double-cliquez sur `OpenDemolition.pyw`. |
 | Linux | GCC ou Clang, `pkg-config` et le paquet de développement SDL3. Selon la distribution, installez aussi `python3-tk`. | Exécutez `python3 OpenDemolition.pyw`. |
 
-1. Cliquez sur **Browse** à côté de **Disc image** pour choisir votre fichier. Avec un GDI, gardez toutes les pistes ensemble.
-2. Sous **Player folder**, gardez le dossier proposé ou choisissez un dossier vide en dehors des sources et de tout dépôt Git.
-3. Si le lanceur demande SDL3, ouvrez **Build settings**. Sous **SDL3 development folder**, choisissez le dossier décompressé contenant `include` et `lib` pour la version VC ou `x86_64-w64-mingw32` pour MinGW. Validez avec **Done**.
-4. Réglez **Render scale** et **Display mode**, puis cliquez sur **Set up & play**. La première compilation peut prendre plusieurs minutes.
+1. Sous **Disc image**, cliquez sur **Browse** et sélectionnez votre fichier. Gardez toutes les pistes du GDI ensemble.
+2. Pour une première installation, gardez le dossier proposé sous **Player folder**.
+3. Si nécessaire, indiquez dans **Build settings** le dossier SDL3 contenant `include` et `lib` pour VC ou `x86_64-w64-mingw32` pour MinGW. Validez avec **Done**.
+4. Réglez l’affichage et cliquez sur **Set up & play**. La compilation prend quelques minutes.
 
 [![Choix de l’image du disque et du dossier d’installation sous Windows](screenshots/setup.png)](play.md)
 
@@ -26,21 +28,31 @@ Il vous faut **Python 3.10 ou plus récent avec Tk 8.6** et une carte graphique 
 
 ## Jouer à deux en réseau
 
-Chacun voit le même [écran partagé](screenshots/online-windows.jpg). Les essais ont porté sur deux instances du jeu sur une même machine. Le fonctionnement entre deux PC reste à confirmer.
+Utilisez la même version et les mêmes options. Les essais en [écran partagé](screenshots/online-match.png) ont eu lieu sur une même machine. Le jeu entre deux PC reste à confirmer.
 
-1. Utilisez la même version et les mêmes options de jeu. Fermez le jeu et ouvrez `Setup.pyw` (`python3 Setup.pyw` sous Linux). Repérez [**Player folder**](screenshots/setup-player.png) et ouvrez ce dossier. Sous Windows, tapez `powershell` dans la barre d’adresse de l’Explorateur et appuyez sur **Entrée**. Sous Linux, ouvrez un terminal dans ce dossier.
-2. **Le joueur 1 (hôte)** communique son adresse en privé. Sur le même réseau, utilisez son IPv4 locale. Sous Windows, `ipconfig` l’affiche sous la carte réseau active. Par Internet, utilisez son IPv4 publique. Au besoin, l’hôte redirige le port UDP `7845` du routeur vers son PC. `127.0.0.1` désigne votre propre ordinateur.
-3. **Le joueur 1** lance sa commande et attend. **Le joueur 2** remplace `192.168.1.23` par l’adresse de l’hôte, garde `:7845` et lance sa commande.
+Le joueur 1 (l’hôte) communique en privé son IPv4 locale si vous êtes sur le même réseau ou son IPv4 publique si vous jouez par Internet. Dans ce dernier cas, l’hôte devra peut-être rediriger le port UDP `7845` du routeur vers son PC. `127.0.0.1` désigne votre propre ordinateur.
 
-| Système | Le joueur 1 héberge la partie | Le joueur 2 rejoint la partie |
+1. Dans le menu principal, les deux joueurs choisissent [**Online**](screenshots/online-main.png), juste sous **Multi Player Games**.
+2. **Le joueur 1** choisit [**Host Game**](screenshots/online-host.png), laisse **Port** à `7845` et **Input Delay** à `4`, puis valide avec **Host Game**. Le jeu redémarre. L’écran peut rester noir jusqu’à la connexion du joueur 2.
+3. **Le joueur 2** choisit [**Join Game**](screenshots/online-join.png), saisit uniquement l’adresse IPv4 de l’hôte dans **Host IP** et `7845` dans **Port**, puis valide avec **Join Game**.
+
+Naviguez avec les flèches et validez avec **Entrée**. À la manette, **A** active la saisie. Choisissez le chiffre avec gauche ou droite, puis modifiez-le avec haut ou bas. **A** valide, **B** annule.
+
+En ligne, la VMU est désactivée. L’hôte choisit **Yes** pour continuer **sans sauvegarder** (gauche, puis `J` ou **A**), puis **2 PLAYER GAMES → Battle Versus** et l’arène. Chacun choisit son pilote. Le joueur 1 joue à gauche et le joueur 2 à droite.
+
+### Autre méthode en ligne de commande
+
+Fermez le jeu. Dans `Setup.pyw`, repérez [**Player folder**](screenshots/setup-player.png). Ouvrez PowerShell ou un terminal dans ce dossier. L’hôte lance sa commande et attend. Le joueur 2 remplace `192.168.1.23` par l’IPv4 de l’hôte en conservant `:7845` dans la [commande de connexion](online.md).
+
+| Système | Héberger | Rejoindre |
 | --- | --- | --- |
 | Windows PowerShell | `.\OpenDemolition.exe --host 7845 --input-delay 4` | `.\OpenDemolition.exe --join 192.168.1.23:7845` |
 | Linux | `./OpenDemolition --host 7845 --input-delay 4` | `./OpenDemolition --join 192.168.1.23:7845` |
 
-**Une fois la connexion établie**, la VMU est désactivée. L’hôte choisit **Yes** pour continuer **sans sauvegarder** (flèche gauche, puis `J` ou bouton A). Il choisit ensuite **2 PLAYER GAMES → Battle Versus**, l’arène et son pilote. Le joueur 2 choisit le sien. Le jeu attribue la seconde manette automatiquement. Le joueur 1 joue à gauche et le joueur 2 à droite.
+Une fois connectés, suivez les mêmes étapes pour lancer la partie.
 
 ## Commandes et mises à jour
 
 Utilisez les flèches pour conduire, le clic gauche pour le laser et le clic droit pour l’arme ramassée. **F10** libère la souris. Le dossier du jeu contient vos [commandes](controls.md) dans `controls.txt` et vos sauvegardes VMU dans `saves/`.
 
-La recherche automatique est désactivée par défaut. Sauvegardez et quittez le jeu, puis ouvrez `Setup.pyw` et choisissez **Check now**. **Install & play** installe la [mise à jour](play.md#updates) dans un autre dossier et copie vos commandes, vos réglages et vos sauvegardes VMU. Les sauvegardes rapides restent avec l’ancienne version.
+Pour les prochaines [mises à jour](play.md#updates), sauvegardez et quittez le jeu. Ouvrez `Setup.pyw`, puis choisissez **Check now** et **Install & play**. La recherche automatique est désactivée par défaut.

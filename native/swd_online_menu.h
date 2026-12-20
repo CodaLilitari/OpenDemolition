@@ -1,0 +1,200 @@
+/* Online menu controls for the US V1.001 front end.
+ * SPDX-License-Identifier: Apache-2.0 (with the project's AI Attribution Addendum)
+ */
+#ifndef SWD_ONLINE_MENU_H
+#define SWD_ONLINE_MENU_H
+
+#include "kr/kr_overlay.h"
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+enum page { MAIN, ONLINE, HOST_GAME, JOIN_GAME };
+enum field { HOST, JOIN, BACK, ADDRESS, PORT, DELAY, START };
+
+typedef struct {
+    enum page page;
+    int row;
+    char address[16], port[6];
+    unsigned delay;
+    int replace, editing, digit, rejected;
+    char digits[16];
+    const char *error;
+    int sound;
+} swd_menu;
+
+static enum field item(const swd_menu *m) {
+    static const enum field pages[][4] = {
+        [ONLINE]    = {HOST, JOIN, BACK},
+        [HOST_GAME] = {PORT, DELAY, START, BACK},
+        [JOIN_GAME] = {ADDRESS, PORT, START, BACK}
+    };
+    return pages[m->page][m->row];
+}
+
+static void focus(swd_menu *m, enum page page, int row) {
+    m->page = page;
+    m->row = row;
+    m->editing = 0;
+    m->replace = 1;
+    m->rejected = 0;
+    m->error = NULL;
+}
+
+/* Always hand the resolver four decimal octets. In particular, 010 from
+ * the controller editor means ten, even with a resolver that accepts octal. */
+static int ipv4(const char *s, char *out, int padded) {
+    unsigned part[4];
+    for (int i = 0; i < 4; ++i) {
+        unsigned value = 0, count = 0;
+        while (*s >= '0' && *s <= '9') {
+            value = value * 10 + (unsigned)(*s++ - '0');
+            if (++count > 3 || value > 255) return 0;
+        }
+        if (!count || *s != (i < 3 ? '.' : '\0')) return 0;
+        ++s;
+        part[i] = value;
+    }
+    if (!part[0] || part[0] >= 224) return 0;
+    if (out) snprintf(out, 16, padded ? "%03u.%03u.%03u.%03u" : "%u.%u.%u.%u",
+                      part[0], part[1], part[2], part[3]);
+    return 1;
+}
+
+static unsigned port_number(const char *s) {
+    unsigned n = 0;
+    for (; *s; ++s) {
+        if (*s < '0' || *s > '9') return 0;
+        n = n * 10 + (unsigned)(*s - '0');
+        if (n > 65535) return 0;
+    }
+    return n;
+}
+
+static void edit_digits(swd_menu *m) {
+    if (item(m) == ADDRESS) {
+        if (!ipv4(m->address, m->digits, 1)) memcpy(m->digits, "192.168.001.001", sizeof m->digits);
+    } else {
+        snprintf(m->digits, sizeof m->digits, "%05u", port_number(m->port));
+    }
+    m->editing = 1;
+    m->digit = 0;
+    m->rejected = 0;
+    m->error = NULL;
+}
+
+static void digit_key(swd_menu *m, unsigned key) {
+    if (key == KR_OVK_BACK) {
+        m->editing = 0;
+        m->error = NULL;
+        return;
+    }
+    if (key == KR_OVK_CONFIRM) {
+        if (item(m) == ADDRESS) {
+            if (!ipv4(m->digits, m->address, 0)) { m->error = "CHECK IP ADDRESS"; return; }
+        } else {
+            unsigned n = port_number(m->digits);
+            if (!n || n > 65535) { m->error = "PORT 1 TO 65535"; return; }
+            snprintf(m->port, sizeof m->port, "%u", n);
+        }
+        focus(m, m->page, m->row + 1);
+        return;
+    }
+    m->error = NULL;
+    if (key == KR_OVK_LEFT || key == KR_OVK_RIGHT) {
+        int n = (int)strlen(m->digits);
+        do m->digit = (m->digit + n + (key == KR_OVK_RIGHT ? 1 : -1)) % n;
+        while (m->digits[m->digit] == '.');
+    } else if (key == KR_OVK_UP || key == KR_OVK_DOWN) {
+        char *p = m->digits + m->digit;
+        *p = (char)('0' + (*p - '0' + (key == KR_OVK_UP ? 1 : 9)) % 10);
+    }
+}
+
+static void type_number(swd_menu *m, const char *text) {
+    int addr = item(m) == ADDRESS;
+    char *s = addr ? m->address : m->port;
+    size_t max = addr ? sizeof m->address - 1 : sizeof m->port - 1;
+    if (m->rejected) return;
+    for (; *text; ++text) {
+        if (m->replace) s[0] = '\0';
+        m->replace = m->editing = 0;
+        m->error = NULL;
+        size_t len = strlen(s);
+        /* Never connect to a silently truncated port or an address made
+         * by merging IP and port digits. Drop the entire invalid entry. */
+        if (len >= max || (!(*text >= '0' && *text <= '9') && !(addr && *text == '.'))) {
+            s[0] = '\0';
+            m->rejected = 1;
+            m->error = addr ? "IP ONLY   DELETE TO CLEAR" : "PORT 1 TO 65535   DELETE";
+            return;
+        }
+        s[len] = *text;
+        s[len+1] = '\0';
+    }
+}
+
+static int start_session(swd_menu *m) {
+    kr_online_launch_req request = {0};
+    unsigned port = port_number(m->port);
+    if (!port) {
+        focus(m, m->page, m->page == JOIN_GAME ? 1 : 0);
+        m->error = "PORT 1 TO 65535";
+        return 0;
+    }
+    if (m->page == HOST_GAME) {
+        request.mode = KR_ONLINE_HOST;
+        request.port = (unsigned short)port;
+        request.delay = m->delay;
+    } else {
+        char host[16];
+        if (!ipv4(m->address, host, 0)) {
+            focus(m, JOIN_GAME, 0);
+            m->error = "CHECK IP ADDRESS";
+            return 0;
+        }
+        request.mode = KR_ONLINE_JOIN;
+        snprintf(request.addr, sizeof request.addr, "%s:%u", host, port);
+    }
+    /* Start both players from power-on. Lockstep uses the host's delay. */
+    kr_overlay_launch_online(&request);
+    return 1;
+}
+
+static void menu_key(swd_menu *m, unsigned key, int pad) {
+    if (m->page == MAIN) return;
+    enum field field = item(m);
+    int count = m->page == ONLINE ? 3 : 4;
+    int numeric = field == ADDRESS || field == PORT;
+    int direction = key == KR_OVK_LEFT || key == KR_OVK_UP ? -1 : 1;
+    m->sound = key == KR_OVK_CONFIRM ? 7 : key == KR_OVK_BACK ? 1 : 0;
+    if (m->editing) {
+        digit_key(m, key);
+    } else if (key == KR_OVK_BACK || (key == KR_OVK_CONFIRM && field == BACK)) {
+        if (m->page == ONLINE) focus(m, MAIN, 0);
+        else focus(m, ONLINE, m->page == JOIN_GAME);
+        m->sound = 1;
+    } else if (key == KR_OVK_UP || key == KR_OVK_DOWN || key == KR_OVK_TAB) {
+        focus(m, m->page, (m->row + count + direction) % count);
+    } else if (numeric && (key == KR_OVK_DELETE || key == KR_OVK_BACKSPACE)) {
+        char *s = field == ADDRESS ? m->address : m->port;
+        if (*s) s[key == KR_OVK_DELETE ? 0 : strlen(s)-1] = '\0';
+        m->replace = m->rejected = 0;
+        m->error = NULL;
+    } else if (key == KR_OVK_LEFT || key == KR_OVK_RIGHT) {
+        if (numeric) edit_digits(m);
+        if (field == DELAY && ((direction < 0 && m->delay > 1) || (direction > 0 && m->delay < 30)))
+            m->delay = (unsigned)((int)m->delay + direction);
+    } else if (key == KR_OVK_CONFIRM) {
+        if (field == HOST) focus(m, HOST_GAME, 2);
+        else if (field == JOIN) focus(m, JOIN_GAME, 0);
+        else if (field == START) start_session(m);
+        else if (numeric && pad) edit_digits(m);
+        else if (field == ADDRESS && !ipv4(m->address, NULL, 0)) m->error = "CHECK IP ADDRESS";
+        else if (field == PORT && !port_number(m->port)) m->error = "PORT 1 TO 65535";
+        else focus(m, m->page, m->row + 1);
+    }
+}
+
+#endif

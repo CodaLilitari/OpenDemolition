@@ -23,7 +23,12 @@ class Screenshots(unittest.TestCase):
         self.assertEqual({p.stem for p in FOLDER.glob("*.jpg")}, names | ELSEWHERE)
         self.assertEqual(set(p.suffix for p in FOLDER.iterdir()), {".jpg", ".md", ".png"})
         setup = {"setup.png", "setup-build.png", "setup-player.png"}
-        self.assertEqual({p.name for p in FOLDER.glob("*.png")}, setup)
+        online = {"online-main.png", "online-menu.png", "online-host.png", "online-join.png", "online-match.png"}
+        self.assertEqual({p.name for p in FOLDER.glob("*.png")}, setup | online)
+        for doc in (FOLDER / "README.md", ROOT / "docs/online.md"):
+            text = doc.read_text(encoding="utf-8")
+            for name in online:
+                self.assertIn(name + ")", text)
         for doc in (FOLDER / "README.md", ROOT / "docs/play.md"):
             text = doc.read_text(encoding="utf-8")
             for name in setup:
