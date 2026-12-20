@@ -1,23 +1,44 @@
 # Online play
 
-Two players, each at their own PC, play Demolition's two-player modes over the network: the game's own split screen on both PCs, one controller each. Every PC runs the whole game and only the controllers travel, six bytes a player a frame. [Katana's online page](https://github.com/CodaLilitari/katana-recomp/blob/main/docs/online.md) has how it works: lockstep with a few frames of input delay, over UDP, the host passing everyone's readings on, and a fingerprint of the whole machine compared every 30 frames so that two games out of step are caught. With `--rollback` nobody waits at all: what the other player does is guessed until it arrives, and frames are played again unseen when a guess was wrong ([below](#rollback)).
+[Host and join commands](../README.md#play-online) · [Español](README.es.md) · [Português do Brasil](README.pt-BR.md) · [Français](README.fr.md)
 
-**Where it stands, 15 December 2026.** Two copies of the play build played the two-player route against each other on one machine, on Linux and on Windows. The two games were the same at every frame, and the same on Linux as on Windows, to the last cycle. With rollback over a line made long and uneven (100 to 130 ms each way), they rolled back up to 12 times and still ended with lockstep's game at every frame. **No match has been played between two PCs yet, and nobody has played online by hand.** That needs two people and a port the host can open; it is the next check.
+Two players see the same split screen. Each computer runs the game from its own US V1.001 image and sends controller input to the other. OpenDemolition v0.2.0 supports direct connections. There is no public room browser.
 
-![The two-player battle on Tatooine, drawn by the host's window in the online check on Windows](screenshots/online-windows.jpg)
+![The Windows host's split screen on Tatooine, with Boba Fett on the right](screenshots/online-windows.jpg)
 
-*The host's window on Windows at render request 3,872 of the online check: player two's Boba Fett on the right, played from the other window. The guest's window drew the same frame, byte for byte. ([How it was made](screenshots/README.md).)*
+*The guest drew the same frame as the host in this [Windows test](screenshots/README.md).*
 
 ## Playing
 
-Use the same game build and options on both computers. Each player needs their own US V1.001 image. After [graphical setup](play.md#one-time-setup), open a terminal in the **player folder** shown by [Setup.pyw](play.md#reopen-setup). Pass the network flags to the installed player. The setup launcher handles setup and updates only.
+1. Both players complete [graphical setup](play.md#one-time-setup) with the same release and game settings. Close the game. Find **Player folder** in [Setup.pyw](play.md#reopen-setup) and open a terminal in that folder.
+2. The host shares their IPv4 address privately. On a shared home network, look in the active connection's settings or use `ipconfig` on Windows. For different networks, [check the route to the host](#connecting-over-the-internet).
+3. The host runs the first command for their system. The guest replaces `192.168.1.23` in the last column with the host's address, keeps `:7845` and runs that command. Each player runs only their own command.
 
 | System | Host | Join |
 | --- | --- | --- |
-| Windows PowerShell | `.\OpenDemolition.exe --host 7845 --input-delay 4` | `.\OpenDemolition.exe --join HOST_ADDRESS:7845` |
-| Linux | `./OpenDemolition --host 7845 --input-delay 4` | `./OpenDemolition --join HOST_ADDRESS:7845` |
+| Windows PowerShell | `.\OpenDemolition.exe --host 7845 --input-delay 4` | `.\OpenDemolition.exe --join 192.168.1.23:7845` |
+| Linux | `./OpenDemolition --host 7845 --input-delay 4` | `./OpenDemolition --join 192.168.1.23:7845` |
 
-Replace `HOST_ADDRESS` with the host's address. The commands use the [player's network options](https://github.com/CodaLilitari/katana-recomp/blob/b5047eaa88b27c0a8d1f27ee75d96c2c8ebed8f9/runtime/play/kr_play.c). Two-PC play with this release remains unverified.
+**Start a battle.** Player 1 selects **Yes** to continue without saving (Left, then `J`, Space or gamepad A). Choose **2 PLAYER GAMES → Battle Versus**, an arena and a driver. Player 2 picks the second driver. Play on the left as Player 1 and the right as Player 2.
+
+## Connecting over the internet
+
+Use the host's public IPv4 address when connecting from another network. The guest must be able to reach UDP port `7845` on the host. If you manage the host's router, you may need to forward that UDP port to the host PC's local IPv4 address and allow the game through its firewall. If your provider shares a public address across customers, forwarding on your router alone may be insufficient. Two PCs on the same home network can use the host's local address without router forwarding.
+
+## Connection help
+
+- **Command or file missing?** Look for `OpenDemolition.exe` on Windows or `OpenDemolition` on Linux alongside `disc.txt` and `controls.txt`. The folder containing `Setup.pyw` holds the installer. A fresh setup normally puts the player in `%LOCALAPPDATA%\OpenDemolition\player` or `~/.local/share/OpenDemolition/player`. Check **Player folder** again after an update.
+- **Waiting for the other player?** Run the host first. Check the address and port. `127.0.0.1` always points back to your own machine. Some guest Wi-Fi networks prevent devices from talking to each other.
+- **Missing 2 PLAYER GAMES?** Check that both started with the network commands. Online play connects the second controller automatically. The [two-player edits in controls.txt](controls.md#two-players) are for two people sharing a PC.
+- **Out of step?** Confirm that the releases, disc revisions and game options match, then restart both players. Leave saved states and VMU files in place. The game starts a fresh session online.
+
+## What has been tested
+
+Two Windows players built with v0.2.0 ran 4,760 frames over local UDP with four frames of input delay. All 4,759 recorded state fingerprints matched. Both players drew the same split-screen battle at render request 3,800 and wrote no VMU saves. These checks used one computer. A match between separate PCs remains unverified.
+
+Earlier Linux and Windows tests also compared game state with simulated latency. See [rollback](#rollback) and [the Katana network protocol](https://github.com/CodaLilitari/katana-recomp/blob/main/docs/online.md) for details.
+
+## Advanced settings
 
 ### Manual builds with extracted tracks
 
@@ -32,15 +53,12 @@ Player two runs the same with `--join HOST_ADDRESS:7845` in place of `--host 784
 
 ### Connection and game settings
 
-- **The host's UDP port 7845 must be reachable** from player two: on a home network, forward it on the router to the host's PC; on one network nothing is needed. Windows asks the host once whether the program may use the network. A relay, so that nobody has to forward anything, is planned in its own repository.
-- **The input delay** is the host's choice, and player two learns it. Each frame is 16.7 ms: 4 frames (67 ms) is what the Windows scripts use. If the window title often says it is waiting for the other player, the host raises it.
-- **The game options must match**: `SWD_INSTANT_FILES` and `SWD_FRESH_INPUT` change how the game runs ([play.md](play.md)). A build whose recompiled code differs is refused when joining; a different option is caught by the fingerprints within 30 frames, and the window title says "out of step".
+- The host chooses the input delay. At 60 frames per second, four frames are about 67 ms. The guest receives the setting automatically.
+- Match the game options, including `SWD_INSTANT_FILES` and `SWD_FRESH_INPUT` on custom builds. The network code compares the two game states every 30 frames.
 - **Saves are offline only.** The player ignores the launcher's saved `--memory` option during online play. Leave `options.txt` in place. Explicit `--memory` and `--load-state` flags are rejected online. F9 is disabled. F5 still saves a state.
 - **Each player's own:** the window and its scale, full screen, the controls and their bindings, texture packs, the music files, sound on or off. None of these reaches the game. The frames the game reads back are drawn again on the CPU from the game's own video memory, the same at any scale and with any pack ([Katana's renderer notes](https://github.com/CodaLilitari/katana-recomp/blob/main/docs/play.md#the-gpu-renderer)), and the game sees only the disc drive's state, not the music. Checked on Linux with the drive into the Desert, 4,699 frames: the same fingerprints with and without the music files, and the same game fingerprint at every frame in real time with sound playing (SDL's dummy device, music included) as faster than real time with none. Only the host's fingerprint differs there, which holds what the mixer has played and is never compared online.
 
-Both games start from power-on together. The logos play, then the title. The game finds no memory unit and asks whether to go on without saving: Yes (Left, then A). Player one then takes the menus: 2 PLAYER GAMES (the game offers it because port B has a controller: player two's), then the mode, the arena and a contestant. Player two picks their own contestant with their own controller. Player one is port A, on the left of the split screen; player two is port B, on the right.
-
-The Windows binaries and batch scripts named in the test reports below were local development builds. The v0.2.0 launcher builds `OpenDemolition.exe` on Windows or `OpenDemolition` on Linux.
+The Windows binaries and batch scripts named in the earlier reports below were local development builds. The v0.2.0 launcher builds `OpenDemolition.exe` on Windows or `OpenDemolition` on Linux.
 
 ## What has been checked
 

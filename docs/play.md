@@ -1,6 +1,6 @@
 # Play it in a window
 
-**[Download v0.2.0 with the graphical launcher](https://github.com/CodaLilitari/OpenDemolition/releases/download/v0.2.0/OpenDemolition-v0.2.0-source.zip)** | [Latest release](https://github.com/CodaLilitari/OpenDemolition/releases/latest) | [Controls](controls.md) | [Saves](saves.md) | [Updates](#updates)
+**[Download v0.2.0 with the graphical launcher](https://github.com/CodaLilitari/OpenDemolition/releases/download/v0.2.0/OpenDemolition-v0.2.0-source.zip)** | [Latest release](https://github.com/CodaLilitari/OpenDemolition/releases/latest) | [Controls](controls.md) | [Host or join a match](../README.md#play-online) | [Saves](saves.md) | [Updates](#updates)
 
 Use the one-time setup window to build the player from your US V1.001 disc. [Katana](https://github.com/CodaLilitari/katana-recomp/blob/main/docs/play.md) translates the game's executable on your machine. Keep your disc files, generated code and player private. The [manual build](#build-and-run) is for developers.
 

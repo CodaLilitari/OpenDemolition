@@ -1,5 +1,7 @@
 # OpenDemolition
 
+**[Play online with a friend](#play-online)** · [Español](docs/README.es.md) · [Português do Brasil](docs/README.pt-BR.md) · [Français](docs/README.fr.md)
+
 OpenDemolition brings **Star Wars: Demolition** (Dreamcast, 2000) to PC. The graphical launcher builds the player on your computer using your own **US V1.001** disc image.
 
 ## Start playing
@@ -10,7 +12,7 @@ OpenDemolition brings **Star Wars: Demolition** (Dreamcast, 2000) to PC. The gra
 2. Install [Python with Tk, a C compiler and SDL3 development files](docs/play.md#what-you-need). The launcher handles disc extraction, verification and compilation.
 3. On **Windows**, double-click **OpenDemolition.pyw** in the extracted folder. On **Linux**, run `python3 OpenDemolition.pyw` there.
 4. Select your `.chd` or `.gdi` file. If setup asks for SDL3, open [**Build settings**](docs/play.md#build-settings), select the unpacked development folder and choose **Done**. Pick your display settings and choose **Set up & play**.
-5. Choose **Yes** when the game asks to create a [VMU save](docs/saves.md#saving-now). Keep the image available for future launches.
+5. For offline play, choose **Yes** when the game asks to create a [VMU save](docs/saves.md#saving-now). Keep the image available for future launches.
 
 [![OpenDemolition v0.2.0 one-time setup on Windows with the disc picker, Build settings and Set up & play](docs/screenshots/setup.png)](docs/play.md#one-time-setup)
 
@@ -19,6 +21,25 @@ OpenDemolition brings **Star Wars: Demolition** (Dreamcast, 2000) to PC. The gra
 **Coming from v0.1.0?** Download the complete ZIP above and extract it into a fresh folder. The older release predates the graphical launcher. Keep your old player and saves. See [updates and save locations](docs/play.md#updates).
 
 [Controls](docs/controls.md) | [Local multiplayer](docs/controls.md#two-players) | [Offline controls and MCP](docs/agent.md)
+
+## Play online
+
+**Two computers, one player each.** Both screens show the same split-screen battle. In v0.2.0 the graphical launcher handles setup. Start the online game from the installed player's folder with the commands below.
+
+1. **Both players** finish [one-time setup](docs/play.md#one-time-setup) with the same release and game settings, then close the game. Open `Setup.pyw` (`python3 Setup.pyw` on Linux) to find [**Player folder**](docs/screenshots/setup-player.png). Open that folder in your file manager. On Windows, type `powershell` in the address bar and press Enter. On Linux, open a terminal there.
+2. **Player 1** shares their address privately. On the same Wi-Fi or wired network, use the host's local IPv4 address. Find it in network settings or run `ipconfig` on Windows and look under the active adapter. For different networks, see [connecting over the internet](docs/online.md#connecting-over-the-internet).
+3. **Player 1 runs the host command first** and waits. **Player 2 runs the join command** on their own computer. Replace `192.168.1.23` with Player 1's address and keep `:7845`.
+
+| System | Player 1 hosts | Player 2 joins |
+| --- | --- | --- |
+| Windows PowerShell | `.\OpenDemolition.exe --host 7845 --input-delay 4` | `.\OpenDemolition.exe --join 192.168.1.23:7845` |
+| Linux | `./OpenDemolition --host 7845 --input-delay 4` | `./OpenDemolition --join 192.168.1.23:7845` |
+
+**Once connected**, Player 1 chooses **Yes** to continue **without saving** (Left, then `J` or gamepad A). Choose **2 PLAYER GAMES → Battle Versus**, an arena and a driver. Player 2 picks their driver. Player 1 drives on the left, Player 2 on the right. Online play assigns the second controller automatically.
+
+[See the split screen](docs/screenshots/online-windows.jpg) · [Connection help](docs/online.md#connection-help) · [Controls](docs/controls.md)
+
+Two copies on one PC reached a battle in testing. A match between separate PCs still needs verification.
 
 ## Project status
 
@@ -47,7 +68,7 @@ OpenDemolition brings **Star Wars: Demolition** (Dreamcast, 2000) to PC. The gra
 - **Saves.** Setup configures the [memory unit](docs/saves.md) in the player folder. The game creates its save on that unit and loads it at the next start. Either the game's own save library over Katana's model of the unit, or [Katana's native one](https://github.com/CodaLilitari/katana-recomp/blob/main/docs/backup.md) in a build with `native/backup-us-v1.001.csv`: the same unit, byte for byte.
 - **Texture packs.** `--dump-textures` writes the game's textures as PNG images; `--textures` draws your own, at any size, in their place ([play.md](docs/play.md#texture-packs)). `tools/dump_textures.py` dumps every arena from scripts, and Katana's upscale tool makes a pack from that with an image model: a first one, all 1,532 textures four times the size, exists on Andrei's PC. Packs are the game's art and never go in this repository.
 - **Save states, the first step to online play.** F5 saves the whole machine and F9 loads it back, at any moment of play. A run rewound, or loaded in a new process, goes on exactly as it went, frame for frame, and taking states changes nothing. The same build on Linux and Windows runs the game the same at every frame, to the last byte of the machine's state ([state.md](docs/state.md)).
-- **Online play, with rollback.** Two players, each at their own PC, play the game's two-player modes over the network, one controller each, with a fingerprint of the whole machine compared every 30 frames. In lockstep, or with rollback: nobody waits, the other player's presses are guessed until they arrive, and when a guess was wrong the game goes back a few frames and plays them again unseen. Two copies played the two-player route against each other on one machine, on Linux and on Windows: the same game at every frame, the same on both systems to the last cycle, and with rollback over a long, uneven line still lockstep's game at every frame ([online.md](docs/online.md)). Nobody has played a match between two PCs yet.
+- **Online play.** The [host and join commands](#play-online) connect two players. Both PCs run the full game and exchange controller inputs. [Local tests](docs/online.md#what-has-been-tested) cover direct play and earlier experiments with rollback under simulated latency.
 - **Not yet:** a match between two PCs, widescreen; three and four players are untried. The [roadmap](docs/roadmap.md) has the order.
 
 ## Goals
