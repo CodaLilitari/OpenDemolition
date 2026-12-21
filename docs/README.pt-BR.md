@@ -2,18 +2,18 @@
 
 **[Jogo online](#como-jogar-online-com-um-amigo)** · [README em inglês](../README.md) · [Guia de instalação](play.md) · [Controles](controls.md)
 
-**[Baixe o OpenDemolition v0.3.0 para Windows ou Linux](https://github.com/CodaLilitari/OpenDemolition/releases/download/v0.3.0/OpenDemolition-v0.3.0-source.zip)** · [Versão mais recente](https://github.com/CodaLilitari/OpenDemolition/releases/latest)
+**[Baixe o OpenDemolition v0.3.1 para Windows ou Linux](https://github.com/CodaLilitari/OpenDemolition/releases/download/v0.3.1/OpenDemolition-v0.3.1-source.zip)** · [Versão mais recente](https://github.com/CodaLilitari/OpenDemolition/releases/latest)
 
-Use uma imagem CHD ou GDI do seu próprio disco de **Star Wars: Demolition** para Dreamcast, edição americana **US V1.001**. Extraia o arquivo `OpenDemolition-v0.3.0-source.zip` inteiro em uma pasta nova. O pacote inclui o menu **Online** e o Katana. Os arquivos automáticos **Source code** do GitHub vêm sem o Katana.
+Use uma imagem CHD ou GDI do seu próprio disco de **Star Wars: Demolition** para Dreamcast, edição americana **US V1.001**. Extraia o arquivo `OpenDemolition-v0.3.1-source.zip` inteiro em uma pasta nova. O pacote inclui o menu **Online** e o Katana. Os arquivos automáticos **Source code** do GitHub vêm sem o Katana.
 
-**Já usa a v0.2.0?** Salve e feche o jogo. Abra `Setup.pyw` e escolha **Check now → Install & play** para transferir os controles e os arquivos da VMU. Para instalar a v0.3.0 manualmente, extraia o pacote completo em uma pasta nova, abra o novo `Setup.pyw` e escolha outra pasta vazia em **Player folder**. A pasta antiga reutiliza o executável anterior.
+**Já usa a v0.2.0 ou a v0.3.0?** Salve e feche o jogo. Abra `Setup.pyw` e escolha **Check now → Install & play** para transferir os controles e os arquivos da VMU. Para instalar a v0.3.1 manualmente, extraia o pacote completo em uma pasta nova, abra o novo `Setup.pyw` e escolha outra pasta vazia em **Player folder**. A pasta antiga reutiliza o executável anterior.
 
 ## O que você precisa instalar
 
 Você precisa de **Python 3.10 ou mais recente com Tk 8.6** e suporte a **OpenGL 3.3**. Algumas imagens CHD também exigem a libFLAC.
 
 - **Windows x64** — Use LLVM Clang com as ferramentas de compilação de C++ do Visual Studio, o Windows SDK e o pacote **VC** da [SDL3](https://github.com/libsdl-org/SDL/releases). Se preferir GCC do MinGW-w64 de 64 bits, baixe o pacote **mingw** da SDL3.
-- **Linux** — Instale o Clang, `pkg-config` e o pacote de desenvolvimento da SDL3. **A v0.3.0 não compila com o GCC**, então escolha o Clang (normalmente `/usr/bin/clang`) em **Build settings → C compiler**. A próxima versão vai compilar com os dois. O Tk pode vir em um pacote separado, como `python3-tk`.
+- **Linux** — Instale GCC ou Clang, `pkg-config` e o pacote de desenvolvimento da SDL3. O Tk pode vir em um pacote separado, como `python3-tk`. A v0.3.0 não compilava com o GCC. Se isso aconteceu com você, baixe a v0.3.1 e repita a instalação.
 
 ## Primeira vez
 

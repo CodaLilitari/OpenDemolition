@@ -57,8 +57,8 @@
 - [x] VMU saves as files on the baseline: Katana's memory unit, the game's own save library; the game creates its save and loads it ([saves.md](saves.md), checked by `tools/check_saves.py`)
 - [x] The save library replaced natively, making the same unit byte for byte ([saves.md](saves.md#the-native-library), `tools/check_saves.py --native`)
 - [x] Play straight from the CHD or GDI image, checked against the build's boot file ([play.md](play.md#from-the-image), Katana 7dbe099)
-- [x] Releases for Windows and Linux that build the player from the player's own disc ([v0.1.0 to v0.3.0](https://github.com/CodaLilitari/OpenDemolition/releases), 19 December)
-- [ ] A release that builds with GCC on Linux: fixed here, not released ([handoff](handoff.md))
+- [x] Releases for Windows and Linux that build the player from the player's own disc ([v0.1.0 to v0.3.1](https://github.com/CodaLilitari/OpenDemolition/releases), 19 to 21 December)
+- [x] A release that builds with GCC on Linux, the usual compiler there (v0.3.1)
 - [ ] The native file and save libraries and the newest controller reading in the player that setup builds; today it has the Online menu only
 
 ## Phase 3: quality of life

@@ -6,14 +6,14 @@ Para jugar **Star Wars: Demolition** necesitas tu propia imagen CHD o GDI del di
 
 ## Descarga y requisitos
 
-**[Descarga OpenDemolition-v0.3.0-source.zip](https://github.com/CodaLilitari/OpenDemolition/releases/download/v0.3.0/OpenDemolition-v0.3.0-source.zip)** y extrae el paquete completo en una carpeta nueva. Incluye Katana y el menú **Online**. Los archivos automáticos **Source code** de GitHub no incluyen Katana.
+**[Descarga OpenDemolition-v0.3.1-source.zip](https://github.com/CodaLilitari/OpenDemolition/releases/download/v0.3.1/OpenDemolition-v0.3.1-source.zip)** y extrae el paquete completo en una carpeta nueva. Incluye Katana y el menú **Online**. Los archivos automáticos **Source code** de GitHub no incluyen Katana.
 
-**¿Ya tienes la v0.2.0?** Guarda la partida y cierra el juego. Abre `Setup.pyw` y elige **Check now → Install & play** para conservar los controles y las partidas de la VMU. Si prefieres instalar la v0.3.0 a mano, extrae el paquete completo en una carpeta nueva, abre el nuevo `Setup.pyw` y selecciona otra carpeta vacía en **Player folder**. Si eliges la anterior, se reutilizará el ejecutable antiguo.
+**¿Ya tienes la v0.2.0 o la v0.3.0?** Guarda la partida y cierra el juego. Abre `Setup.pyw` y elige **Check now → Install & play** para conservar los controles y las partidas de la VMU. Si prefieres instalar la v0.3.1 a mano, extrae el paquete completo en una carpeta nueva, abre el nuevo `Setup.pyw` y selecciona otra carpeta vacía en **Player folder**. Si eliges la anterior, se reutilizará el ejecutable antiguo.
 
 Necesitas **Python 3.10 o posterior con Tk 8.6**, compatibilidad con **OpenGL 3.3** y las herramientas de tu sistema.
 
 - **Windows x64**. Instala LLVM Clang, las herramientas de compilación de Visual Studio para C++, el SDK de Windows y el paquete de desarrollo de [SDL3](https://github.com/libsdl-org/SDL/releases) marcado como `VC`. También puedes usar GCC de MinGW-w64 de 64 bits con el paquete `mingw` de SDL3.
-- **Linux**. Instala Clang, `pkg-config` y el paquete de desarrollo de SDL3. **La v0.3.0 no compila con GCC**, así que elige Clang (normalmente `/usr/bin/clang`) en **Build settings → C compiler**. La próxima versión compilará con los dos. Si te falta Tk, busca `python3-tk`.
+- **Linux**. Instala GCC o Clang, `pkg-config` y el paquete de desarrollo de SDL3. Si te falta Tk, busca `python3-tk`. La v0.3.0 no compilaba con GCC. Si te pasó eso, descarga la v0.3.1 y repite la instalación.
 
 ## Primera partida
 

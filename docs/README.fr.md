@@ -1,21 +1,21 @@
 # OpenDemolition — Guide de jeu
 
-**[Jeu en ligne](#jouer-à-deux-en-réseau)** · [English](../README.md) · [Télécharger la version 0.3.0](https://github.com/CodaLilitari/OpenDemolition/releases/download/v0.3.0/OpenDemolition-v0.3.0-source.zip) · [Dernière version](https://github.com/CodaLilitari/OpenDemolition/releases/latest) · [Installation](play.md) · [Commandes](controls.md)
+**[Jeu en ligne](#jouer-à-deux-en-réseau)** · [English](../README.md) · [Télécharger la version 0.3.1](https://github.com/CodaLilitari/OpenDemolition/releases/download/v0.3.1/OpenDemolition-v0.3.1-source.zip) · [Dernière version](https://github.com/CodaLilitari/OpenDemolition/releases/latest) · [Installation](play.md) · [Commandes](controls.md)
 
 Pour jouer à **Star Wars: Demolition** sur PC, il vous faut votre propre image du disque Dreamcast **US V1.001** au format CHD ou GDI.
 
 ## Préparer la première partie
 
-Décompressez tout le contenu de **OpenDemolition-v0.3.0-source.zip** dans un nouveau dossier. Le menu **Online** est inclus. Les archives automatiques **Source code** de GitHub ne contiennent pas Katana.
+Décompressez tout le contenu de **OpenDemolition-v0.3.1-source.zip** dans un nouveau dossier. Le menu **Online** est inclus. Les archives automatiques **Source code** de GitHub ne contiennent pas Katana.
 
-**Vous utilisez la v0.2.0 ?** Sauvegardez et quittez le jeu. Ouvrez `Setup.pyw` et choisissez **Check now → Install & play** pour transférer les commandes et les sauvegardes VMU. Pour une installation manuelle, décompressez la v0.3.0 dans un nouveau dossier, ouvrez son `Setup.pyw` et choisissez un autre dossier vide dans **Player folder**. L’ancien dossier réutilise le jeu déjà installé.
+**Vous utilisez la v0.2.0 ou la v0.3.0 ?** Sauvegardez et quittez le jeu. Ouvrez `Setup.pyw` et choisissez **Check now → Install & play** pour transférer les commandes et les sauvegardes VMU. Pour une installation manuelle, décompressez la v0.3.1 dans un nouveau dossier, ouvrez son `Setup.pyw` et choisissez un autre dossier vide dans **Player folder**. L’ancien dossier réutilise le jeu déjà installé.
 
 Il vous faut **Python 3.10 ou plus récent avec Tk 8.6** et une carte graphique compatible **OpenGL 3.3**. Certains CHD nécessitent aussi libFLAC.
 
 | Système | Outils nécessaires | Lancement depuis le dossier décompressé |
 | --- | --- | --- |
 | Windows x64 | LLVM Clang, outils de compilation C++ de Visual Studio, SDK Windows et [SDL3](https://github.com/libsdl-org/SDL/releases) pour développeurs (`VC`). Vous pouvez aussi utiliser MinGW-w64 GCC 64 bits avec SDL3 `mingw`. | Double-cliquez sur `OpenDemolition.pyw`. |
-| Linux | Clang, `pkg-config` et le paquet de développement SDL3. **La v0.3.0 ne se compile pas avec GCC** : choisissez Clang (en général `/usr/bin/clang`) dans **Build settings → C compiler**. La prochaine version se compilera avec les deux. Selon la distribution, installez aussi `python3-tk`. | Exécutez `python3 OpenDemolition.pyw`. |
+| Linux | GCC ou Clang, `pkg-config` et le paquet de développement SDL3. Selon la distribution, installez aussi `python3-tk`. La v0.3.0 ne se compilait pas avec GCC. Si c’était votre cas, téléchargez la v0.3.1 et recommencez l’installation. | Exécutez `python3 OpenDemolition.pyw`. |
 
 1. Sous **Disc image**, cliquez sur **Browse** et sélectionnez votre fichier. Gardez toutes les pistes du GDI ensemble.
 2. Pour une première installation, gardez le dossier proposé sous **Player folder**.

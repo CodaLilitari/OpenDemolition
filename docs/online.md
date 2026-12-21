@@ -2,7 +2,7 @@
 
 [Host and join in the game](../README.md#play-online) · [Español](README.es.md) · [Português do Brasil](README.pt-BR.md) · [Français](README.fr.md)
 
-Two players see the same split screen. Each computer runs the game from its own US V1.001 image and sends controller input to the other. OpenDemolition v0.3.0 supports direct connections. There is no public room browser.
+Two players see the same split screen. Each computer runs the game from its own US V1.001 image and sends controller input to the other. OpenDemolition supports direct connections from v0.3.0 on. There is no public room browser.
 
 ![The Windows host's split screen on Tatooine, with Boba Fett on the right](screenshots/online-windows.jpg)
 
@@ -10,7 +10,7 @@ Two players see the same split screen. Each computer runs the game from its own 
 
 ## In-game Online menu
 
-In v0.3.0, select **Online** below **Multi Player Games**. Both people need the same version. The host shares their IPv4 address and port privately. Use the local address on the same network, or see [how to connect over the internet](#connecting-over-the-internet).
+Select **Online** below **Multi Player Games**. Both people need the same version; v0.3.0 and v0.3.1 also play each other. The host shares their IPv4 address and port privately. Use the local address on the same network, or see [how to connect over the internet](#connecting-over-the-internet).
 
 **Missing Online?** [Update](play.md#updates) both players. For a manual install, open the new **Setup.pyw**, pick a new, empty **Player folder** and run **Set up & play**. Selecting your old folder reuses the existing game. Keep your old player and [VMU saves](play.md#reopen-setup).
 
@@ -62,7 +62,7 @@ Two Linux players used the in-game Host Game and Join Game options on an isolate
 
 Two Windows players built with v0.2.0 ran 4,760 frames over local UDP with four frames of input delay. All 4,759 recorded state fingerprints matched. Both players drew the same split-screen battle at render request 3,800 and wrote no VMU saves. These checks used one computer. A match between separate PCs remains unverified.
 
-On 21 December the released v0.3.0, built with Clang 18, hosted a build of the repository made with GCC 13.3, on one Linux computer and over the [two-player route](#what-has-been-checked) below. With four frames of input delay the two gave the same fingerprint at all 4,899 frames and drew the same battle at render requests 3,700 and 3,900, byte for byte. With `--rollback 8` on both and every packet held back 60 to 80 ms, the host rolled back 11 times and the guest 12, at most 8 frames at once, and every frame ended as in lockstep. The Online menu does not offer rollback yet; the [command line](#rollback) does.
+On 21 December v0.3.1 (GCC 13.3) and the released v0.3.0 (Clang 18) played each other on one Linux computer, each hosting once. Both matches were set up in the Online menu, with the host's address entered digit by digit, and then followed the [two-player route](#what-has-been-checked) below. The two players had the same fingerprint at all 4,899 frames. With `--rollback 8` on both and every packet held back 60 to 80 ms, the host rolled back 2 times and the guest 18, and every frame ended as in lockstep. The same keys pressed in both versions gave the same 29 pictures of the menu's pages, byte for byte. The Online menu does not offer rollback yet; the [command line](#rollback) does.
 
 Earlier Linux and Windows tests also compared game state with simulated latency. See [rollback](#rollback) and [the Katana network protocol](https://github.com/CodaLilitari/katana-recomp/blob/main/docs/online.md) for details.
 
