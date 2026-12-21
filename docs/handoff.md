@@ -21,16 +21,29 @@ Andrei wants a port, not "a glorified emulation". The two public Dreamcast recom
 
 **Red checked v0.3.0 (21 December, Linux).** The published ZIP matches its checksum and, line endings aside, the repository at its tag. All 21 reference cases are the same byte for byte on Katana 8bf9602. A player built from the ZIP reached a battle in all eight arenas, and online it stayed in step with a build made by another compiler, in lockstep and with rollback ([online.md](online.md#what-has-been-tested)). What was wrong:
 
-- **v0.3.0 cannot be built on Linux with GCC 10 to 14**, the usual compiler there. GCC warns about the menu's text in `native/swd_online.c`, only when it optimises, and the build stops on warnings; Clang and the Windows compilers do not warn. Fixed on main: the text's length is stated, the installer passes Katana's new `--allow-warnings`, and the ZIP's build script adds it for the installers of v0.2.0 and v0.3.0 too, so that their updates build. `tests/test_native_build.py` compiles every native file as the player is built, with every GCC and Clang it finds. **A release with the fix (v0.3.1) is Andrei's decision and has not been made.** Until then the README tells Linux players to choose Clang.
+- **v0.3.0 cannot be built on Linux with GCC 10 to 14**, the usual compiler there. GCC warns about the menu's text in `native/swd_online.c`, only when it optimises, and the build stops on warnings; Clang and the Windows compilers do not warn. Fixed on main: the text's length is stated, the installer passes Katana's new `--allow-warnings`, and the ZIP's build script adds it for the installers of v0.2.0 and v0.3.0 too, so that their updates build. `tests/test_native_build.py` compiles every native file as the player is built, with every GCC and Clang it finds. The release with the fix, v0.3.1, is [ready but not published](#publishing-v031). Until it is, the README tells Linux players to choose Clang.
 - **The player the setup window builds leaves out most of `native/`.** It has the Online menu, but not the native file library, the native save library or the [newest controller reading](controls.md#the-game-acts-on-old-readings), all of which the checks of 15 December ran with. In the Desert the released player acts on readings three frames older than it could.
 - **The Online menu plays in lockstep.** `--rollback` works in the same player from the command line. OpenMKGold's menu starts with two frames of delay and a rollback of 8, and finds games through a [lobby and relay server](https://github.com/CodaLilitari/OpenMKGold/blob/main/tools/lobby_server.py). The relay forwards Katana's packets by room code, whatever the game, and Katana has the player's side of it (`--relay`, `--room`); the list of open games would need a page in this game's menu.
 
 **Next, as Red sees it:**
 
-1. v0.3.1, if Andrei agrees.
+1. [Publish v0.3.1](#publishing-v031).
 2. The native libraries and the newest reading in the setup window's build, and rollback from the Online menu. Players with and without them would fall out of step, so the build should say so when joining: `kr_overlay_register_net_features` takes a revision for that.
 3. The lobby and relay, so that nobody shares an address or forwards a port.
 4. A match between two PCs. Still nobody has played one.
+
+### Publishing v0.3.1
+
+Andrei agreed to this release on 21 December. The tag [`v0.3.1`](https://github.com/CodaLilitari/OpenDemolition/tree/v0.3.1) has the release commit, which was packaged and checked, and its annotation has the release notes. What is missing is the GitHub release itself, because Red's cloud session is not permitted to create one. Someone who is can finish it from a clean recursive checkout of the tag:
+
+1. Make `OpenDemolition-v0.3.1-source.zip` as [play.md](play.md#updates) says under **Release packaging**, and a `SHA256SUMS.txt` for it. Or use the two files Red gave Andrei. The ZIP made on Linux has the SHA-256 `5ca43a84c9bd9fd54861bc25e8d164267e112201f27b70c08341f7b307f3fec7`; one made on Windows can differ in its line endings, as v0.3.0's does.
+2. In the checkout, publish it:
+
+   ```sh
+   gh release create v0.3.1 OpenDemolition-v0.3.1-source.zip SHA256SUMS.txt --verify-tag --notes-from-tag --latest --title "OpenDemolition v0.3.1 - Builds with GCC on Linux"
+   ```
+
+3. Bring main up to the tag. Its README, guides and this page already describe v0.3.1, so do this only once the download exists: `git push origin "v0.3.1^{commit}:main"`, or merge the tag if main has moved.
 
 **Playing from the disc image (15 December, Katana 7dbe099).** The runtime reads the CHD or GDI image itself ([disc images](https://github.com/CodaLilitari/katana-recomp/blob/main/docs/disc-images.md)). On this game's disc the CHD, a GDI and the track folder gave the same table of contents, every data sector and every music track. The play program's [player mode](https://github.com/CodaLilitari/katana-recomp/blob/main/docs/play.md#player-mode) plays only a disc whose `1ST_READ.BIN` has the SHA-256 the build was made from (`5a2e46e7…efbace0f`), reads `options.txt` beside itself and logs to `last-run.log`. On Linux, the drive script played from the CHD this way gave the same fingerprints as from the track folder at all 4,699 frames.
 
