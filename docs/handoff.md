@@ -34,16 +34,16 @@ Andrei wants a port, not "a glorified emulation". The two public Dreamcast recom
 
 ### Publishing v0.3.1
 
-Andrei agreed to this release on 21 December. The tag [`v0.3.1`](https://github.com/CodaLilitari/OpenDemolition/tree/v0.3.1) has the release commit, which was packaged and checked, and its annotation has the release notes. What is missing is the GitHub release itself, because Red's cloud session is not permitted to create one. Someone who is can finish it from a clean recursive checkout of the tag:
+Andrei agreed to this release on 21 December. The branch [`release-v0.3.1`](https://github.com/CodaLilitari/OpenDemolition/tree/release-v0.3.1) is one commit ahead of main and has been packaged and checked; the [release notes](release-notes-v0.3.1.md) are written. What is missing is the tag and the GitHub release, because Red's cloud session is permitted to push branches but not tags or releases. Someone who is can finish it:
 
-1. Make `OpenDemolition-v0.3.1-source.zip` as [play.md](play.md#updates) says under **Release packaging**, and a `SHA256SUMS.txt` for it. Or use the two files Red gave Andrei. The ZIP made on Linux has the SHA-256 `5ca43a84c9bd9fd54861bc25e8d164267e112201f27b70c08341f7b307f3fec7`; one made on Windows can differ in its line endings, as v0.3.0's does.
-2. In the checkout, publish it:
+1. Get the two files: `OpenDemolition-v0.3.1-source.zip` and `SHA256SUMS.txt`, which Red gave Andrei. Or make them from a clean recursive checkout of the branch, as [play.md](play.md#updates) says under **Release packaging**. The ZIP made on Linux has the SHA-256 `5ca43a84c9bd9fd54861bc25e8d164267e112201f27b70c08341f7b307f3fec7`; one made on Windows can differ in its line endings, as v0.3.0's does.
+2. From a checkout of main, with the two files in it, publish the release. This makes the tag as well:
 
    ```sh
-   gh release create v0.3.1 OpenDemolition-v0.3.1-source.zip SHA256SUMS.txt --verify-tag --notes-from-tag --latest --title "OpenDemolition v0.3.1 - Builds with GCC on Linux"
+   gh release create v0.3.1 OpenDemolition-v0.3.1-source.zip SHA256SUMS.txt --target release-v0.3.1 --latest --title "OpenDemolition v0.3.1 - Builds with GCC on Linux" --notes-file docs/release-notes-v0.3.1.md
    ```
 
-3. Bring main up to the tag. Its README, guides and this page already describe v0.3.1, so do this only once the download exists: `git push origin "v0.3.1^{commit}:main"`, or merge the tag if main has moved.
+3. Bring main up to the branch: `git push origin origin/release-v0.3.1:main`, or merge it if main has moved. Its README, guides and this page already describe v0.3.1, so do this only once the download exists. It also takes this section and the notes file away.
 
 **Playing from the disc image (15 December, Katana 7dbe099).** The runtime reads the CHD or GDI image itself ([disc images](https://github.com/CodaLilitari/katana-recomp/blob/main/docs/disc-images.md)). On this game's disc the CHD, a GDI and the track folder gave the same table of contents, every data sector and every music track. The play program's [player mode](https://github.com/CodaLilitari/katana-recomp/blob/main/docs/play.md#player-mode) plays only a disc whose `1ST_READ.BIN` has the SHA-256 the build was made from (`5a2e46e7…efbace0f`), reads `options.txt` beside itself and logs to `last-run.log`. On Linux, the drive script played from the CHD this way gave the same fingerprints as from the track folder at all 4,699 frames.
 
