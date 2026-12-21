@@ -9,7 +9,7 @@ OpenDemolition brings **Star Wars: Demolition** (Dreamcast, 2000) to PC. The gra
 **[Download OpenDemolition v0.3.0](https://github.com/CodaLilitari/OpenDemolition/releases/download/v0.3.0/OpenDemolition-v0.3.0-source.zip)** | [Latest release](https://github.com/CodaLilitari/OpenDemolition/releases/latest) | [Illustrated setup guide](docs/play.md#one-time-setup)
 
 1. Extract the complete **OpenDemolition-v0.3.0-source.zip**. It includes Katana, the toolkit the launcher uses. GitHub's automatic source archives omit the toolkit.
-2. Install [Python with Tk, a C compiler and SDL3 development files](docs/play.md#what-you-need). The launcher handles disc extraction, verification and compilation.
+2. Install [Python with Tk, a C compiler and SDL3 development files](docs/play.md#what-you-need). The launcher handles disc extraction, verification and compilation. **On Linux, v0.3.0 needs Clang.** With GCC the build stops, so install `clang` and choose it (usually `/usr/bin/clang`) under **Build settings → C compiler**. The next release will build with either.
 3. On **Windows**, double-click **OpenDemolition.pyw** in the extracted folder. On **Linux**, run `python3 OpenDemolition.pyw` there.
 4. Select your `.chd` or `.gdi` file. If setup asks for SDL3, open [**Build settings**](docs/play.md#build-settings), select the unpacked development folder and choose **Done**. Pick your display settings and choose **Set up & play**.
 5. For offline play, choose **Yes** when the game asks to create a [VMU save](docs/saves.md#saving-now). Keep the image available for future launches.
@@ -18,7 +18,7 @@ OpenDemolition brings **Star Wars: Demolition** (Dreamcast, 2000) to PC. The gra
 
 **Next time**, open **OpenDemolition.pyw** to play. Use [**Setup.pyw**](docs/play.md#reopen-setup) to change display settings, locate a moved disc or check for updates. Automatic checks start off.
 
-**Already on v0.2.0?** Save and quit the game. In **Setup.pyw**, choose **Check now → Install & play** to build v0.3.0 and carry over your settings and VMU saves. For a [manual upgrade](docs/play.md#updates), choose a new, empty **Player folder**. Reusing the old folder starts the old player.
+**Already on v0.2.0?** Save and quit the game. In **Setup.pyw**, choose **Check now → Install & play** to build v0.3.0 and carry over your settings and VMU saves. On Linux, choose Clang first, as above. For a [manual upgrade](docs/play.md#updates), choose a new, empty **Player folder**. Reusing the old folder starts the old player.
 
 **Coming from v0.1.0?** Download the complete ZIP above and extract it into a fresh folder. The older release predates the graphical launcher. Keep your old player and saves. See [updates and save locations](docs/play.md#updates).
 

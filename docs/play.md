@@ -13,7 +13,7 @@ Download and extract [the complete v0.3.0 bundle](https://github.com/CodaLilitar
 - Your own Dreamcast US V1.001 CHD or GDI. Keep all GDI tracks together. Some CHD files need [libFLAC](https://github.com/CodaLilitari/katana-recomp/blob/main/docs/chd.md).
 - Python 3.10 or later with Tk 8.6. The launcher uses the standard library. On Linux, Tk may be a separate `python3-tk` package.
 - **Windows x64**. Use LLVM Clang with the Visual Studio C++ build tools and Windows SDK, plus the [SDL3 development ZIP](https://github.com/libsdl-org/SDL/releases) marked `VC`. Alternatively use 64-bit MinGW-w64 GCC and the `mingw` development package. Extract the SDK and select it in **Build settings**. Setup also looks for a folder called `sdl3` alongside the project folder. Use **C compiler** if automatic detection picks the wrong compiler.
-- **Linux**. Install GCC or Clang, `pkg-config` and the SDL3 development package. Setup can also use an SDL3 install prefix selected under **Build settings**.
+- **Linux**. Install Clang, `pkg-config` and the SDL3 development package. Setup can also use an SDL3 install prefix selected under **Build settings**. **v0.3.0 does not build with GCC 10 or later**, which most distributions use when no compiler is chosen: `setup.log` then ends in `-Werror=format-truncation`. Choose Clang under **Build settings → C compiler**. This is fixed in the repository, and the next release will build with GCC too.
 - An OpenGL 3.3 display. Keep the build tools installed for future updates.
 
 ### First launch and settings

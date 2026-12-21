@@ -62,6 +62,8 @@ Two Linux players used the in-game Host Game and Join Game options on an isolate
 
 Two Windows players built with v0.2.0 ran 4,760 frames over local UDP with four frames of input delay. All 4,759 recorded state fingerprints matched. Both players drew the same split-screen battle at render request 3,800 and wrote no VMU saves. These checks used one computer. A match between separate PCs remains unverified.
 
+On 21 December the released v0.3.0, built with Clang 18, hosted a build of the repository made with GCC 13.3, on one Linux computer and over the [two-player route](#what-has-been-checked) below. With four frames of input delay the two gave the same fingerprint at all 4,899 frames and drew the same battle at render requests 3,700 and 3,900, byte for byte. With `--rollback 8` on both and every packet held back 60 to 80 ms, the host rolled back 11 times and the guest 12, at most 8 frames at once, and every frame ended as in lockstep. The Online menu does not offer rollback yet; the [command line](#rollback) does.
+
 Earlier Linux and Windows tests also compared game state with simulated latency. See [rollback](#rollback) and [the Katana network protocol](https://github.com/CodaLilitari/katana-recomp/blob/main/docs/online.md) for details.
 
 ## Advanced settings
@@ -148,5 +150,6 @@ Both PCs now guess a little rather than one a lot, so a guess that was wrong cos
 - **Three and four players**: Katana takes up to four, but MULTI PLAYER GAMES has never been tried, online or off.
 - **Cheaper checkpoints.** The renderer's recorded lists could be kept by reference instead of copied every frame.
 - **Each player's view full screen** instead of the split screen, which is the game's own drawing.
-- **A relay and a lobby**, so that nobody needs an address or a forwarded port.
+- **A relay and a lobby**, so that nobody needs an address or a forwarded port. OpenMKGold has [a server for both](https://github.com/CodaLilitari/OpenMKGold/blob/main/tools/lobby_server.py), and Katana the player's side of the relay (`--relay`, `--room`). This game has not been played through it.
+- **Rollback from the Online menu**, which starts a session in lockstep.
 - **A stricter build check.** Joining compares a digest of the recompiled code's addresses; two builds of the same code with different native tables or a different Katana pass it, and differences show up only as fingerprints out of step.

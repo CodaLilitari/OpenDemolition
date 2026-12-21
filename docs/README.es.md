@@ -13,7 +13,7 @@ Para jugar **Star Wars: Demolition** necesitas tu propia imagen CHD o GDI del di
 Necesitas **Python 3.10 o posterior con Tk 8.6**, compatibilidad con **OpenGL 3.3** y las herramientas de tu sistema.
 
 - **Windows x64**. Instala LLVM Clang, las herramientas de compilación de Visual Studio para C++, el SDK de Windows y el paquete de desarrollo de [SDL3](https://github.com/libsdl-org/SDL/releases) marcado como `VC`. También puedes usar GCC de MinGW-w64 de 64 bits con el paquete `mingw` de SDL3.
-- **Linux**. Instala GCC o Clang, `pkg-config` y el paquete de desarrollo de SDL3. Si te falta Tk, busca `python3-tk`.
+- **Linux**. Instala Clang, `pkg-config` y el paquete de desarrollo de SDL3. **La v0.3.0 no compila con GCC**, así que elige Clang (normalmente `/usr/bin/clang`) en **Build settings → C compiler**. La próxima versión compilará con los dos. Si te falta Tk, busca `python3-tk`.
 
 ## Primera partida
 

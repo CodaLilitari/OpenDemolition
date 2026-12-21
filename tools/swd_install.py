@@ -152,7 +152,8 @@ def _build(source, boot, work, log, sdl, cc):
     compiler, sdk = _toolchain(sdl, cc)
     args = [source / "katana-recomp/tools/play.py", boot, "--scratch", work, "--cc", compiler,
             "--overrides", overrides, "--native", online, "--name", "OpenDemolition",
-            "--disc-name", "Star Wars: Demolition (Dreamcast US V1.001)"]
+            "--disc-name", "Star Wars: Demolition (Dreamcast US V1.001)",
+            "--allow-warnings"]      # a warning from a compiler we have not tried is no reason to stop
     if sdk:
         args.extend(["--sdl", sdk])
     if WINDOWS and "gcc" in compiler.stem.lower():

@@ -15,7 +15,7 @@ Il vous faut **Python 3.10 ou plus récent avec Tk 8.6** et une carte graphique 
 | Système | Outils nécessaires | Lancement depuis le dossier décompressé |
 | --- | --- | --- |
 | Windows x64 | LLVM Clang, outils de compilation C++ de Visual Studio, SDK Windows et [SDL3](https://github.com/libsdl-org/SDL/releases) pour développeurs (`VC`). Vous pouvez aussi utiliser MinGW-w64 GCC 64 bits avec SDL3 `mingw`. | Double-cliquez sur `OpenDemolition.pyw`. |
-| Linux | GCC ou Clang, `pkg-config` et le paquet de développement SDL3. Selon la distribution, installez aussi `python3-tk`. | Exécutez `python3 OpenDemolition.pyw`. |
+| Linux | Clang, `pkg-config` et le paquet de développement SDL3. **La v0.3.0 ne se compile pas avec GCC** : choisissez Clang (en général `/usr/bin/clang`) dans **Build settings → C compiler**. La prochaine version se compilera avec les deux. Selon la distribution, installez aussi `python3-tk`. | Exécutez `python3 OpenDemolition.pyw`. |
 
 1. Sous **Disc image**, cliquez sur **Browse** et sélectionnez votre fichier. Gardez toutes les pistes du GDI ensemble.
 2. Pour une première installation, gardez le dossier proposé sous **Player folder**.

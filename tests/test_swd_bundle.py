@@ -24,7 +24,7 @@ def make_tar(path, files):
 
 
 class BundleTests(unittest.TestCase):
-    def test_both_installers_forward_menu_arguments_once(self):
+    def test_each_release_s_installer_gets_the_same_build(self):
         with tempfile.TemporaryDirectory() as tmp:
             work = Path(tmp)
             tag = "v0.3.0"
@@ -49,7 +49,9 @@ class BundleTests(unittest.TestCase):
                       "Star Wars: Demolition (Dreamcast US V1.001)", "--gui"]
             flags = ["--overrides", str(root / "native/online-us-v1.001.csv"),
                      "--native", str(root / "native/swd_online.c")]
-            self.assertEqual(invoke(legacy), legacy + flags)
-            self.assertEqual(invoke(legacy + flags), legacy + flags)
-            self.assertEqual(invoke(legacy + ["--native=custom.c"]), legacy + ["--native=custom.c"])
+            lenient = ["--allow-warnings"]
+            self.assertEqual(invoke(legacy), legacy + flags + lenient)                       # v0.2.0
+            self.assertEqual(invoke(legacy + flags), legacy + flags + lenient)               # v0.3.0
+            self.assertEqual(invoke(legacy + lenient + flags), legacy + lenient + flags)     # this one
+            self.assertEqual(invoke(legacy + ["--native=custom.c"]), legacy + ["--native=custom.c"] + lenient)
             self.assertEqual(invoke(["game.bin"]), ["game.bin"])

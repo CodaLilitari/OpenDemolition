@@ -139,9 +139,11 @@ static void draw_page(kr_ctx *c) {
         snprintf(edit, sizeof edit, "%.*s[%c]%s", m->digit, m->digits,
                  m->digits[m->digit], m->digits + m->digit + 1);
     }
-    snprintf(ip, sizeof ip, "HOST IP   %s", (m->editing && current == ADDRESS) ? edit :
+    /* The precisions are the widest text that fits: GCC at -O2 takes each field to run to
+     * the end of the menu's record and warns that it might be cut. */
+    snprintf(ip, sizeof ip, "HOST IP   %.25s", (m->editing && current == ADDRESS) ? edit :
              m->address[0] ? m->address : "ENTER IP");
-    snprintf(port, sizeof port, "PORT   %s", (m->editing && current == PORT) ? edit :
+    snprintf(port, sizeof port, "PORT   %.22s", (m->editing && current == PORT) ? edit :
              m->port[0] ? m->port : "ENTER PORT");
     snprintf(delay, sizeof delay, "INPUT DELAY   %u", m->delay);
     int host = m->page == HOST_GAME;

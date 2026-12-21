@@ -47,6 +47,7 @@ for flag, name in [('--overrides', 'online-us-v1.001.csv'), ('--native', 'swd_on
     assert Path(value(flag)) == native / name
     assert (native / name).is_file()
 assert '--scale' not in args and '--fullscreen' not in args
+assert args.count('--allow-warnings') == 1
 if '--sdl' in args:
     assert Path(value('--sdl')).is_dir()
 out = Path('kr-headless-test')

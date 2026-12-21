@@ -13,7 +13,7 @@ Use uma imagem CHD ou GDI do seu próprio disco de **Star Wars: Demolition** par
 Você precisa de **Python 3.10 ou mais recente com Tk 8.6** e suporte a **OpenGL 3.3**. Algumas imagens CHD também exigem a libFLAC.
 
 - **Windows x64** — Use LLVM Clang com as ferramentas de compilação de C++ do Visual Studio, o Windows SDK e o pacote **VC** da [SDL3](https://github.com/libsdl-org/SDL/releases). Se preferir GCC do MinGW-w64 de 64 bits, baixe o pacote **mingw** da SDL3.
-- **Linux** — Instale GCC ou Clang, `pkg-config` e o pacote de desenvolvimento da SDL3. O Tk pode vir em um pacote separado, como `python3-tk`.
+- **Linux** — Instale o Clang, `pkg-config` e o pacote de desenvolvimento da SDL3. **A v0.3.0 não compila com o GCC**, então escolha o Clang (normalmente `/usr/bin/clang`) em **Build settings → C compiler**. A próxima versão vai compilar com os dois. O Tk pode vir em um pacote separado, como `python3-tk`.
 
 ## Primeira vez
 

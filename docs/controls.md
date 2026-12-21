@@ -79,6 +79,18 @@ Four of those 8 frames are not the car. They are the age of the controller readi
 
 **`SWD_FRESH_INPUT=1` gives the game the newest reading every time.** [`native/swd_pad.c`](../native/swd_pad.c) stands in for the reader when [`native/pad-us-v1.001.csv`](../native/pad-us-v1.001.csv) is among a build's tables. Without the variable it runs the game's own code: the 21 startup cases gave the same summaries, to the byte, as the build without the table. With it, what a player does reaches the game on the next pass, however long loading took. That changes how the game behaves, on purpose, so it has to be asked for. The price is small: a reading written between two passes of a slow frame is skipped, where the ring would have kept it for later.
 
+**The player the setup window builds does not do this yet.** It runs the game's own reader. Its ring, read out of save states in battle (v0.3.0 on Linux, 21 December, each arena by its scripted route), was behind the newest reading by
+
+| Arena | Frame 4,000 | Frame 4,200 | Frame 4,600 |
+| --- | ---: | ---: | ---: |
+| Desert (Tatooine) | 3 | 3 | 3 |
+| Mos Eisley | 0 | 1 | 0 |
+| Hoth | 1 | 0 | 0 |
+| Death Star, Yavin 4 | | 1 | |
+| Naboo, Dagobah, Cloud City | | 0 | |
+
+Another route through the menus, or another choice there, can leave another number. The same player with `native/pad-us-v1.001.csv` and `SWD_FRESH_INPUT=1` had the newest reading in all eight arenas at frame 4,200.
+
 Whether a console played this way cannot be told from here. The code is the game's own and the arithmetic does not depend on our runtime, but how many blanks pass during a load on real hardware decides the number, and that we have not measured.
 
 ## The mouse

@@ -32,7 +32,7 @@
 - [x] [Inspect offline render requests](preview.md) in all eight arenas and compare 21 RGB hashes across three compiler builds
 - [x] [Run live in a window](play.md): GPU frames for 16 cases within tolerance of the CPU preview, paced at 60 frames per second
 - [x] See the startup movies, the title, the memory-unit question and the main menu on screen (the movies were wrong until [14 December](preview.md#the-logos-reference-changed-on-14-december))
-- [ ] Run the play build on Windows and on a hardware GPU driver
+- [x] Run the play build on Windows and on a hardware GPU driver (NVIDIA, 14 and 15 December; all eight arenas on [19 December](agent.md#verified-behavior))
 - [ ] Compare against independent hardware captures and test framebuffer writes and scanout
 
 ## Phase 2: playable
@@ -57,7 +57,9 @@
 - [x] VMU saves as files on the baseline: Katana's memory unit, the game's own save library; the game creates its save and loads it ([saves.md](saves.md), checked by `tools/check_saves.py`)
 - [x] The save library replaced natively, making the same unit byte for byte ([saves.md](saves.md#the-native-library), `tools/check_saves.py --native`)
 - [x] Play straight from the CHD or GDI image, checked against the build's boot file ([play.md](play.md#from-the-image), Katana 7dbe099)
-- [ ] A preview package for Windows and Linux: a release build switch, `tools/package.py`, a run on Windows from Andrei's image, a private two-PC match, then Andrei decides about publishing ([handoff](handoff.md))
+- [x] Releases for Windows and Linux that build the player from the player's own disc ([v0.1.0 to v0.3.0](https://github.com/CodaLilitari/OpenDemolition/releases), 19 December)
+- [ ] A release that builds with GCC on Linux: fixed here, not released ([handoff](handoff.md))
+- [ ] The native file and save libraries and the newest controller reading in the player that setup builds; today it has the Online menu only
 
 ## Phase 3: quality of life
 
@@ -87,9 +89,11 @@
 - [x] Rewind checkpoints that copy only the pages written (Katana b092b7e): all 21 cases rewound every 10 frames, every page checked, nothing different ([state.md](state.md#rewinding))
 - [x] Rollback (Katana 6d02665): the two-player route over 60 to 130 ms of line each way, up to 12 rollbacks, the same game as lockstep at every frame ([online.md](online.md#rollback))
 - [x] Keeping time with the other PC (Katana 25e6ae2): the longest rollback 3 frames instead of 7 on a 60 to 70 ms line
+- [x] Hosting and joining from the game's own [Online menu](online.md#in-game-online-menu) (v0.3.0), in lockstep
+- [ ] Rollback from that menu
 - [ ] A match between two PCs over the internet, with Andrei
 - [ ] Each player sees their own viewport full screen instead of a split screen
-- [ ] A lobby and relay server later, in its own repository
+- [ ] A lobby and relay: OpenMKGold has the server and Katana the player's side of the relay; this game's menu has neither yet
 
 ## End state: a true port
 
