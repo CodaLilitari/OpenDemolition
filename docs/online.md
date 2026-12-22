@@ -30,7 +30,7 @@ Use arrows to move and Enter to confirm. Highlight a number to type a replacemen
 
 The [game-specific menu hooks](../native/swd_online.c) use the disc's own label renderer. They leave the original menu in place during a match, in classic mode and in the isolated offline agent driver. The menu starts a direct UDP session with input delay. The [command line](#playing) also supports advanced options.
 
-**Rollback in the menu, for v0.4.0 (not released yet).** In the repository both pages have a **Rollback** row, on to begin with, and the input delay starts at two frames instead of four. [Rollback](#rollback) hides the rest of the line, so the game answers sooner and does not stop to wait. It is each player's own choice: with it, you can also play someone on v0.3.x, whose game goes on waiting for every frame. If the picture hesitates on a slow PC, turn it off. The delay then goes back to four, unless you have set your own.
+**Rollback in the menu, for v0.4.0 (not released yet).** In the repository both pages have a **Rollback** row, on to begin with, and the input delay starts at two frames instead of four. [Rollback](#rollback) hides the rest of the line, so the game answers sooner and does not stop to wait. It is each player's own choice: with it, you can also play someone on v0.3.x, whose game goes on waiting for every frame. If the picture hesitates, the host can raise the input delay to three or four: each frame of it saves both PCs a frame's work every time a guess was wrong. Rollback can also be turned off. The delay then goes back to four, unless you have set your own.
 
 ## Playing
 
@@ -77,9 +77,17 @@ On 21 December v0.3.1 (GCC 13.3) and the released v0.3.0 (Clang 18) played each 
 | v0.3.1, v0.4.0 | 3 to 4 frames | 2% | waits instead, 23 | 9 |
 | v0.4.0 with rollback turned off, both | 3 to 4 frames | 2% | none | |
 
-In all six the two players had the same fingerprint at every frame, the same as lockstep with that delay, and drew the same two frames of the battle byte for byte. A frame took about 25 ms here, with two games and their graphics on two processor cores. At 60 frames a second the three lines are about 20, 60 and 140 ms each way. In a seventh match, timed without writing fingerprints, a frame played again took 3 to 5 ms and the longest stall to catch up was 50 ms. A desktop PC should need a good deal less; `last-run.log` says how long yours took. Nobody has played this between two PCs yet.
+In all six the two players had the same fingerprint at every frame, the same as lockstep with that delay, and drew the same two frames of the battle byte for byte. A frame took about 25 ms here, with two games and their graphics on two processor cores. At 60 frames a second the three lines are about 20, 60 and 140 ms each way. In a seventh match, timed without writing fingerprints, a frame played again took 3 to 5 ms and the longest stall to catch up was 50 ms. `last-run.log` says how long yours took. Nobody has played this between two PCs yet.
 
 **With the [newest controller reading](controls.md#the-game-acts-on-old-readings)** in the build, four of these were played again. Two v0.4.0 players agreed on it as they connected, over the ordinary and the bad line, and every frame was the same as in lockstep with that reading. Against v0.3.1, hosting and joining, the two agreed not to use it, and every frame was the same as in the game without it. `last-run.log` shows what was agreed: `features local=01 shared=01` or `shared=00`.
+
+**On Windows, at full speed.** On 21 December a trial ZIP of v0.4.0 ran on Andrei's PC (i9-12900K, NVIDIA RTX 5070 Ti). Setup built the player there with LLVM's Clang in 43 seconds. Scripts then played matches between two windows on that PC, with every packet held back on its way:
+
+- The Online menu's 29 pictures were Linux's, every pixel within 2/255 on 27 of them and within 4/255 on two.
+- A match set up in the menu, 60 to 70 ms each way: both players had Linux's fingerprint at all 4,899 frames, and both windows drew the same two frames of the battle, byte for byte. v0.4.0 hosting v0.3.1 did the same at 40 to 50 ms.
+- Where the players only pressed buttons, 4 to 16 of 4,899 frames came more than 4 ms late, at up to 100 to 130 ms each way.
+
+**Steering is harder than pressing buttons.** A stick that moves on every frame makes nearly every guess wrong. With both players steering like that for the whole 20 seconds of a battle the game stuttered, even on that PC. Two changes to the toolkit came of it: [frames that cost less to play again](https://github.com/CodaLilitari/katana-recomp/blob/main/docs/speed.md) and [steadier timing](https://github.com/CodaLilitari/katana-recomp/blob/main/docs/speed.md#a-smooth-line). To see whether your PC is quick enough, open a terminal in the [player folder](#playing), start `.\OpenDemolition.exe --rollback-check 5` (`./OpenDemolition` on Linux) and drive alone for a minute. It plays the last five frames again after every one, and `last-run.log` says how many frames came late. On that PC it was 3 of 899. With eight frames it was 203.
 
 Earlier Linux and Windows tests also compared game state with simulated latency. See [rollback](#rollback) and [the Katana network protocol](https://github.com/CodaLilitari/katana-recomp/blob/main/docs/online.md) for details.
 
@@ -165,8 +173,7 @@ Both PCs now guess a little rather than one a lot, so a guess that was wrong cos
 
 - **A match between two PCs**, over the internet: the next check, with Andrei.
 - **Three and four players**: Katana takes up to four, but MULTI PLAYER GAMES has never been tried, online or off.
-- **Cheaper checkpoints.** The renderer's recorded lists could be kept by reference instead of copied every frame.
 - **Each player's view full screen** instead of the split screen, which is the game's own drawing.
 - **A relay and a lobby**, so that nobody needs an address or a forwarded port. OpenMKGold has [a server for both](https://github.com/CodaLilitari/OpenMKGold/blob/main/tools/lobby_server.py), and Katana the player's side of the relay (`--relay`, `--room`). This game has not been played through it.
-- **Rollback from the Online menu**, which starts a session in lockstep.
+- **An input delay that suits itself to the line.** Today the host picks it, and two frames suit most lines.
 - **A stricter build check.** Joining compares a digest of the recompiled code's addresses; two builds of the same code with different native tables or a different Katana pass it, and differences show up only as fingerprints out of step.
