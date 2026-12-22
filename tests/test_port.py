@@ -10,9 +10,9 @@ import sys
 import tempfile
 import unittest
 
-from test_native_build import INCLUDE, ROOT, compilers
+sys.path[:0] = [str(Path(__file__).resolve().parent), str(Path(__file__).resolve().parents[1] / "tools")]
+from test_native_build import INCLUDE, ROOT, compilers  # noqa: E402
 
-sys.path.insert(0, str(ROOT / "tools"))
 RUNTIME = ROOT / "katana-recomp/runtime/src"
 KIT = (ROOT / "katana-recomp/tools/port/__init__.py").is_file()
 
