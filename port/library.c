@@ -20,6 +20,13 @@ float swd_floor(kr_ctx *c, float x) {
     if (!isfinite(x)) *EDIT(int32_t, ERROR_NUMBER) = isnan(x) ? 1101 : 1100;
     return floorf(x);
 }
+/* 0x8C0CD08C, likewise */
+float swd_ceiling(kr_ctx *c, float x) {
+    ENTER(0x8c0cd08cu);
+    ENTER(0x8c0ce534u);
+    if (!isfinite(x)) *EDIT(int32_t, ERROR_NUMBER) = isnan(x) ? 1101 : 1100;
+    return ceilf(x);
+}
 
 /* 0x8C0CD314: in words, halves or bytes, whatever fits everything, and from the end if `to` is behind `from` */
 void swd_copy(kr_ctx *c, uint32_t to, uint32_t from, uint32_t bytes) {
@@ -47,15 +54,24 @@ void swd_fill(kr_ctx *c, uint32_t to, uint8_t byte, uint32_t bytes) {
     }
 }
 
+/* 0x8C0CD4E8: strchr */
+uint32_t swd_find_byte(kr_ctx *c, uint32_t text, uint8_t byte) {
+    ENTER(0x8c0cd4e8u);
+    for (;; text++) {
+        uint8_t here = *VIEW(uint8_t, text);
+        if (here == byte) return text;
+        SPEND(8);
+        if (!here) return 0;
+    }
+}
+
 /* 0x8C0D9232: the compiler's own, for assigning a structure */
-void swd_copy_blocks(kr_ctx *c, uint32_t to, uint32_t from, uint32_t blocks) {
+void swd_copy_blocks(kr_ctx *c, void *to, const void *from, uint32_t blocks) {
     ENTER(0x8c0d9232u);
     SPEND(12);
-    const uint8_t *source = kr_port_view(from, 16u * blocks);
-    uint8_t *target = kr_port_edit(to, 16u * blocks);
     for (uint32_t i = 0; i < blocks; i++) {
         if (i) SPEND(13);
-        memcpy(target + 16u * i, source + 16u * i, 16);
+        memcpy((uint8_t *)to + 16u * i, (const uint8_t *)from + 16u * i, 16);
     }
 }
 

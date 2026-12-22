@@ -2,15 +2,23 @@
 
 Started 22 December 2026. This page is about replacing the recompiled game with code of our own, the [true port](roadmap.md#end-state-a-true-port) Andrei set as the goal. How a routine in C fits into the recompiled game, what it has to respect and how it is checked is the same for every game, and [Katana's page](https://github.com/CodaLilitari/katana-recomp/blob/main/docs/port.md) has it. This one has what is Demolition's own.
 
-Luxoflux's code is 1,120 routines, 439,388 bytes. Another 339 (34,868 bytes) are in the program too, but nothing leads to them. So far **17 routines, 6,816 bytes (1.6%), are C** in [`port/`](../port). `python3 -B tools/swd_port.py coverage` counts again.
+Luxoflux's code is 1,120 routines, 439,388 bytes. Another 339 (34,868 bytes) are in the program too, but nothing leads to them. So far **147 routines, 45,684 bytes (10.4%), are C** in [`port/`](../port). `python3 -B tools/swd_port.py coverage` counts again.
 
 | File | What it does | Routines |
 | --- | --- | ---: |
 | [`terrain.c`](../port/terrain.c) | The ground of an arena: loading it, how high and how steep it is, drawing it | 17 |
-| [`graphics.c`](../port/graphics.c) | Describing polygons, and sending strips of them through the store queues | |
-| [`library.c`](../port/library.c) | What the port calls in the libraries the game was linked with | |
+| [`water.c`](../port/water.c) | Water and lava: near the camera a net with waves on it, further off a strip across the screen | 4 |
+| [`roads.c`](../port/roads.c) | Roads, which lie on the ground and are as light as it is there | 8 |
+| [`sky.c`](../port/sky.c) | The sky behind everything, and the fog | 4 |
+| [`models.c`](../port/models.c) | Drawing a model: its points, the light on them, plain, textured and shiny parts, and what comes too near the eye | 30 |
+| [`late.c`](../port/late.c) | The store for what can be seen through, sorted by nearness | 4 |
+| [`flat.c`](../port/flat.c) | Rectangles, pictures and frames on the screen | 9 |
+| [`text.c`](../port/text.c) | Text: letters, their colours and lines, how wide a text is, breaking it into lines, messages that are typed | 14 |
+| [`maths.c`](../port/maths.c) | Vectors, angles and matrices | 55 |
+| [`graphics.c`](../port/graphics.c) | Describing polygons, sending strips of them through the store queues, what can be in the picture | 2 |
+| [`library.c`](../port/library.c) | What the port calls in the libraries the game was linked with |  |
 
-It is on in every player that is built from this source, and nothing about the game changes. It is a little faster: a frame played again took 2.0 to 2.2 ms with it and 2.5 to 2.9 ms without, measured in turns on the cloud workspace during a battle on Tatooine. The two routines that draw the ground were the busiest of the game's own.
+It is on in every player that is built from this source, and nothing about the game changes. It is faster: a frame played again takes 1.7 to 1.8 ms with it and 2.4 to 2.5 ms without, measured in turns on the cloud workspace during a battle on Tatooine.
 
 ## What the game's code is like
 
@@ -18,16 +26,30 @@ Demolition was written in C and compiled with GCC, so its routines are ordinary 
 
 | Address | In `port/` | What |
 | --- | --- | --- |
-| `0x8C1F6580` | `BLOCKS` | The map: 32 by 32 pointers to blocks of 64 by 64 cells, with a border around them. `struct block`, `struct ground` and the bits of a cell's word are in [`terrain.c`](../port/terrain.c). |
+| `0x8C1F6580` | `BLOCKS` | The map: 32 by 32 pointers to blocks of 64 by 64 cells, with a border around them. `struct block` and `struct ground` are in [`terrain.c`](../port/terrain.c), the bits of a cell's word in [`terrain.h`](../port/terrain.h). |
 | `0x8C1F2AC0` | `GROUNDS` | The kinds of ground, 52 bytes each: texture, which way round it lies, holes, and more that the driving uses |
-| `0x8C1F1A70` | `LIQUID` | The height of water or lava, 64 minus the level the arena's file gives |
-| `0x8C1E87A4` | `LENS` | How a point becomes a place on the screen |
+| `0x8C1F1A70` | `LIQUID` | The height of water or lava, 47.96875 minus the level the arena's file gives |
+| `0x8C1E879C` | `WINDOW` | The part of the screen a player's view is drawn in, and how a point becomes a place there (`struct window`) |
 | `0x8C20BF74`, `0x8C20C03C` | `CAMERA`, `VIEW_MATRIX` | From the camera to the world, and from the world to the picture |
-| `0x7C001100` | | In the operand cache: a colour for each of the 32 shades of the ground |
+| `0x8C1B8640` | `STRIPS` | Kamui's record of the frame being sent: where each of the five lists goes on, and the header made last (`struct strips`) |
+| `0x8C0EB2A0` | `LATE` | The store in main memory for everything that can be seen through. It is kept in a tree by nearness and sent from far to near at the end of a frame ([`late.c`](../port/late.c)). |
+| `0x8C1B7008` | `NEXT_ON_TOP` | How near the next flat thing on top of everything is. It grows all the time a frame is drawn. |
+| `0x7C001000`, `0x7C002000` | | The operand cache as memory, 4 KB each, where the game puts the points it is working on |
 
-The SH-4's second bank of floats holds the matrix that points are multiplied by, from one routine to the next. `turned` in [`swd_port.h`](../port/swd_port.h) is one of its four sums.
+The SH-4's second bank of floats holds the matrix that points are multiplied by, from one routine to the next. The game uses it in two ways. Moving vectors and matrices around is in [`maths.c`](../port/maths.c). To draw, it makes a matrix that gives a point's scale and distance along with its place on the screen: `lens` in [`graphics.h`](../port/graphics.h).
 
-**What is known about the next ones.** `0x8C078800` draws a view in layers, by the bits at `0x8C0E8C60`: 8 is the sky (`0x8C05A360`), 4 the ground, 16 something in `0x8C091440`, 32 and 2 lists of objects (`0x8C077F60`), 1 `0x8C0786E0`. `0x8C055980` draws water or lava, `0x8C058A20` and `0x8C0589E0` make the fog, and `0x8C06C620` loads an arena, with a routine for each kind of piece in its file.
+### Faults of the original, kept
+
+The port does what the game did, faults included, or it could not be compared. These are known, and each could become an option later:
+
+- **The sky** counts in words where everything else counts in bytes when it notes where its list goes on. The tile accelerator takes any place, so nothing shows.
+- **Textured triangles that are cut at the near plane** get corners that are 12 too dark in red, because the compiler moved a correction of a pointer (`0x8C0BA22C`). A corner that has less than 12 becomes very red.
+- **Water** takes the slopes at the edges of its net from whatever lies next to it in memory.
+- **Roads** that come too near the eye are cut as if the picture were in the middle of the whole screen, which is wrong for two players.
+- **A letter above the top edge** of its text sends the letter before it once more, in place of nothing.
+- **A tab in a text** also moves the beginning of its lines.
+
+**What is known about the next ones.** `0x8C078800` draws a view in layers, by the bits at `0x8C0E8C60`: 8 is the sky, 4 the ground, 16 the roads, 32 and 2 lists of objects (`0x8C077F60`), 1 `0x8C0786E0`. `0x8C0BE5C0` and `0x8C0BE680` begin and end a frame through Kamui, `0x8C0BE9A0` plays a movie, and `0x8C06C620` loads an arena, with a routine for each kind of piece in its file.
 
 [`symbols/swd_us_v1.001-routines.csv`](../symbols/swd_us_v1.001-routines.csv) lists all 1,459 routines, their sizes and the names we have.
 
@@ -56,15 +78,15 @@ The [clean-room rules](../AGENTS.md#clean-room-no-gpl-code) hold here too. Decom
 
 | | Result |
 | --- | --- |
-| Calls compared with the original | 3,703,609 in 16 of the 17 routines, 0 differences |
-| Of those, with an interrupt or a timer in between | 378,543 |
+| Calls compared with the original | 24,041,656 in 133 of the 147 routines, 0 differences |
+| Of those, with an interrupt or a timer in between | 3,256,840 |
 | Calls that took another time | 0 |
 | Memory written without marking its page | 0 |
-| All 21 runs with the C and without | Every frame the same, at the same cycle |
+| All 21 runs with the C and without | Every frame the same, at the same cycle, and the same sent to the graphics chip |
 
-The 17th, `0x8C058B00`, gives the ground back when an arena is left, and no reference run leaves one. `tests/test_port_ground.c` runs it on a made-up arena, as it does the routines for loading, height, slope and light. **The original's time for it has not been compared.**
+**No run reaches the other 14, so they have not been compared:** `8C0565E0` (an upright line in a text), `8C058B00` (gives the ground back when an arena is left), `8C0911E0` (what stands where roads meet), `8C091600` and `8C091700` (laying roads on ground that has changed), `8C0BDEC0` and `8C0BE180` (two ways to draw a rectangle), and seven small ones in `maths.c`: `8C070A80`, `8C070B80`, `8C070CA0`, `8C070DC0`, `8C070E80`, `8C0BED60`, `8C0BF200`. `tests/test_port_ground.c` runs the ground's on a made-up arena.
 
-Online, in matches of 4,900 frames set up in the Online menu, with rollback, over a line that delays and loses packets:
+Online, in matches of 4,900 frames set up in the Online menu, with rollback, over a line that delays and loses packets. This was with the first 17 routines:
 
 | Host | Guest | The C ran | Result |
 | --- | --- | --- | --- |
@@ -78,7 +100,7 @@ What has not been tried: Windows and macOS, and a match between two PCs.
 
 ## What is left
 
-- **The rest of what talks to the graphics chip directly**, 27 routines. When they are C, the store queues and the tile accelerator are no longer the game's business but only that of `graphics.c`.
-- **Then upwards:** objects and effects, vehicles, weapons, the computer's drivers, arenas, menus.
+- **Upwards:** objects, effects, vehicles, weapons, the computer's drivers, arenas, menus. Everything the game draws during a match goes through `port/` now, so none of this has to talk to the graphics chip.
+- **Five routines that handle the hardware themselves:** switching the cache's memory off for a movie and on again (`0x8C0BE4E0`, `0x8C0BE9A0`), starting the graphics (`0x8C0C0BC0`), the turning picture while the game loads (`0x8C0BFD20`), and reading back the frame on the screen (`0x8C057EC0`). They belong to the libraries that native code will replace.
 - **The libraries alongside** ([library-boundary.md](library-boundary.md)). The port calls them through a few functions in `library.c` and `graphics.c`, which is where the native ones go in.
 - **More runs.** The reference runs reach 833 of the 1,120 routines, 70% of the bytes. What they never reach cannot be compared yet.

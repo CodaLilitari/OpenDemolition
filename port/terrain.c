@@ -12,15 +12,13 @@
  * SPDX-License-Identifier: Apache-2.0 (with the project's AI Attribution Addendum)
  */
 #include "swd_port.h"
+#include "terrain.h"
 
 /* ---- the map ----------------------------------------------------------------------------------------- */
 
-#define BLOCKS       0x8C1F6580u                    /* [x / 64][z / 64], with a border of flat blocks */
 #define FLAT_BLOCK   0x8C1ECA00u
 #define LOADED       0x8C1F7660u                    /* up to 64 blocks by number: the flat one, then the arena's own */
 #define MAP_SIZE     0x8C1F1A48u                    /* 16 bits */
-#define LIQUID       0x8C1F1A70u                    /* the height of water or lava */
-#define LIQUID_TOO   0x8C1EC9E4u
 #define GROUNDS      0x8C1F2AC0u                    /* struct ground, one for each kind */
 
 /* Whether only part of the map is to be drawn, and which: */
@@ -44,23 +42,6 @@ struct ground {
 };
 _Static_assert(sizeof(struct block) == 0x5000 && sizeof(struct ground) == 52, "the ground");
 
-/* A cell's word */
-enum {
-    HEIGHT = 0x7FFu,                                /* in 32nds of a cell's width, from the top down */
-    SHADE = 31u << 11,
-    TEXTURE = 255u << 16,
-    TURN = 7u << 24,                                /* which way round the texture lies */
-    FOLDED = 1u << 27,                              /* along the other diagonal */
-    HOLE = 1u << 28                                 /* not drawn */
-};
-#define A_CELL_WIDTH 32.0f
-
-/* Where the word of a cell is, by the arithmetic of the game's drawing code. */
-static uint32_t cell_at(int32_t x, int32_t z) {
-    uint32_t block = *VIEW(uint32_t, BLOCKS + (uint32_t)(x / 64 * 128 + z / 64 * 4));
-    return block + (uint32_t)(x % 64 * 256 + z % 64 * 4);
-}
-
 /* ---- loading ------------------------------------------------------------------------------------------- */
 
 /* 0x8C058B00: gives back the blocks of the last arena */
@@ -81,7 +62,7 @@ PORT(8c058b00) { free_blocks(c); }
 static void clear_map(kr_ctx *c) {
     ENTER(0x8c058b40u);
     *EDIT(float, LIQUID) = 0.0f;
-    *EDIT(float, LIQUID_TOO) = 0.0f;
+    *EDIT(float, LIQUID_END) = 0.0f;
     *EDIT(int16_t, MAP_SIZE) = 64;
     *EDIT(uint32_t, LOADED) = FLAT_BLOCK;
     for (uint32_t at = LOADED + 4u, left = 63; left; left--, at += 4u) {
@@ -172,15 +153,15 @@ static float corner_height(kr_ctx *c, uint32_t x, uint32_t z) {
 PORT(8c058d40) { kr_setf(c, 0, corner_height(c, c->r[4], c->r[5])); }
 
 /* 0x8C058CC0: how light the ground is at a place */
-static uint32_t shade_at(kr_ctx *c, float x, float z) {
+uint32_t swd_shade_at(kr_ctx *c, float x, float z) {
     ENTER(0x8c058cc0u);
     int32_t cell_x = whole(swd_floor(c, x)), cell_z = whole(swd_floor(c, z));
     return (*VIEW(uint32_t, cell_at(cell_x, cell_z)) & SHADE) >> 11;
 }
-PORT(8c058cc0) { c->r[0] = shade_at(c, kr_f(c, 4), kr_f(c, 5)); }
+PORT(8c058cc0) { c->r[0] = swd_shade_at(c, kr_f(c, 4), kr_f(c, 5)); }
 
 /* 0x8C058DA0: the height of the ground at a place: on the plane of the cell's near triangle or of its far one */
-static float height_at(kr_ctx *c, float x, float z) {
+float swd_height_at(kr_ctx *c, float x, float z) {
     ENTER(0x8c058da0u);
     int32_t cell_x = whole(swd_floor(c, x)), cell_z = whole(swd_floor(c, z));
     float in_z = z - (float)cell_z, in_x = x - (float)cell_x, height;
@@ -197,7 +178,7 @@ static float height_at(kr_ctx *c, float x, float z) {
     }
     return 0.03125f * height;
 }
-PORT(8c058da0) { kr_setf(c, 0, height_at(c, kr_f(c, 4), kr_f(c, 5))); }
+PORT(8c058da0) { kr_setf(c, 0, swd_height_at(c, kr_f(c, 4), kr_f(c, 5))); }
 
 /* 0x8C058F80: which way the cell's triangle faces, as long as its height over one cell asks for */
 static void slope_at(kr_ctx *c, uint32_t result, float x, float z) {
@@ -293,14 +274,6 @@ struct places { uint32_t corner[4]; };              /* the corners of a texture,
 #define SHADES        0x7C001100u
 #define HEADERS       0x7C002C10u                   /* struct header, one for each texture; before them one for none */
 
-#define VERTEX        0xE0000000u
-#define LAST_VERTEX   0xF0000000u
-struct vertex {                                     /* as the tile accelerator takes it: packed, 16-bit texture place */
-    uint32_t control;
-    float x, y, depth;
-    uint32_t place, unused, shade, unused_too;
-};
-
 #define CELLS_DRAWN   0x8C0E55A8u                   /* in this frame */
 #define MOST_DRAWN    0x8C0E55B0u                   /* in any */
 
@@ -331,8 +304,8 @@ static void fill_vertex(kr_ctx *c, uint32_t queue, uint32_t control, const struc
     v->x = k->x;
     v->y = k->y;
     v->depth = k->depth;
-    v->place = place;
-    v->shade = k->shade;
+    v->texture.packed = place;
+    v->colour = k->shade;
 }
 
 /* 0x8C059380: the same for the next edge while a strip's last two vertices are on their way. One is in the queue already,
@@ -387,11 +360,7 @@ static void draw_row(kr_ctx *c, int32_t from, int32_t to, int32_t x) {
         } else {
             if (texture != (int32_t)((cell & TEXTURE) >> 16)) {
                 texture = (int32_t)((cell & TEXTURE) >> 16);
-                struct header *polygon = QUEUE(struct header, queue);
-                polygon[0] = *CACHE(struct header, HEADERS + (uint32_t)texture * sizeof(struct header));
-                memset(&polygon[1], 0xFF, sizeof polygon[1]);
-                SEND(queue);
-                queue += 32u;
+                queue = swd_send_header(c, queue, CACHE(struct header, HEADERS + (uint32_t)texture * sizeof(struct header)));
             }
             const uint32_t *place = CACHE(struct places, TURNED + ((cell & TURN) >> 24) * sizeof(struct places))->corner;
             int folded = (cell & FOLDED) != 0;
@@ -499,8 +468,8 @@ static point crossing(const vector *a, const vector *b, float height) {
 /* What the camera sees is a pyramid. Cut off above and below where ground can be, and looked at from above, its corners are
  * these. Returns how many. */
 static int32_t corners_in_sight(kr_ctx *c, point *seen) {
-    const struct lens *lens = VIEW(struct lens, LENS);
-    float half_width = lens->half_width * SIGHT / lens->distance, half_height = lens->half_height * SIGHT / lens->distance;
+    const struct window *w = VIEW(struct window, WINDOW);
+    float half_width = w->half_width * SIGHT / w->distance, half_height = w->half_height * SIGHT / w->distance;
     vector corners[5];
     memcpy(c->xf, VIEW(matrix, CAMERA), sizeof(matrix));
     corners[4] = *(const vector *)(const void *)&VIEW(matrix, CAMERA)->m[12];
@@ -598,9 +567,9 @@ static void draw_ground(kr_ctx *c) {
     *EDIT(uint32_t, TIME_TAKEN) = swd_timer(c);
     swd_fill(c, DRAWING, 0, 236);
     struct drawing *d = CACHE(struct drawing, DRAWING);
-    const struct lens *lens = VIEW(struct lens, LENS);
-    d->distance = lens->distance;
-    d->view = (struct view){lens->x, lens->y, 0.001f, SHADES, LAST_VERTEX};
+    const struct window *w = VIEW(struct window, WINDOW);
+    d->distance = w->distance;
+    d->view = (struct view){w->middle.x, w->middle.y, 0.001f, SHADES, LAST_VERTEX};
     make_headers(c);
     swd_copy(c, TURNED, ALL_TURNED, 128);
     swd_copy(c, SHADES, ALL_SHADES, 128);
@@ -613,7 +582,7 @@ static void draw_ground(kr_ctx *c) {
     count = outline(c, seen, count);
 
     /* put_on_screen has heights in 1024ths, and wants the distance divided by 512, first, and x and y last. */
-    swd_copy_blocks(c, GROUND_VIEW, VIEW_MATRIX, 4);
+    swd_copy_blocks(c, EDIT(matrix, GROUND_VIEW), VIEW(matrix, VIEW_MATRIX), 4);
     float *m = EDIT(matrix, GROUND_VIEW)->m;
     for (int i = 4; i < 8; i++) m[i] *= 1.0f / 1024.0f;
     for (int row = 0; row < 16; row += 4) {
