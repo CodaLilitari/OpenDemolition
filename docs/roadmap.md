@@ -57,9 +57,9 @@
 - [x] VMU saves as files on the baseline: Katana's memory unit, the game's own save library; the game creates its save and loads it ([saves.md](saves.md), checked by `tools/check_saves.py`)
 - [x] The save library replaced natively, making the same unit byte for byte ([saves.md](saves.md#the-native-library), `tools/check_saves.py --native`)
 - [x] Play straight from the CHD or GDI image, checked against the build's boot file ([play.md](play.md#from-the-image), Katana 7dbe099)
-- [x] Releases for Windows and Linux that build the player from the player's own disc ([v0.1.0 to v0.3.1](https://github.com/CodaLilitari/OpenDemolition/releases), 19 to 21 December)
+- [x] Releases for Windows and Linux that build the player from the player's own disc ([v0.1.0 to v0.4.0](https://github.com/CodaLilitari/OpenDemolition/releases), 19 to 22 December)
 - [x] A release that builds with GCC on Linux, the usual compiler there (v0.3.1)
-- [x] The newest controller reading in the player that setup builds, with no press lost, and agreed between two players online (21 December, for v0.4.0)
+- [x] The newest controller reading in the player that setup builds, with no press lost, and agreed between two players online (v0.4.0)
 - [ ] The native file and save libraries in the player that setup builds
 
 ## Phase 3: quality of life
@@ -91,7 +91,7 @@
 - [x] Rollback (Katana 6d02665): the two-player route over 60 to 130 ms of line each way, up to 12 rollbacks, the same game as lockstep at every frame ([online.md](online.md#rollback))
 - [x] Keeping time with the other PC (Katana 25e6ae2): the longest rollback 3 frames instead of 7 on a 60 to 70 ms line
 - [x] Hosting and joining from the game's own [Online menu](online.md#in-game-online-menu) (v0.3.0), in lockstep
-- [x] Rollback from that menu, on for both players to begin with, over lines that also lose packets, and against v0.3.1 (21 December, for v0.4.0)
+- [x] Rollback from that menu, on for both players to begin with, over lines that also lose packets, and against v0.3.x (v0.4.0)
 - [x] The same at full speed on a Windows PC, in a player that setup built there, frame for frame as on Linux; and [steadier pictures](online.md#what-has-been-tested) when both players steer (22 December)
 - [ ] A match between two PCs over the internet, with Andrei
 - [ ] Each player sees their own viewport full screen instead of a split screen

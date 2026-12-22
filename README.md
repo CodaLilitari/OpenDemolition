@@ -6,9 +6,9 @@ OpenDemolition brings **Star Wars: Demolition** (Dreamcast, 2000) to PC. The gra
 
 ## Start playing
 
-**[Download OpenDemolition v0.3.1](https://github.com/CodaLilitari/OpenDemolition/releases/download/v0.3.1/OpenDemolition-v0.3.1-source.zip)** | [Latest release](https://github.com/CodaLilitari/OpenDemolition/releases/latest) | [Illustrated setup guide](docs/play.md#one-time-setup)
+**[Download OpenDemolition v0.4.0](https://github.com/CodaLilitari/OpenDemolition/releases/download/v0.4.0/OpenDemolition-v0.4.0-source.zip)** | [Latest release](https://github.com/CodaLilitari/OpenDemolition/releases/latest) | [Illustrated setup guide](docs/play.md#one-time-setup)
 
-1. Extract the complete **OpenDemolition-v0.3.1-source.zip**. It includes Katana, the toolkit the launcher uses. GitHub's automatic source archives omit the toolkit.
+1. Extract the complete **OpenDemolition-v0.4.0-source.zip**. It includes Katana, the toolkit the launcher uses. GitHub's automatic source archives omit the toolkit.
 2. Install [Python with Tk, a C compiler and SDL3 development files](docs/play.md#what-you-need). The launcher handles disc extraction, verification and compilation.
 3. On **Windows**, double-click **OpenDemolition.pyw** in the extracted folder. On **Linux**, run `python3 OpenDemolition.pyw` there.
 4. Select your `.chd` or `.gdi` file. If setup asks for SDL3, open [**Build settings**](docs/play.md#build-settings), select the unpacked development folder and choose **Done**. Pick your display settings and choose **Set up & play**.
@@ -20,7 +20,7 @@ OpenDemolition brings **Star Wars: Demolition** (Dreamcast, 2000) to PC. The gra
 
 **Did v0.3.0's setup fail on Linux?** v0.3.0 did not build with GCC. Extract the ZIP above and run setup from the new folder.
 
-**Already on v0.2.0 or v0.3.0?** Save and quit the game. In **Setup.pyw**, choose **Check now → Install & play** to build v0.3.1 and carry over your settings and VMU saves. For a [manual upgrade](docs/play.md#updates), choose a new, empty **Player folder**. Reusing the old folder starts the old player.
+**Already on v0.2.0 or v0.3.x?** Save and quit the game. In **Setup.pyw**, choose **Check now → Install & play** to build v0.4.0 and carry over your settings and VMU saves. For a [manual upgrade](docs/play.md#updates), choose a new, empty **Player folder**. Reusing the old folder starts the old player.
 
 **Coming from v0.1.0?** Download the complete ZIP above and extract it into a fresh folder. The older release predates the graphical launcher. Keep your old player and saves. See [updates and save locations](docs/play.md#updates).
 
@@ -28,7 +28,7 @@ OpenDemolition brings **Star Wars: Demolition** (Dreamcast, 2000) to PC. The gra
 
 ## Play online
 
-Select **Online** on the main menu, just below **Multi Player Games**. Each player needs their own US V1.001 disc image and the same version of OpenDemolition. v0.3.0 and v0.3.1 also play each other. You can set up the whole match in the game. The [terminal commands](#optional-command-line-play) also work.
+Select **Online** on the main menu, just below **Multi Player Games**. Each player needs their own US V1.001 disc image. Use the same version of OpenDemolition if you can. v0.4.0 also plays v0.3.0 and v0.3.1. You can set up the whole match in the game. The [terminal commands](#optional-command-line-play) also work.
 
 | Main menu | Online |
 | --- | --- |
@@ -38,6 +38,8 @@ Select **Online** on the main menu, just below **Multi Player Games**. Each play
 2. **Player 1** selects **Online → Host Game**. Keep the settings as they are, then select **Host Game** to wait for Player 2.
 3. **Player 2** selects **Online → Join Game**. Type the host's IPv4 address in **Host IP**. Enter the port separately. On a controller, press A to edit digits, move left or right, change digits with up or down and press A to accept. Choose **Join Game**.
 4. The game restarts to connect. Player 1 chooses **Yes** to continue without saving, then **2 PLAYER GAMES → Battle Versus**. Each player picks a driver. Both PCs show the same split screen.
+
+**Rollback** is on for both players to begin with. The game goes on without waiting for the other PC and corrects itself when the other player did something it had not expected. If the picture hesitates when you play somebody far away, the host can raise **Input Delay** to 3 or 4.
 
 [Host and join screens](docs/online.md#in-game-online-menu) · [Connection help](docs/online.md#connection-help) · [Controls](docs/controls.md)
 
@@ -51,14 +53,14 @@ To start from a terminal instead, run the commands below in the installed player
 
 | System | Player 1 hosts | Player 2 joins |
 | --- | --- | --- |
-| Windows PowerShell | `.\OpenDemolition.exe --host 7845 --input-delay 4` | `.\OpenDemolition.exe --join 192.168.1.23:7845` |
-| Linux | `./OpenDemolition --host 7845 --input-delay 4` | `./OpenDemolition --join 192.168.1.23:7845` |
+| Windows PowerShell | `.\OpenDemolition.exe --host 7845 --input-delay 2 --rollback 8` | `.\OpenDemolition.exe --join 192.168.1.23:7845 --rollback 8` |
+| Linux | `./OpenDemolition --host 7845 --input-delay 2 --rollback 8` | `./OpenDemolition --join 192.168.1.23:7845 --rollback 8` |
 
 **Once connected**, Player 1 chooses **Yes** to continue **without saving** (Left, then `J` or gamepad A). Choose **2 PLAYER GAMES → Battle Versus**, an arena and a driver. Player 2 picks their driver. Player 1 drives on the left, Player 2 on the right. Online play assigns the second controller automatically.
 
 [See the split screen](docs/screenshots/online-windows.jpg) · [Connection help](docs/online.md#connection-help) · [Controls](docs/controls.md)
 
-The new in-game menus connected two Linux players on one PC and reached a [split-screen battle](docs/screenshots/online-match.png). A match between separate PCs still needs verification.
+Scripts have played whole matches from these menus between two windows on one PC, on [Linux and on Windows](docs/online.md#what-has-been-tested), over simulated lines of up to 130 ms each way. A match between two PCs still needs somebody to play it.
 
 ## Project status
 
@@ -81,13 +83,13 @@ The new in-game menus connected two Linux players on one PC and reached a [split
 
 - **The game plays in a window.** Katana's front end draws every frame on the GPU (OpenGL 3.3) at a target of 60 frames per second. The setup window offers 1× to 4× the console's 640 × 480 resolution. In the 16 cases compared, 98.7% to 100% of its pixels are within 8/255 of the CPU preview ([play.md](docs/play.md#what-has-been-checked)).
 - **Sound.** Effects, movie soundtracks, voices and the disc's music are mixed natively and played through SDL3 ([sound.md](docs/sound.md)). Nobody has heard it on a real sound device yet.
-- **Controls.** A keyboard and mouse layout made for this game, any gamepad, rebinding by file. Typed keys and mouse movement reach the game exactly as a controller script does ([controls.md](docs/controls.md)).
+- **Controls.** A keyboard and mouse layout made for this game, any gamepad, rebinding by file. The game always acts on the [newest reading](docs/controls.md#the-game-acts-on-old-readings); its own reader could be four frames behind. Typed keys and mouse movement reach the game exactly as a controller script does ([controls.md](docs/controls.md)).
 - **The first library replaced.** Katana's native file library answers all 436,461,846 calls of the 21 test runs exactly as the game's own does ([files.md](docs/files.md)). It is built on request, not yet by default.
 - **Checked from power-on.** 21 scripted runs, from the logo movies into all eight arenas with pause and resume, are pinned as reference summaries ([startup.md](docs/startup.md)), along with the car's measured [response to input](docs/motion.md#when-the-images-change). Windows Clang, Linux GCC and Linux Clang agreed on them before the sound work changed 20 of them on 14 December; the current ones come from Linux and wait for a Windows run.
 - **Saves.** Setup configures the [memory unit](docs/saves.md) in the player folder. The game creates its save on that unit and loads it at the next start. Either the game's own save library over Katana's model of the unit, or [Katana's native one](https://github.com/CodaLilitari/katana-recomp/blob/main/docs/backup.md) in a build with `native/backup-us-v1.001.csv`: the same unit, byte for byte.
 - **Texture packs.** `--dump-textures` writes the game's textures as PNG images; `--textures` draws your own, at any size, in their place ([play.md](docs/play.md#texture-packs)). `tools/dump_textures.py` dumps every arena from scripts, and Katana's upscale tool makes a pack from that with an image model: a first one, all 1,532 textures four times the size, exists on Andrei's PC. Packs are the game's art and never go in this repository.
 - **Save states, the first step to online play.** F5 saves the whole machine and F9 loads it back, at any moment of play. A run rewound, or loaded in a new process, goes on exactly as it went, frame for frame, and taking states changes nothing. The same build on Linux and Windows runs the game the same at every frame, to the last byte of the machine's state ([state.md](docs/state.md)).
-- **Online play.** The [host and join commands](#play-online) connect two players. Both PCs run the full game and exchange controller inputs. [Local tests](docs/online.md#what-has-been-tested) cover direct play and earlier experiments with rollback under simulated latency.
+- **Online play with rollback.** The [Online menu](#play-online) connects two players directly. Both PCs run the full game and exchange controller inputs. A PC guesses the other player's until they arrive, and when a guess was wrong it goes back and plays those frames again, unseen. In [tests](docs/online.md#what-has-been-tested) on one PC with simulated lines, both players' games stayed the same at every frame.
 - **Not yet:** a match between two PCs, widescreen; three and four players are untried. The [roadmap](docs/roadmap.md) has the order.
 
 ## Goals

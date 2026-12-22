@@ -6,11 +6,11 @@
 | --- | --- |
 | ![Online on the main menu](online-main.png) | ![Host Game, Join Game and Back](online-menu.png) |
 | **Host Game** | **Join Game** |
-| ![Port and delay](online-host.png) | ![Entering an example IP](online-join.png) |
+| ![Port, delay and rollback](online-host.png) | ![An example address entered](online-join.png) |
 
 [Split-screen battle](online-match.png) · [How to connect](../online.md#in-game-online-menu)
 
-All five images show complete 640 × 480 game frames from local US V1.001 builds with [the Online hooks](../../native/online-us-v1.001.csv). The Windows player captured the first two at render requests 700 and 1,180 with `--shot`. The PPM frames were converted to PNG. The others show the Linux player window on an isolated display. The guest entered an example LAN address for the picture, then replaced it with loopback to connect. Both players selected their roles in the game. The battle frame is from that session.
+All five images show complete 640 × 480 game frames from local US V1.001 builds with [the Online hooks](../../native/online-us-v1.001.csv). The Windows player captured the first two at render requests 700 and 1,180 with `--shot`. The PPM frames were converted to PNG. The Host Game and Join Game pages are v0.4.0's, from the Linux player on 22 December 2026: the same way, at render requests 703 and 1,159 of a run of its own, the example address entered digit by digit as with a controller. The battle frame shows the Linux player window on an isolated display, from a session that both players started in the game.
 
 The front end at `0x8C069020` uses title index 24 and a last row of 6 for the main list. Its calls to `0x8C0576A0` return at `0x8C06981A` for the title, `0x8C06988C` for unselected rows and `0x8C069936` for the selection. [The hook](../../native/swd_online.c) uses these calls for the new labels, retaining the original fonts, colors and animated background.
 

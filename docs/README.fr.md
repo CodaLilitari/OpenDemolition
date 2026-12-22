@@ -1,21 +1,21 @@
 # OpenDemolition — Guide de jeu
 
-**[Jeu en ligne](#jouer-à-deux-en-réseau)** · [English](../README.md) · [Télécharger la version 0.3.1](https://github.com/CodaLilitari/OpenDemolition/releases/download/v0.3.1/OpenDemolition-v0.3.1-source.zip) · [Dernière version](https://github.com/CodaLilitari/OpenDemolition/releases/latest) · [Installation](play.md) · [Commandes](controls.md)
+**[Jeu en ligne](#jouer-à-deux-en-réseau)** · [English](../README.md) · [Télécharger la version 0.4.0](https://github.com/CodaLilitari/OpenDemolition/releases/download/v0.4.0/OpenDemolition-v0.4.0-source.zip) · [Dernière version](https://github.com/CodaLilitari/OpenDemolition/releases/latest) · [Installation](play.md) · [Commandes](controls.md)
 
 Pour jouer à **Star Wars: Demolition** sur PC, il vous faut votre propre image du disque Dreamcast **US V1.001** au format CHD ou GDI.
 
 ## Préparer la première partie
 
-Décompressez tout le contenu de **OpenDemolition-v0.3.1-source.zip** dans un nouveau dossier. Le menu **Online** est inclus. Les archives automatiques **Source code** de GitHub ne contiennent pas Katana.
+Décompressez tout le contenu de **OpenDemolition-v0.4.0-source.zip** dans un nouveau dossier. Le menu **Online** est inclus. Les archives automatiques **Source code** de GitHub ne contiennent pas Katana.
 
-**Vous utilisez la v0.2.0 ou la v0.3.0 ?** Sauvegardez et quittez le jeu. Ouvrez `Setup.pyw` et choisissez **Check now → Install & play** pour transférer les commandes et les sauvegardes VMU. Pour une installation manuelle, décompressez la v0.3.1 dans un nouveau dossier, ouvrez son `Setup.pyw` et choisissez un autre dossier vide dans **Player folder**. L’ancien dossier réutilise le jeu déjà installé.
+**Vous utilisez la v0.2.0, la v0.3.0 ou la v0.3.1 ?** Sauvegardez et quittez le jeu. Ouvrez `Setup.pyw` et choisissez **Check now → Install & play** pour transférer les commandes et les sauvegardes VMU. Pour une installation manuelle, décompressez la v0.4.0 dans un nouveau dossier, ouvrez son `Setup.pyw` et choisissez un autre dossier vide dans **Player folder**. L’ancien dossier réutilise le jeu déjà installé.
 
 Il vous faut **Python 3.10 ou plus récent avec Tk 8.6** et une carte graphique compatible **OpenGL 3.3**. Certains CHD nécessitent aussi libFLAC.
 
 | Système | Outils nécessaires | Lancement depuis le dossier décompressé |
 | --- | --- | --- |
 | Windows x64 | LLVM Clang, outils de compilation C++ de Visual Studio, SDK Windows et [SDL3](https://github.com/libsdl-org/SDL/releases) pour développeurs (`VC`). Vous pouvez aussi utiliser MinGW-w64 GCC 64 bits avec SDL3 `mingw`. | Double-cliquez sur `OpenDemolition.pyw`. |
-| Linux | GCC ou Clang, `pkg-config` et le paquet de développement SDL3. Selon la distribution, installez aussi `python3-tk`. La v0.3.0 ne se compilait pas avec GCC. Si c’était votre cas, téléchargez la v0.3.1 et recommencez l’installation. | Exécutez `python3 OpenDemolition.pyw`. |
+| Linux | GCC ou Clang, `pkg-config` et le paquet de développement SDL3. Selon la distribution, installez aussi `python3-tk`. La v0.3.0 ne se compilait pas avec GCC. Si c’était votre cas, téléchargez la v0.4.0 et recommencez l’installation. | Exécutez `python3 OpenDemolition.pyw`. |
 
 1. Sous **Disc image**, cliquez sur **Browse** et sélectionnez votre fichier. Gardez toutes les pistes du GDI ensemble.
 2. Pour une première installation, gardez le dossier proposé sous **Player folder**.
@@ -28,13 +28,15 @@ Il vous faut **Python 3.10 ou plus récent avec Tk 8.6** et une carte graphique 
 
 ## Jouer à deux en réseau
 
-Utilisez la même version et les mêmes options. Les essais en [écran partagé](screenshots/online-match.png) ont eu lieu sur une même machine. Le jeu entre deux PC reste à confirmer.
+Utilisez les mêmes options et, si possible, la même version. La v0.4.0 joue aussi avec les v0.3.0 et v0.3.1. Les essais en [écran partagé](screenshots/online-match.png) ont eu lieu sur une même machine. Le jeu entre deux PC reste à confirmer.
 
 Le joueur 1 (l’hôte) communique en privé son IPv4 locale si vous êtes sur le même réseau ou son IPv4 publique si vous jouez par Internet. Dans ce dernier cas, l’hôte devra peut-être rediriger le port UDP `7845` du routeur vers son PC. `127.0.0.1` désigne votre propre ordinateur.
 
 1. Dans le menu principal, les deux joueurs choisissent [**Online**](screenshots/online-main.png), juste sous **Multi Player Games**.
 2. **Le joueur 1** choisit [**Host Game**](screenshots/online-host.png), laisse les réglages tels quels, puis valide avec **Host Game**. Le jeu redémarre. L’écran peut rester noir jusqu’à la connexion du joueur 2.
 3. **Le joueur 2** choisit [**Join Game**](screenshots/online-join.png), saisit uniquement l’adresse IPv4 de l’hôte dans **Host IP** et `7845` dans **Port**, puis valide avec **Join Game**.
+
+**Rollback** est activé d’office pour les deux joueurs. Le jeu continue sans attendre l’autre PC et se corrige quand l’autre joueur fait quelque chose d’inattendu. Si l’image hésite avec un joueur éloigné, l’hôte peut passer **Input Delay** à 3 ou 4.
 
 Naviguez avec les flèches et validez avec **Entrée**. À la manette, **A** active la saisie. Choisissez le chiffre avec gauche ou droite, puis modifiez-le avec haut ou bas. **A** valide, **B** annule.
 
@@ -46,8 +48,8 @@ Fermez le jeu. Dans `Setup.pyw`, repérez [**Player folder**](screenshots/setup-
 
 | Système | Héberger | Rejoindre |
 | --- | --- | --- |
-| Windows PowerShell | `.\OpenDemolition.exe --host 7845 --input-delay 4` | `.\OpenDemolition.exe --join 192.168.1.23:7845` |
-| Linux | `./OpenDemolition --host 7845 --input-delay 4` | `./OpenDemolition --join 192.168.1.23:7845` |
+| Windows PowerShell | `.\OpenDemolition.exe --host 7845 --input-delay 2 --rollback 8` | `.\OpenDemolition.exe --join 192.168.1.23:7845 --rollback 8` |
+| Linux | `./OpenDemolition --host 7845 --input-delay 2 --rollback 8` | `./OpenDemolition --join 192.168.1.23:7845 --rollback 8` |
 
 Une fois connectés, suivez les mêmes étapes pour lancer la partie.
 

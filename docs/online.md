@@ -10,7 +10,7 @@ Two players see the same split screen. Each computer runs the game from its own 
 
 ## In-game Online menu
 
-Select **Online** below **Multi Player Games**. Both people need the same version; v0.3.0 and v0.3.1 also play each other. The host shares their IPv4 address and port privately. Use the local address on the same network, or see [how to connect over the internet](#connecting-over-the-internet).
+Select **Online** below **Multi Player Games**. Use the same version if you can; v0.4.0 also plays v0.3.0 and v0.3.1. The host shares their IPv4 address and port privately. Use the local address on the same network, or see [how to connect over the internet](#connecting-over-the-internet).
 
 **Missing Online?** [Update](play.md#updates) both players. For a manual install, open the new **Setup.pyw**, pick a new, empty **Player folder** and run **Set up & play**. Selecting your old folder reuses the existing game. Keep your old player and [VMU saves](play.md#reopen-setup).
 
@@ -18,7 +18,7 @@ Select **Online** below **Multi Player Games**. Both people need the same versio
 | --- | --- |
 | ![Online selected in the game](screenshots/online-main.png) | ![Host Game, Join Game and Back](screenshots/online-menu.png) |
 | **Player 1 starts the host** | **Player 2 enters the host address** |
-| ![Port 7845, four frames of delay and Host Game selected](screenshots/online-host.png) | ![Join Game with separate Host IP and Port fields](screenshots/online-join.png) |
+| ![Port 7845, an input delay of two, rollback on and Host Game selected](screenshots/online-host.png) | ![Join Game with Host IP, Port and Rollback](screenshots/online-join.png) |
 
 1. **Player 1** picks **Host Game**. Use the defaults for a first match. Select **Host Game** again and wait. The game restarts while it connects, and the screen may stay dark until the second player joins.
 2. **Player 2** picks **Join Game**. Enter the host's actual IPv4 address in **Host IP**. The screenshot uses `192.168.1.23` as an example. Enter `7845` in **Port** unless the host chose another number. Choose **Join Game**.
@@ -28,9 +28,9 @@ Use arrows to move and Enter to confirm. Highlight a number to type a replacemen
 
 ![A local two-player session started from the Online menu on two Linux players](screenshots/online-match.png)
 
-The [game-specific menu hooks](../native/swd_online.c) use the disc's own label renderer. They leave the original menu in place during a match, in classic mode and in the isolated offline agent driver. The menu starts a direct UDP session with input delay. The [command line](#playing) also supports advanced options.
+The [game-specific menu hooks](../native/swd_online.c) use the disc's own label renderer. They leave the original menu in place during a match, in classic mode and in the isolated offline agent driver. The menu starts a direct UDP session. The [command line](#playing) also supports advanced options.
 
-**Rollback in the menu, for v0.4.0 (not released yet).** In the repository both pages have a **Rollback** row, on to begin with, and the input delay starts at two frames instead of four. [Rollback](#rollback) hides the rest of the line, so the game answers sooner and does not stop to wait. It is each player's own choice: with it, you can also play someone on v0.3.x, whose game goes on waiting for every frame. If the picture hesitates, the host can raise the input delay to three or four: each frame of it saves both PCs a frame's work every time a guess was wrong. Rollback can also be turned off. The delay then goes back to four, unless you have set your own.
+**Rollback.** Since v0.4.0 both pages have a **Rollback** row, on to begin with, and the input delay starts at two frames instead of four. [Rollback](#rollback) hides the rest of the line, so the game answers sooner and does not stop to wait. It is each player's own choice: with it, you can also play someone on v0.3.x, whose game goes on waiting for every frame. If the picture hesitates, the host can raise the input delay to three or four: each frame of it saves both PCs a frame's work every time a guess was wrong. Rollback can also be turned off. The delay then goes back to four, unless you have set your own.
 
 ## Playing
 
@@ -42,8 +42,8 @@ The following terminal commands are an alternative to the in-game menus. Skip th
 
 | System | Host | Join |
 | --- | --- | --- |
-| Windows PowerShell | `.\OpenDemolition.exe --host 7845 --input-delay 4` | `.\OpenDemolition.exe --join 192.168.1.23:7845` |
-| Linux | `./OpenDemolition --host 7845 --input-delay 4` | `./OpenDemolition --join 192.168.1.23:7845` |
+| Windows PowerShell | `.\OpenDemolition.exe --host 7845 --input-delay 2 --rollback 8` | `.\OpenDemolition.exe --join 192.168.1.23:7845 --rollback 8` |
+| Linux | `./OpenDemolition --host 7845 --input-delay 2 --rollback 8` | `./OpenDemolition --join 192.168.1.23:7845 --rollback 8` |
 
 **Start a battle.** Player 1 selects **Yes** to continue without saving (Left, then `J`, Space or gamepad A). Choose **2 PLAYER GAMES → Battle Versus**, an arena and a driver. Player 2 picks the second driver. Play on the left as Player 1 and the right as Player 2.
 
@@ -56,6 +56,7 @@ Use the host's public IPv4 address when connecting from another network. The gue
 - **Command or file missing?** Look for `OpenDemolition.exe` on Windows or `OpenDemolition` on Linux alongside `disc.txt` and `controls.txt`. The folder containing `Setup.pyw` holds the installer. A fresh setup normally puts the player in `%LOCALAPPDATA%\OpenDemolition\player` or `~/.local/share/OpenDemolition/player`. Check **Player folder** again after an update.
 - **Waiting for the other player?** Run the host first. Check the address and port. `127.0.0.1` always points back to your own machine. Some guest Wi-Fi networks prevent devices from talking to each other.
 - **Missing 2 PLAYER GAMES?** Start the session on both PCs using Online or the network commands. Online play connects the second controller automatically. The [two-player edits in controls.txt](controls.md#two-players) are for two people sharing a PC.
+- **The picture hesitates, or the sound breaks off?** The host can raise **Input Delay** to 3, then to 4. It helps most when the other player is far away or a PC is on the slow side. [Is your PC quick enough?](#what-has-been-tested) is a check for one PC.
 - **Out of step?** Confirm that the releases, disc revisions and game options match, then restart both players. Leave saved states and VMU files in place. The game starts a fresh session online.
 
 ## What has been tested
@@ -80,6 +81,8 @@ On 21 December v0.3.1 (GCC 13.3) and the released v0.3.0 (Clang 18) played each 
 In all six the two players had the same fingerprint at every frame, the same as lockstep with that delay, and drew the same two frames of the battle byte for byte. A frame took about 25 ms here, with two games and their graphics on two processor cores. At 60 frames a second the three lines are about 20, 60 and 140 ms each way. In a seventh match, timed without writing fingerprints, a frame played again took 3 to 5 ms and the longest stall to catch up was 50 ms. `last-run.log` says how long yours took. Nobody has played this between two PCs yet.
 
 **With the [newest controller reading](controls.md#the-game-acts-on-old-readings)** in the build, four of these were played again. Two v0.4.0 players agreed on it as they connected, over the ordinary and the bad line, and every frame was the same as in lockstep with that reading. Against v0.3.1, hosting and joining, the two agreed not to use it, and every frame was the same as in the game without it. `last-run.log` shows what was agreed: `features local=01 shared=01` or `shared=00`.
+
+**The finished v0.4.0**, on 22 December: the player that v0.3.1's updater built from the release's ZIP hosted v0.3.0, joined v0.3.1 and played itself over the bad line, each match set up in the menu. Every frame was the same as in lockstep again, and so were the two frames of the battle.
 
 **On Windows, at full speed.** On 21 December a trial ZIP of v0.4.0 ran on Andrei's PC (i9-12900K, NVIDIA RTX 5070 Ti). Setup built the player there with LLVM's Clang in 43 seconds. Scripts then played matches between two windows on that PC, with every packet held back on its way:
 

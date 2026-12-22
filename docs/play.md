@@ -1,19 +1,19 @@
 # Play it in a window
 
-**[Download v0.3.1 with the graphical launcher](https://github.com/CodaLilitari/OpenDemolition/releases/download/v0.3.1/OpenDemolition-v0.3.1-source.zip)** | [Latest release](https://github.com/CodaLilitari/OpenDemolition/releases/latest) | [Controls](controls.md) | [Host or join a match](../README.md#play-online) | [Saves](saves.md) | [Updates](#updates)
+**[Download v0.4.0 with the graphical launcher](https://github.com/CodaLilitari/OpenDemolition/releases/download/v0.4.0/OpenDemolition-v0.4.0-source.zip)** | [Latest release](https://github.com/CodaLilitari/OpenDemolition/releases/latest) | [Controls](controls.md) | [Host or join a match](../README.md#play-online) | [Saves](saves.md) | [Updates](#updates)
 
 Use the one-time setup window to build the player from your US V1.001 disc. [Katana](https://github.com/CodaLilitari/katana-recomp/blob/main/docs/play.md) translates the game's executable on your machine. Keep your disc files, generated code and player private. The [manual build](#build-and-run) is for developers.
 
 ## One-time setup
 
-Download and extract [the complete v0.3.1 bundle](https://github.com/CodaLilitari/OpenDemolition/releases/download/v0.3.1/OpenDemolition-v0.3.1-source.zip) or use a [recursive checkout](../README.md#bring-your-own-disc). Check that the folder contains both `OpenDemolition.pyw` and `katana-recomp/tools/play.py`. If you have the older v0.1.0 release, extract the new bundle into a fresh folder to get the launcher.
+Download and extract [the complete v0.4.0 bundle](https://github.com/CodaLilitari/OpenDemolition/releases/download/v0.4.0/OpenDemolition-v0.4.0-source.zip) or use a [recursive checkout](../README.md#bring-your-own-disc). Check that the folder contains both `OpenDemolition.pyw` and `katana-recomp/tools/play.py`. If you have the older v0.1.0 release, extract the new bundle into a fresh folder to get the launcher.
 
 ### What you need
 
 - Your own Dreamcast US V1.001 CHD or GDI. Keep all GDI tracks together. Some CHD files need [libFLAC](https://github.com/CodaLilitari/katana-recomp/blob/main/docs/chd.md).
 - Python 3.10 or later with Tk 8.6. The launcher uses the standard library. On Linux, Tk may be a separate `python3-tk` package.
 - **Windows x64**. Use LLVM Clang with the Visual Studio C++ build tools and Windows SDK, plus the [SDL3 development ZIP](https://github.com/libsdl-org/SDL/releases) marked `VC`. Alternatively use 64-bit MinGW-w64 GCC and the `mingw` development package. Extract the SDK and select it in **Build settings**. Setup also looks for a folder called `sdl3` alongside the project folder. Use **C compiler** if automatic detection picks the wrong compiler.
-- **Linux**. Install GCC or Clang, `pkg-config` and the SDL3 development package. Setup can also use an SDL3 install prefix selected under **Build settings**. v0.3.0 did not build with GCC 10 or later: `setup.log` ended in `-Werror=format-truncation`. v0.3.1 does, and its setup can finish the job in the same player folder.
+- **Linux**. Install GCC or Clang, `pkg-config` and the SDL3 development package. Setup can also use an SDL3 install prefix selected under **Build settings**. v0.3.0 did not build with GCC 10 or later: `setup.log` ended in `-Werror=format-truncation`. Later versions do, and their setup can finish the job in the same player folder.
 - An OpenGL 3.3 display. Keep the build tools installed for future updates.
 
 ### First launch and settings
@@ -57,7 +57,7 @@ The default data folder is `%LOCALAPPDATA%\OpenDemolition` on Windows or `$XDG_D
 
 ## Updates
 
-**Upgrading from v0.2.0 or v0.3.0?** Save and close the game. Open **Setup.pyw → Check now → Install & play** to build the new player and transfer settings and VMU saves. If you come from v0.2.0, look for **Online** below **Multi Player Games** after the update. If you downloaded the ZIP manually, open the new **Setup.pyw** and choose a new empty **Player folder** before setup. Opening the old player folder reuses the older game.
+**Upgrading from v0.2.0 or v0.3.x?** Save and close the game. Open **Setup.pyw → Check now → Install & play** to build the new player and transfer settings and VMU saves. If you come from v0.2.0, look for **Online** below **Multi Player Games** after the update. If you downloaded the ZIP manually, open the new **Setup.pyw** and choose a new empty **Player folder** before setup. Opening the old player folder reuses the older game.
 
 After first launch, open [Setup.pyw](../Setup.pyw) and choose **Check now**. You can also run `python OpenDemolition.pyw --check-updates` on Windows or `python3 OpenDemolition.pyw --check-updates` on Linux. Checking before setup only reports whether a release is available.
 
@@ -74,7 +74,7 @@ The [updater](../tools/swd_update.py) builds from your image under the data fold
 ```sh
 git archive --output=../release/game.tar HEAD
 git -C katana-recomp archive --output=../../release/katana.tar HEAD
-python -B tools/swd_bundle.py ../release/game.tar ../release/katana.tar ../release/OpenDemolition-v0.3.1-source.zip
+python -B tools/swd_bundle.py ../release/game.tar ../release/katana.tar ../release/OpenDemolition-v0.4.0-source.zip
 ```
 
 The ZIP must match `VERSION.txt`. An installed release updates by calling the new bundle's `katana-recomp/tools/play.py` with its own older arguments. The ZIP places [a compatibility script](../tools/swd_bundle_play.py) there and preserves the original toolkit script as `katana_play.py` beside it. For the installers' calls only, the script adds what they leave out: whatever [`native/player.csv`](../native/player.csv) lists that they did not know of, and `--allow-warnings` for v0.2.0 and v0.3.0. That list says which of our own code goes into a player; add a table and its C file there to ship them. [Tests](../tests/test_swd_bundle.py) cover each installer. GitHub's automatic source archives omit the toolkit.
