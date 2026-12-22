@@ -14,6 +14,13 @@ typedef struct { float m[16]; } matrix;             /* three rows for its axes, 
 /* A float becomes a whole number as the SH-4 does it, which has an answer for every float. */
 static inline int32_t whole(float f) { return (int32_t)kr_ftrc_f(f); }
 
+static inline vector swd_moved(const matrix *m, const vector *v) {       /* as swd_place does it, but in no time */
+    vector result;
+    float *to = &result.x;
+    for (int i = 0; i < 3; i++) to[i] = m->m[i] * v->x + m->m[4 + i] * v->y + m->m[8 + i] * v->z + m->m[12 + i];
+    return result;
+}
+
 /* What a matrix does to a vector is said from the thing whose place and axes it holds: swd_place takes
  * a place as that thing sees it to where it is in the world, swd_place_back does the opposite, and
  * swd_turn and swd_turn_back do the same for a direction. `result` may be one of the others. */
@@ -35,8 +42,10 @@ void swd_angles_of(kr_ctx *c, const matrix *m, vector *angles);
 void swd_face(kr_ctx *c, matrix *m, const vector *ahead);
 void swd_stand(kr_ctx *c, matrix *m, const vector *up);
 void swd_stand_facing(kr_ctx *c, matrix *m, const vector *ahead, const vector *up);
-void swd_look_ahead(kr_ctx *c, matrix *m);
+void swd_keep_upright(kr_ctx *c, matrix *m);
+void swd_copy_turn(kr_ctx *c, matrix *to, const matrix *from, unsigned each, unsigned each_column);     /* and what it costs */
 
+void swd_turn_both(kr_ctx *c, const matrix *a, const matrix *b, matrix *result);        /* only the axes of b as a part of a */
 void swd_turn_own(kr_ctx *c, matrix *m, const matrix *by);                              /* by its own axes */
 void swd_turn_world(kr_ctx *c, const matrix *by, matrix *m);                            /* by the world's */
 void swd_turn_around_x(kr_ctx *c, int32_t angle, matrix *m);                            /* these too */

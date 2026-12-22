@@ -83,7 +83,7 @@ static uint32_t send_header(kr_ctx *c, uint32_t queue, uint32_t header) {
 }
 
 /* 0x8C05A360 */
-static void draw_sky(kr_ctx *c) {
+void swd_draw_sky(kr_ctx *c) {
     ENTER(0x8c05a360u);
     uint32_t places = VIEW(struct strips, STRIPS)->places;
     const struct window *w = VIEW(struct window, WINDOW);
@@ -156,7 +156,7 @@ static void draw_sky(kr_ctx *c) {
     /* The game counts in words here, where everything else counts in bytes. The tile accelerator takes any place. */
     *EDIT(uint32_t, places) = (*VIEW(uint32_t, places) & 0xFC000000u) + ((queue & 0x03FFFFFFu) << 2);
 }
-PORT(8c05a360) { draw_sky(c); }
+PORT(8c05a360) { swd_draw_sky(c); }
 
 /* ---- the fog ------------------------------------------------------------------------------------------------ */
 

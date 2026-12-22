@@ -21,6 +21,61 @@ void swd_make_lens(const matrix *m, lens *result) {
     }
 }
 
+/* 0x8C074F20 and 0x8C074EE0: a player's part of the screen: how large, and where its middle or its corner is */
+#define VIEW_WIDTH    0x8C20C038u                   /* int32_t, both */
+#define VIEW_HEIGHT   0x8C20C0C8u
+PORT(8c074f20) {
+    ENTER(0x8c074f20u);
+    struct window *w = EDIT(struct window, WINDOW);
+    float width = (float)(int32_t)c->r[4], height = (float)(int32_t)c->r[5];
+    *EDIT(uint32_t, VIEW_WIDTH) = c->r[4];
+    *EDIT(uint32_t, VIEW_HEIGHT) = c->r[5];
+    w->unknown = 0.001f;
+    w->width = width;
+    w->height = height;
+    w->half_width = width * 0.5f;
+    w->half_height = height * 0.5f;
+    w->middle = (spot){(float)(int32_t)c->r[6], (float)(int32_t)c->r[7]};
+    w->corner = (spot){w->middle.x - w->half_width, w->middle.y - w->half_height};
+    w->wide = width * 0.0009765625f;
+    w->high = height * 0.0009765625f;
+}
+PORT(8c074ee0) {
+    ENTER(0x8c074ee0u);
+    struct window *w = EDIT(struct window, WINDOW);
+    w->corner = (spot){(float)(int32_t)c->r[4], (float)(int32_t)c->r[5]};
+    w->middle = (spot){w->half_width + w->corner.x, w->half_height + w->corner.y};
+}
+
+/* 0x8C074DC0, 0x8C074E40 and 0x8C074E80: the light on models */
+#define LIGHT_FROM    0x8C1B8668u                   /* vector[4] */
+#define LIGHT_COLOURS 0x8C1B8698u                   /* argb[4] */
+#define LIGHT_ALWAYS  0x8C1B86D8u                   /* argb */
+#define PART          0.003921569f                  /* of 255 */
+PORT(8c074dc0) {
+    ENTER(0x8c074dc0u);
+    uint32_t light = c->r[4], colour = c->r[15];
+    *EDIT(vector, LIGHT_FROM + 12u * light) = *VIEW(vector, c->r[5]);
+    *EDIT(argb, LIGHT_COLOURS + 16u * light) =
+        (argb){1.0f, (float)*VIEW(uint8_t, colour) * PART, (float)*VIEW(uint8_t, colour + 1u) * PART,
+               (float)*VIEW(uint8_t, colour + 2u) * PART};
+}
+PORT(8c074e40) {
+    ENTER(0x8c074e40u);
+    for (uint32_t light = 0; light < 4; light++) {
+        if (light) SPEND(11);
+        *EDIT(argb, LIGHT_COLOURS + 16u * light) = (argb){0, 0, 0, 0};
+    }
+}
+void swd_light_always(kr_ctx *c, uint32_t red, uint32_t green, uint32_t blue) {
+    ENTER(0x8c074e80u);
+    argb *light = EDIT(argb, LIGHT_ALWAYS);
+    light->r = (float)(int32_t)red * PART;
+    light->g = (float)(int32_t)green * PART;
+    light->b = (float)(int32_t)blue * PART;
+}
+PORT(8c074e80) { swd_light_always(c, c->r[4], c->r[5], c->r[6]); }
+
 #define ALL_VISIBLE   0x8C0E8C50u                   /* uint32_t */
 #define VIEW_LIMITS   0x8C20BDF4u                   /* matrix: three directions in which one can look past the picture */
 
@@ -34,6 +89,49 @@ int swd_visible(kr_ctx *c, const vector *place, float radius) {
     return radius > outside.x && radius > outside.y && radius > outside.z;
 }
 PORT(8c0751e0) { c->r[0] = (uint32_t)swd_visible(c, VIEW(vector, c->r[4]), kr_f(c, 4)); }
+
+/* 0x8C075000: the limits of a picture, which are the planes at its left, its right and its top */
+static void set_limits(kr_ctx *c, const matrix *view) {
+    ENTER(0x8c075000u);
+    const struct window *w = VIEW(struct window, WINDOW);
+    vector sides[3] = {{w->distance, 0.0f, -w->half_width}, {-w->distance, 0.0f, -w->half_width},
+                       {0.0f, -w->distance, -w->half_height}};
+    matrix planes = {{0}};
+    for (int i = 0; i < 3; i++) swd_unit(c, &sides[i], &sides[i]);
+    for (int i = 0; i < 3; i++) {
+        planes.m[i] = sides[i].x;
+        planes.m[4 + i] = sides[i].y;
+        planes.m[8 + i] = sides[i].z;
+    }
+    swd_turn_both(c, &planes, view, EDIT(matrix, VIEW_LIMITS));
+}
+PORT(8c075000) { set_limits(c, VIEW(matrix, c->r[4])); }
+
+/* 0x8C075100: looks at the world from somewhere, through a picture that is `away` pixels from the eye */
+#define CAMERA_TOO    0x8C20BFF8u                   /* matrix: the same as CAMERA */
+#define FACING_US     0x8C20BFB4u                   /* matrix: the turn of something upright that faces the camera */
+#define VIEW_AWAY     0x8C20C0C0u                   /* int32_t */
+#define TWO_VIEWS     0x8C0E540Au                   /* uint8_t: the screen is divided */
+PORT(8c075100) {
+    ENTER(0x8c075100u);
+    int32_t away = (int32_t)c->r[5];
+    const matrix *from = VIEW(matrix, c->r[4]);
+    swd_copy_blocks(c, EDIT(matrix, CAMERA), from, 4);
+    swd_copy_blocks(c, EDIT(matrix, CAMERA_TOO), VIEW(matrix, CAMERA), 4);
+    matrix *view = EDIT(matrix, VIEW_MATRIX);
+    swd_transpose(c, VIEW(matrix, CAMERA), view);
+    vector place;
+    swd_turn(c, view, (const vector *)(const void *)&from->m[12], &place);
+    view->m[12] = -place.x;
+    view->m[13] = -place.y;
+    view->m[14] = -place.z;
+    if (*VIEW(uint8_t, TWO_VIEWS))
+        for (int row = 0; row < 4; row++) view->m[row * 4 + 2] *= 512.0f / (float)away;
+    set_limits(c, view);
+    *EDIT(int32_t, VIEW_AWAY) = away;
+    swd_copy_blocks(c, EDIT(matrix, FACING_US), view, 4);
+    swd_keep_upright(c, EDIT(matrix, FACING_US));
+}
 
 /* ---- headers and strips --------------------------------------------------------------------------------- */
 

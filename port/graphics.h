@@ -106,6 +106,15 @@ void swd_fog_table(kr_ctx *c, const float *thick);                      /* 129 o
 
 /* 0x8C05DCA0: a model, from a matrix that takes it before the camera (models.c) */
 void swd_draw_thing(kr_ctx *c, uint32_t thing, matrix *m);
+uint32_t swd_make_model(kr_ctx *c, uint32_t kit, uint32_t shape);       /* of a shape of a kit (objects.h) */
+void swd_free_model(kr_ctx *c, uint32_t model);
+
+/* The light on models: up to four with a direction, and one that is always there */
+void swd_light_always(kr_ctx *c, uint32_t red, uint32_t green, uint32_t blue);
+
+void swd_draw_sky(kr_ctx *c);
+void swd_draw_ground(kr_ctx *c);
+void swd_draw_roads(kr_ctx *c);
 
 /* ---- what can be seen through (late.c) ------------------------------------------------------------------ */
 

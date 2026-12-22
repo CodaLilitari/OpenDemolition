@@ -181,11 +181,10 @@ float swd_height_at(kr_ctx *c, float x, float z) {
 PORT(8c058da0) { kr_setf(c, 0, swd_height_at(c, kr_f(c, 4), kr_f(c, 5))); }
 
 /* 0x8C058F80: which way the cell's triangle faces, as long as its height over one cell asks for */
-static void slope_at(kr_ctx *c, uint32_t result, float x, float z) {
+void swd_slope_at(kr_ctx *c, vector *normal, float x, float z) {
     ENTER(0x8c058f80u);
     int32_t cell_x = whole(swd_floor(c, x)), cell_z = whole(swd_floor(c, z));
     uint32_t from_x = (uint32_t)cell_x, from_z = (uint32_t)cell_z;
-    vector *normal = EDIT(vector, result);
     if (1.0f > (x - (float)cell_x) + (z - (float)cell_z)) {
         float here = corner_height(c, from_x, from_z);
         normal->x = corner_height(c, from_x + 1u, from_z) - here;
@@ -200,12 +199,12 @@ static void slope_at(kr_ctx *c, uint32_t result, float x, float z) {
 }
 PORT(8c058f80) {
     uint32_t result = c->r[4];
-    slope_at(c, result, kr_f(c, 4), kr_f(c, 5));
+    swd_slope_at(c, EDIT(vector, result), kr_f(c, 4), kr_f(c, 5));
     c->r[0] = result;
 }
 
 /* 0x8C059060: the same without a break from cell to cell: half a cell back, and between the slopes on either side */
-static void smooth_slope_at(kr_ctx *c, uint32_t result, float x, float z) {
+void swd_smooth_slope_at(kr_ctx *c, vector *normal, float x, float z) {
     ENTER(0x8c059060u);
     x -= 0.5f;
     z -= 0.5f;
@@ -215,13 +214,12 @@ static void smooth_slope_at(kr_ctx *c, uint32_t result, float x, float z) {
     float h00 = corner_height(c, from_x, from_z), h10 = corner_height(c, from_x + 1u, from_z);
     float h01 = corner_height(c, from_x, from_z + 1u), h11 = corner_height(c, from_x + 1u, from_z + 1u);
     float h20 = corner_height(c, from_x + 2u, from_z), h21 = corner_height(c, from_x + 2u, from_z + 1u);
-    vector *normal = EDIT(vector, result);
     normal->x = (out_x * (h10 - h00) + (h20 - h10) * in_x) * out_z + (out_x * (h11 - h01) + (h21 - h11) * in_x) * in_z;
     normal->y = -A_CELL_WIDTH;
     float h02 = corner_height(c, from_x, from_z + 2u), h12 = corner_height(c, from_x + 1u, from_z + 2u);
     normal->z = out_x * ((h01 - h00) * out_z + (h02 - h01) * in_z) + ((h11 - h10) * out_z + (h12 - h11) * in_z) * in_x;
 }
-PORT(8c059060) { smooth_slope_at(c, c->r[4], kr_f(c, 4), kr_f(c, 5)); }
+PORT(8c059060) { swd_smooth_slope_at(c, EDIT(vector, c->r[4]), kr_f(c, 4), kr_f(c, 5)); }
 
 /* 0x8C058EA0: what the ground is made of at a place: where its description is */
 static uint32_t ground_at(kr_ctx *c, float x, float z) {
@@ -237,12 +235,12 @@ static uint32_t ground_at(kr_ctx *c, float x, float z) {
 PORT(8c058ea0) { c->r[0] = ground_at(c, kr_f(c, 4), kr_f(c, 5)); }
 
 /* 0x8C058F40 */
-static uint32_t ground_of_cell_at(kr_ctx *c, float x, float z) {
+uint32_t swd_ground_of_cell_at(kr_ctx *c, float x, float z) {
     ENTER(0x8c058f40u);
     int32_t cell_x = whole(swd_floor(c, x)), cell_z = whole(swd_floor(c, z));
     return ground_at(c, (float)cell_x, (float)cell_z);
 }
-PORT(8c058f40) { c->r[0] = ground_of_cell_at(c, kr_f(c, 4), kr_f(c, 5)); }
+PORT(8c058f40) { c->r[0] = swd_ground_of_cell_at(c, kr_f(c, 4), kr_f(c, 5)); }
 
 /* ---- drawing: cells ------------------------------------------------------------------------------------- */
 
@@ -562,7 +560,7 @@ static int32_t outline(kr_ctx *c, point *p, int32_t count) {
 #define GROUND_VIEW  0x8C1F8E58u                    /* a copy of the view, in the ground's units */
 
 /* 0x8C059C80 */
-static void draw_ground(kr_ctx *c) {
+void swd_draw_ground(kr_ctx *c) {
     ENTER(0x8c059c80u);
     *EDIT(uint32_t, TIME_TAKEN) = swd_timer(c);
     swd_fill(c, DRAWING, 0, 236);
@@ -604,4 +602,4 @@ static void draw_ground(kr_ctx *c) {
     uint32_t before = *VIEW(uint32_t, TIME_TAKEN);
     *EDIT(uint32_t, TIME_TAKEN) = swd_timer_between(c, before, swd_timer(c));
 }
-PORT(8c059c80) { draw_ground(c); }
+PORT(8c059c80) { swd_draw_ground(c); }

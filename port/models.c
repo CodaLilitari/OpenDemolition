@@ -25,14 +25,19 @@ struct seen {
 struct unseen { float x, y, distance, unused; };
 
 struct shape {
-    uint32_t unknown;
+    uint32_t flags;
     uint32_t part_count, parts;                     /* addresses of struct part */
-    uint32_t unknown_too;
-    uint32_t point_count, unknown_three;
+    uint32_t unknown;
+    uint32_t point_count, points;
     uint32_t normals;                               /* vector, one for each point */
-    uint32_t unknown_four[4];
+    uint32_t lights;                                /* argb for each, if that never changes */
+    uint32_t unknown_too[3];                        /* for skins (scene.c) */
     uint32_t materials;
+    uint32_t lamps;                                 /* struct lamp, or none */
+    uint8_t unknown_three, unknown_four[3];
+    uint32_t radius;                                /* float */
 };
+enum { OF_SKIN = 1, OF_BONE = 2, OWN_LIGHT = 0xC0 };        /* flags of a shape */
 struct part {
     uint16_t material;                              /* 12 bits */
     uint16_t strip_count;
@@ -57,7 +62,7 @@ struct texture { uint32_t unknown[7], address; };
 
 struct model {
     uint32_t shape;
-    uint32_t unknown[2];
+    uint32_t number, kit;                           /* which shape of which kit that is */
     uint32_t flags;
     uint32_t textures;                              /* struct texture */
     uint32_t points;                                /* vector */
@@ -70,8 +75,8 @@ struct model {
     struct { uint16_t texture, unknown; } moving[]; /* where its moving textures are now */
 };
 enum { GLOWS = 0x80, HIDDEN = 0x800, LAST_OF_ALL = 0x1000 };       /* flags of a model */
-struct lamp { uint32_t next, unknown; vector place; };
-_Static_assert(sizeof(struct shape) == 48 && offsetof(struct part, places) == 20 && sizeof(struct material) == 96 &&
+struct lamp { uint32_t next, unknown; vector place; uint32_t unknown_too[3]; uint16_t count; };
+_Static_assert(offsetof(struct shape, radius) == 0x38 && offsetof(struct part, places) == 20 && sizeof(struct material) == 96 &&
                offsetof(struct material, texture) == 0x5A && offsetof(struct model, lights) == 0x28 &&
                offsetof(struct model, moving) == 0x38, "a model");
 
@@ -838,3 +843,73 @@ void swd_draw_thing(kr_ctx *c, uint32_t thing, matrix *m) {
     }
 }
 PORT(8c05dca0) { swd_draw_thing(c, c->r[4], EDIT(matrix, c->r[5])); }
+
+/* ---- making them ------------------------------------------------------------------------------------------- */
+
+/* 0x8C05DAE0: how much memory a shape's lamps take */
+static uint32_t lamps_size(kr_ctx *c, uint32_t lamps) {
+    ENTER(0x8c05dae0u);
+    uint32_t bytes = 0;
+    while (lamps) {
+        const struct lamp *l = VIEW(struct lamp, lamps);
+        bytes += (l->count - 1u) * 10u + 44u;
+        lamps = l->next;
+        if (lamps) SPEND(12);
+    }
+    return bytes;
+}
+PORT(8c05dae0) { c->r[0] = lamps_size(c, c->r[4]); }
+
+/* A model's own copy of something in its shape */
+static uint32_t copy_of(kr_ctx *c, uint32_t from, uint32_t bytes) {
+    uint32_t to = swd_allocate(c, bytes);
+    swd_copy(c, to, from, bytes);
+    return to;
+}
+
+/* 0x8C05DB20 */
+#define MODEL_SIZE 2104u
+uint32_t swd_make_model(kr_ctx *c, uint32_t kit, uint32_t number) {
+    ENTER(0x8c05db20u);
+    uint32_t shape = *VIEW(uint32_t, *VIEW(uint32_t, kit + 24u) + 4u * number);
+    const struct shape *s = VIEW(struct shape, shape);
+    uint32_t model = swd_allocate(c, MODEL_SIZE);
+    struct model *m = EDIT(struct model, model);
+    m->flags = (s->flags & OWN_LIGHT) << 3 | 1u | (s->flags & OF_BONE ? 0x40u : 0u) | (s->flags & OF_SKIN ? 0x20u : 0u);
+    m->number = number;
+    m->kit = kit;
+    m->shape = shape;
+    m->textures = *VIEW(uint32_t, kit + 12u);
+    m->points = s->points;
+    memset(m->unknown_too, 0, sizeof m->unknown_too);
+    m->lamps = s->lamps ? copy_of(c, s->lamps, lamps_size(c, s->lamps)) : 0;
+    m->lights = s->lights && s->flags & OWN_LIGHT ? copy_of(c, s->lights, s->point_count << 4) : 0;
+    memcpy(&m->radius, &s->radius, 4);
+    m->unknown_four = s->unknown_three;
+    swd_fill(c, model + offsetof(struct model, moving), 0, 512);
+    return model;
+}
+PORT(8c05db20) { c->r[0] = swd_make_model(c, c->r[4], c->r[5] & 0xFFFFu); }
+
+/* 0x8C05DC60 */
+void swd_free_model(kr_ctx *c, uint32_t model) {
+    ENTER(0x8c05dc60u);
+    if (!model) return;
+    struct model *m = EDIT(struct model, model);
+    if (m->lights) {
+        swd_free(c, m->lights);
+        m->lights = 0;
+    }
+    if (m->lamps) {
+        swd_free(c, m->lamps);
+        m->lamps = 0;
+    }
+    swd_free(c, model);
+}
+PORT(8c05dc60) { swd_free_model(c, c->r[4]); }
+
+/* 0x8C0775A0: which picture one of its moving textures has now */
+PORT(8c0775a0) {
+    ENTER(0x8c0775a0u);
+    *EDIT(uint32_t, c->r[4] + offsetof(struct model, moving) + 4u * c->r[6]) = c->r[7];
+}

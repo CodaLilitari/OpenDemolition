@@ -354,7 +354,7 @@ static matrix copied(kr_ctx *c, const matrix *m) {
 }
 
 /* 0x8C0BEEE0: turned by b and then by a. The result keeps the place it had. */
-static void turn_both(kr_ctx *c, const matrix *first, const matrix *second, matrix *result) {
+void swd_turn_both(kr_ctx *c, const matrix *first, const matrix *second, matrix *result) {
     ENTER(0x8c0beee0u);
     matrix a = copied(c, first), b = copied(c, second);
     for (int row = 0; row < 3; row++) {
@@ -363,7 +363,7 @@ static void turn_both(kr_ctx *c, const matrix *first, const matrix *second, matr
         result->m[row * 4 + 3] = 0.0f;
     }
 }
-PORT(8c0beee0) { turn_both(c, VIEW(matrix, c->r[4]), VIEW(matrix, c->r[5]), EDIT(matrix, c->r[6])); }
+PORT(8c0beee0) { swd_turn_both(c, VIEW(matrix, c->r[4]), VIEW(matrix, c->r[5]), EDIT(matrix, c->r[6])); }
 
 /* 0x8C0BF060: turned by b and then back by a, that is, b as a sees it */
 void swd_turn_seen_from(kr_ctx *c, const matrix *a, const matrix *second, matrix *result) {
@@ -379,11 +379,11 @@ void swd_turn_seen_from(kr_ctx *c, const matrix *a, const matrix *second, matrix
 PORT(8c0bf060) { swd_turn_seen_from(c, VIEW(matrix, c->r[4]), VIEW(matrix, c->r[5]), EDIT(matrix, c->r[6])); }
 
 /* Copies the nine numbers of a turn, a column at a time. */
-static void copy_turn(kr_ctx *c, matrix *to, const matrix *from) {
+void swd_copy_turn(kr_ctx *c, matrix *to, const matrix *from, unsigned each, unsigned each_column) {
     for (int column = 0; column < 3; column++) {
-        if (column) SPEND(14);
+        if (column) SPEND(each_column);
         for (int row = 0; row < 3; row++) {
-            if (row) SPEND(5);
+            if (row) SPEND(each);
             to->m[row * 4 + column] = from->m[row * 4 + column];
         }
     }
@@ -393,15 +393,15 @@ static void copy_turn(kr_ctx *c, matrix *to, const matrix *from) {
 void swd_turn_own(kr_ctx *c, matrix *m, const matrix *by) {
     ENTER(0x8c0bf1c0u);
     matrix both = {{0}};
-    turn_both(c, m, by, &both);
-    copy_turn(c, m, &both);
+    swd_turn_both(c, m, by, &both);
+    swd_copy_turn(c, m, &both, 5, 14);
 }
 PORT(8c0bf1c0) { swd_turn_own(c, EDIT(matrix, c->r[4]), VIEW(matrix, c->r[5])); }
 void swd_turn_world(kr_ctx *c, const matrix *by, matrix *m) {
     ENTER(0x8c0bf200u);
     matrix both = {{0}};
-    turn_both(c, by, m, &both);
-    copy_turn(c, m, &both);
+    swd_turn_both(c, by, m, &both);
+    swd_copy_turn(c, m, &both, 5, 14);
 }
 PORT(8c0bf200) { swd_turn_world(c, VIEW(matrix, c->r[4]), EDIT(matrix, c->r[5])); }
 
@@ -507,6 +507,21 @@ PORT(8c070f60) {
     c->r[0] = c->r[4];
 }
 
+/* 0x8C070E00: something flat that stands upright and is turned to the viewer: only up and down stay as they are */
+void swd_keep_upright(kr_ctx *c, matrix *m) {
+    ENTER(0x8c070e00u);
+    float *a = m->m, length = swd_root(c, a[0] * a[0] + a[2] * a[2]);
+    float cos = a[0] * (1.0f / length), sin = a[2] * (1.0f / length), above = a[1];
+    if (0.0f > a[5]) cos = -cos;
+    a[10] = length;
+    a[2] = 0.0f;
+    a[1] = cos * a[1] - a[9] * sin;
+    a[9] = above * sin + a[9] * cos;
+    a[0] = cos * a[0] - sin * a[8];
+    a[8] = 0.0f;
+}
+PORT(8c070e00) { swd_keep_upright(c, EDIT(matrix, c->r[4])); }
+
 /* 0x8C070E80: stands on a slope: `up` is where the slope faces */
 void swd_stand(kr_ctx *c, matrix *m, const vector *up) {
     ENTER(0x8c070e80u);
@@ -543,18 +558,3 @@ PORT(8c071180) {
     vector ahead = *VIEW(vector, c->r[5]);
     stand_facing(c, EDIT(matrix, c->r[4]), &ahead, VIEW(vector, c->r[6]));
 }
-
-/* 0x8C070E00: turns a thing around its own y until its x axis no longer points ahead or back */
-void swd_look_ahead(kr_ctx *c, matrix *m) {
-    ENTER(0x8c070e00u);
-    float *a = m->m, length = swd_root(c, a[0] * a[0] + a[2] * a[2]);
-    float cos = a[0] * (1.0f / length), sin = a[2] * (1.0f / length), side = a[1];
-    if (0.0f > a[5]) cos = -cos;
-    a[10] = length;
-    a[2] = 0.0f;
-    a[1] = cos * side - a[9] * sin;
-    a[9] = side * sin + a[9] * cos;
-    a[0] = cos * a[0] - sin * a[8];
-    a[8] = 0.0f;
-}
-PORT(8c070e00) { swd_look_ahead(c, EDIT(matrix, c->r[4])); }

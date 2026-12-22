@@ -28,8 +28,10 @@ GAME = port.Game(
     cases=cases,
     frame=0x8C04D8C0,                       # it asks for a controller reading
     # What an interrupt leaves behind that says what it interrupted: the stack pointer, and all registers on the stack
-    # that interrupts have for themselves. The disc library's task keeps the float registers of what it interrupts too.
-    leftovers=((0x8C02EB3C, 0x8C02EB40), (0x8C335528, 0x8C336528), (0x8C3869C0, 0x8C386A00)),
+    # that interrupts have for themselves. The disc library's task keeps the float registers of what it interrupts too,
+    # and nine more tasks of it begin with those that the game had when it made them.
+    leftovers=((0x8C02EB3C, 0x8C02EB40), (0x8C335528, 0x8C336528), (0x8C3869C0, 0x8C386A00),
+               *((task + 0x50, task + 0x94) for task in range(0x8C386A70, 0x8C386A70 + 9 * 0x124, 0x124))),
     idle=((0x8C05A360, "x3 x7 x11 x12 x13 x14 x15"),),      # the sky turns directions: no w comes in and none is used
 )
 

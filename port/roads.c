@@ -228,7 +228,7 @@ static void draw_crossing(kr_ctx *c, uint32_t crossing) {
 PORT(8c0911e0) { draw_crossing(c, c->r[4]); }
 
 /* 0x8C091440 */
-PORT(8c091440) {
+void swd_draw_roads(kr_ctx *c) {
     ENTER(0x8c091440u);
     swd_make_header(c, STRIPS, ROAD);
     const struct strips *s = VIEW(struct strips, STRIPS);
@@ -265,6 +265,7 @@ PORT(8c091440) {
         if (VIEW(struct crossing, crossing)->model) draw_crossing(c, crossing);
     }
 }
+PORT(8c091440) { swd_draw_roads(c); }
 
 /* ---- on the ground --------------------------------------------------------------------------------------------- */
 

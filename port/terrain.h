@@ -5,7 +5,7 @@
 #ifndef SWD_TERRAIN_H
 #define SWD_TERRAIN_H
 
-#include "kr/kr_port.h"
+#include "maths.h"
 
 #define BLOCKS       0x8C1F6580u                    /* [x / 64][z / 64], with a border of flat blocks */
 #define LIQUID       0x8C1F1A70u                    /* the height of water or lava, */
@@ -30,5 +30,9 @@ static inline uint32_t cell_at(int32_t x, int32_t z) {
 
 uint32_t swd_shade_at(kr_ctx *c, float x, float z);             /* 0 to 31 */
 float swd_height_at(kr_ctx *c, float x, float z);
+void swd_slope_at(kr_ctx *c, vector *normal, float x, float z);         /* as long as its height over one cell asks for */
+void swd_smooth_slope_at(kr_ctx *c, vector *normal, float x, float z);  /* without a break from cell to cell */
+uint32_t swd_ground_of_cell_at(kr_ctx *c, float x, float z);            /* where the description of its kind is */
+#define NO_GROUND 47.96875f                         /* how far down it goes where there is none */
 
 #endif
