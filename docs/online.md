@@ -87,7 +87,21 @@ In all six the two players had the same fingerprint at every frame, the same as 
 - A match set up in the menu, 60 to 70 ms each way: both players had Linux's fingerprint at all 4,899 frames, and both windows drew the same two frames of the battle, byte for byte. v0.4.0 hosting v0.3.1 did the same at 40 to 50 ms.
 - Where the players only pressed buttons, 4 to 16 of 4,899 frames came more than 4 ms late, at up to 100 to 130 ms each way.
 
-**Steering is harder than pressing buttons.** A stick that moves on every frame makes nearly every guess wrong. With both players steering like that for the whole 20 seconds of a battle the game stuttered, even on that PC. Two changes to the toolkit came of it: [frames that cost less to play again](https://github.com/CodaLilitari/katana-recomp/blob/main/docs/speed.md) and [steadier timing](https://github.com/CodaLilitari/katana-recomp/blob/main/docs/speed.md#a-smooth-line). To see whether your PC is quick enough, open a terminal in the [player folder](#playing), start `.\OpenDemolition.exe --rollback-check 5` (`./OpenDemolition` on Linux) and drive alone for a minute. It plays the last five frames again after every one, and `last-run.log` says how many frames came late. On that PC it was 3 of 899. With eight frames it was 203.
+**Steering is harder than pressing buttons.** A stick that moves on every frame makes nearly every guess wrong. With both players steering like that for the whole 20 seconds of a battle the game stuttered, even on that PC. Two changes to the toolkit came of it: [frames that cost less to play again](https://github.com/CodaLilitari/katana-recomp/blob/main/docs/speed.md) and [steadier timing](https://github.com/CodaLilitari/katana-recomp/blob/main/docs/speed.md#a-smooth-line). On 22 December a trial with both played that match there again, from power-on into the battle and in both windows at once. Of 4,899 pictures, the host's and the guest's:
+
+| The line, each way | Input delay | More than 4 ms late | By more than half a frame |
+| --- | ---: | ---: | ---: |
+| 30 to 35 ms | 2 | 14, 14 | 7, 7 |
+| 60 to 70 ms | 2 | 67, 38 | 29, 19 |
+| 100 to 130 ms | 2 | 327, 294 | 89, 97 |
+| 100 to 130 ms | 3 | 60, 77 | 12, 15 |
+| 60 to 70 ms, each frame made 2 ms slower | 2 | 295, 291 | 100, 75 |
+
+With the timing before, the 100 to 130 ms match had 479 and 465 late pictures, 412 and 389 of them by more than half a frame. So over a long line or on a slower PC, **an input delay of 3 is worth having**. Two games on one computer also cost each other time, which two PCs do not.
+
+The same match, as fast as it goes, gave both players the same fingerprint at all 4,900 frames. Linux had the PC's at 4,526 of 4,899. The other 373 are one stretch in a menu, where a key came up two frames early on the PC, most likely because the window lost the focus. With the key let go as early on Linux, those are the same too.
+
+**Is your PC quick enough?** Open a terminal in the [player folder](#playing), start `.\OpenDemolition.exe --rollback-check 5` (`./OpenDemolition` on Linux) and drive alone for a minute. It plays the last five frames again after every one, and `last-run.log` says how many frames came late. On that PC it was 5 of 599. With eight frames it was 85.
 
 Earlier Linux and Windows tests also compared game state with simulated latency. See [rollback](#rollback) and [the Katana network protocol](https://github.com/CodaLilitari/katana-recomp/blob/main/docs/online.md) for details.
 

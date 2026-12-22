@@ -18,7 +18,10 @@ For the music, export the disc's audio tracks once and point `KR_CDDA` at them (
 
 ```sh
 python3 -B katana-recomp/tools/dcdisc.py audio "../dc-work/game.chd" ../dc-work/cdda 4 5 6 7 8 9 10 11 12 13 14
-KR_CDDA=../dc-work/cdda KR_AUDIO=../dc-work/audio/sEleven tracks, 372 MB. A track that is not there plays as silence and the run is otherwise the same. Digests per case are not pinned yet. These are from Linux with GCC 13.3 and [Katana ca86a98](https://github.com/CodaLilitari/katana-recomp/commit/ca86a98):
+KR_CDDA=../dc-work/cdda KR_AUDIO=../dc-work/audio/steer.wav KR_DISC=../dc-work/tracks PATH_TO_RUNNER ../dc-work/boot/1ST_READ.BIN
+```
+
+Eleven tracks, 372 MB. A track that is not there plays as silence and the run is otherwise the same. Digests per case are not pinned yet. These are from Linux with GCC 13.3 and [Katana ca86a98](https://github.com/CodaLilitari/katana-recomp/commit/ca86a98):
 
 | Case | Length | Without the audio tracks | With them |
 | --- | ---: | --- | --- |
@@ -27,8 +30,6 @@ KR_CDDA=../dc-work/cdda KR_AUDIO=../dc-work/audio/sEleven tracks, 372 MB. A trac
 | `steer` | 77.5 s | peak 26,781, `f0c3ce1ffd35ab14` | peak 32,174, `c4fd717c5e17bde9` |
 
 `logos` has had that digest since Katana 7480895. The other two changed at ca86a98, when [the game began to see its effects end](#what-the-driver-reading-settled): before it they were `3603e6fb073aa728` and `8ab009ef8066e723` without the tracks, `436a28c233d9d24f` and `e241a8a06a0e06ad` with them. The 30-second excerpts on Andrei's PC were cut from those earlier renders.
-
-6e723` | peak 26,106, `e241a8a06a0e06ad` |
 
 ## Checked against the disc's own soundtracks
 
