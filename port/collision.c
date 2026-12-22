@@ -10,16 +10,7 @@
 
 #include <math.h>
 
-struct box { vector low, high; };
-struct plane { vector normal; uint32_t unused; float distance; };
-struct bounds {                                     /* one of a row */
-    uint16_t kind;                                  /* 0: there are no more */
-    uint16_t how;                                   /* of a box; of a hull, how many planes it has */
-    union { struct box box; struct plane planes[1]; } is;
-};
-enum { BOX = 1, HULL = 2 };                         /* kind */
 enum { NOT_SOLID = 1, NOT_TOUCHED = 0x8000 };       /* how a box is */
-_Static_assert(sizeof(struct box) == 24 && sizeof(struct plane) == 20, "bounds");
 #define A_BOX 28u
 static uint32_t a_hull(const struct bounds *b) { return 4u + 20u * b->how; }
 static const struct plane *plane_of(uint32_t hull, uint32_t i) { return VIEW(struct plane, hull + 4u + 20u * i); }
@@ -246,15 +237,15 @@ static float away_from(kr_ctx *c, uint32_t object, const vector *place) {
 static void remember(kr_ctx *c, uint32_t object, uint32_t under) {
     struct object *o = EDIT(struct object, object);
     const vector *place = PLACE_IN(&o->at);
-    if (!o->stands_on[0]) {
-        o->stands_on[0] = under;
-    } else if (!o->stands_on[1]) {
-        o->stands_on[1] = under;
+    if (!o->others[0]) {
+        o->others[0] = under;
+    } else if (!o->others[1]) {
+        o->others[1] = under;
     } else {
-        float first = away_from(c, o->stands_on[0], place), second = away_from(c, o->stands_on[1], place);
+        float first = away_from(c, o->others[0], place), second = away_from(c, o->others[1], place);
         int farther = second > first ? 1 : 0;       /* It takes the place of this one if it is nearer. */
         float here = away_from(c, under, place);
-        if (away_from(c, o->stands_on[farther], place) > here) o->stands_on[farther] = under;
+        if (away_from(c, o->others[farther], place) > here) o->others[farther] = under;
     }
 }
 
@@ -286,18 +277,18 @@ static uint32_t test_pair(kr_ctx *c, uint32_t object, uint32_t other) {
 PORT(8c075e40) { c->r[0] = test_pair(c, c->r[4], c->r[5]); }
 
 /* 0x8C075C60: notes which objects have something with bounds hanging on them */
-static uint32_t note_bounds(kr_ctx *c, uint32_t object) {
+uint32_t swd_note_bounds(kr_ctx *c, uint32_t object) {
     ENTER(0x8c075c60u);
     uint32_t hanging = 0;
     for (uint32_t child = VIEW(struct object, object)->child; child;) {
-        hanging |= note_bounds(c, child);
+        hanging |= swd_note_bounds(c, child);
         child = VIEW(struct object, child)->sibling;
         if (child) SPEND(6);
     }
     if (hanging) EDIT(struct object, object)->flags |= BOUNDS_HANG_ON;
     return hanging | (VIEW(struct object, object)->bounds != 0);
 }
-PORT(8c075c60) { c->r[0] = note_bounds(c, c->r[4]); }
+PORT(8c075c60) { c->r[0] = swd_note_bounds(c, c->r[4]); }
 
 /* 0x8C078260: an object with those in the tree, until it touches one */
 static void test_with_tree(kr_ctx *c, uint32_t tree, uint32_t object) {
@@ -334,8 +325,8 @@ PORT(8c078900) {
         if (!object) return;
         struct object *o = EDIT(struct object, object);
         if (!(o->flags & GONE)) {
-            o->stands_on[1] = 0;
-            o->stands_on[0] = 0;
+            o->others[1] = 0;
+            o->others[0] = 0;
             for (uint32_t with = next, after; (after = NEXT(with)) != 0; with = after) {
                 uint32_t other = THING_AT(with);
                 if (!other) break;
@@ -455,21 +446,21 @@ PORT(8c0763a0) {
 
 /* ---- where two touch ---------------------------------------------------------------------------------------------- */
 
-#define MATRIX_OF_OTHER 0x8C0ED26Cu                 /* matrix */
+#define MATRIX_OF_BOX 0x8C0ED26Cu                   /* matrix */
 
-/* 0x8C076400: which side of our bounds the other's box is the least behind, and where they touch there. That is the corner
- * of the box that is the farthest behind this side or, if the corner is not in our bounds, where one of the three edges
+/* 0x8C076400: which side of the bounds an object's box is the least behind, and where they touch there. That is the corner
+ * of the box that is the farthest behind this side or, if the corner is not in the bounds, where one of the three edges
  * from there goes through the side. Returns `result`, or 0 if there is no such place. */
-static uint32_t find_touch(kr_ctx *c, uint32_t other, uint32_t result) {
+uint32_t swd_find_touch(kr_ctx *c, uint32_t object, uint32_t result) {
     ENTER(0x8c076400u);
     struct touch *t = EDIT(struct touch, result);
-    const matrix *of_box = &VIEW(struct object, other)->at;
-    if (VIEW(struct object, other)->before) {
-        swd_copy_blocks(c, EDIT(matrix, MATRIX_OF_OTHER), VIEW(matrix, swd_in_world(c, other)), 4);
-        of_box = VIEW(matrix, MATRIX_OF_OTHER);
+    const matrix *of_box = &VIEW(struct object, object)->at;
+    if (VIEW(struct object, object)->before) {
+        swd_copy_blocks(c, EDIT(matrix, MATRIX_OF_BOX), VIEW(matrix, swd_in_world(c, object)), 4);
+        of_box = VIEW(matrix, MATRIX_OF_BOX);
     }
     const matrix *of_sides = VIEW(matrix, swd_in_world(c, t->part));
-    const struct bounds *theirs = VIEW(struct bounds, t->other_bounds), *mine = VIEW(struct bounds, t->bounds);
+    const struct bounds *theirs = VIEW(struct bounds, t->box), *mine = VIEW(struct bounds, t->bounds);
     if (theirs->kind != BOX || (mine->kind != BOX && mine->kind != HULL)) return result;
     const struct box *b = &theirs->is.box;
     int hull = mine->kind == HULL;
@@ -536,17 +527,17 @@ static uint32_t find_touch(kr_ctx *c, uint32_t other, uint32_t result) {
 #undef IS_IN
     return 0;
 }
-PORT(8c076400) { c->r[0] = find_touch(c, c->r[4], c->r[5]); }
+PORT(8c076400) { c->r[0] = swd_find_touch(c, c->r[4], c->r[5]); }
 
-/* 0x8C076AE0: the same for an object that has just been told of a contact. `result` is an address: struct touch */
-uint32_t swd_find_touch(kr_ctx *c, uint32_t object, const struct contact *contact, uint32_t result) {
+/* 0x8C076AE0: the other way round, for the object that was told of a contact: the other one's corner */
+uint32_t swd_find_touch_of_other(kr_ctx *c, uint32_t object, const struct contact *contact, uint32_t result) {
     ENTER(0x8c076ae0u);
     struct touch *t = EDIT(struct touch, result);
     t->object = object;
-    t->other_bounds = contact->other_bounds;
+    t->box = contact->other_bounds;
     t->bounds = contact->bounds;
-    t->other_part = contact->other_part;
+    t->box_part = contact->other_part;
     t->part = contact->part;
-    return find_touch(c, contact->other, result);
+    return swd_find_touch(c, contact->other, result);
 }
-PORT(8c076ae0) { c->r[0] = swd_find_touch(c, c->r[4], VIEW(struct contact, c->r[5]), c->r[6]); }
+PORT(8c076ae0) { c->r[0] = swd_find_touch_of_other(c, c->r[4], VIEW(struct contact, c->r[5]), c->r[6]); }

@@ -140,11 +140,19 @@ void swd_describe(kr_ctx *c, uint32_t description) {
     CALL(0x8C0C48E8u);
 }
 
+/* 0x8C0B9A80 */
 void swd_describe_texture(kr_ctx *c, uint32_t description, uint32_t texture) {
-    c->r[4] = description;
-    c->r[5] = texture;
-    CALL(0x8C0B9A80u);
+    ENTER(0x8c0b9a80u);
+    struct description *d = EDIT(struct description, description);
+    d->texture = texture;
+    if (!texture) return;
+    d->set |= 0x10000000u;
+    d->always_2 = 2;
+    swd_describe(c, description);
+    uint32_t kind = VIEW(struct texture, texture)->kind & 0x38000000u;
+    if (kind == 0x28000000u || kind == 0x30000000u) d->header.words[3] |= (uint32_t)d->palette << 21;       /* it has a palette */
 }
+PORT(8c0b9a80) { swd_describe_texture(c, c->r[4], c->r[5]); }
 
 void swd_make_header(kr_ctx *c, uint32_t strips, uint32_t description) {
     c->r[4] = strips;

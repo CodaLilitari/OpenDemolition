@@ -10,8 +10,9 @@
 #include "swd_port.h"
 
 #include <math.h>
+#include <string.h>
 
-/* What 0x8C070240 makes of the arena's file */
+/* What becomes of the arena's file */
 #define PICTURE_HEADER   0x8C1F64E0u                /* 32 bytes for the tile accelerator */
 #define PICTURE_CORNERS  0x8C1F7600u                /* vector[4], in the picture's own units */
 #define PICTURE_PLACES   0x8C20BDA4u                /* uint32_t[4]: where those are in the texture */
@@ -187,3 +188,100 @@ static void make_fog(kr_ctx *c) {
     swd_fog_table(c, thick);
 }
 PORT(8c058a20) { make_fog(c); }
+
+/* ---- with an arena -------------------------------------------------------------------------------------- */
+
+#define PICTURE_HEIGHT  0x8C1F7FBCu                 /* int32_t: how large the picture is that the file has, in pixels, */
+#define PICTURE_WIDTH   0x8C1EC9E0u
+#define HORIZON         0x8C1F1A68u                 /* and which row of it is as high as the camera */
+#define PICTURE_TEXTURE 0x8C0E55A4u                 /* uint32_t: struct texture, */
+#define TEXTURE_WIDTH   0x8C1F8E9Cu                 /* int32_t: and how large that is */
+#define TEXTURE_HEIGHT  0x8C1F8EA8u
+#define PICTURE_PALETTE 0x8C1F9AB0u                 /* int32_t */
+#define PICTURE_COLOURS 0x8C1F8040u
+#define PICTURE_MOVED   0x8C1F1A00u                 /* matrix: its middle, seen from its corner */
+
+/* 0x8C06F080: a place on a texture as a vertex has it: the upper half of a float */
+static uint16_t half_of(kr_ctx *c, float place) {
+    ENTER(0x8c06f080u);
+    uint32_t bits;
+    memcpy(&bits, &place, 4);
+    return (uint16_t)(bits >> 16);
+}
+PORT(8c06f080) { c->r[0] = half_of(c, kr_f(c, 4)); }
+
+static int32_t turned_round(uint32_t at) {          /* The file has the most significant byte first. */
+    const uint8_t *b = VIEW(uint8_t, at);
+    return (int32_t)((uint32_t)b[0] << 24 | (uint32_t)b[1] << 16 | (uint32_t)b[2] << 8 | b[3]);
+}
+static void keep_header(uint32_t to, uint32_t description) {
+    struct header *h = kr_port_edit(to, 32);
+    h[0] = VIEW(struct description, description)->header;
+    memset(&h[1], 0xFF, sizeof h[1]);
+}
+
+/* 0x8C070240 */
+PORT(8c070240) {
+    ENTER(0x8c070240u);
+    FRAME(248);                                     /* The two descriptions below keep a field that nobody sets. */
+    uint32_t file = c->r[4];
+    int32_t bytes = (int32_t)c->r[5];
+    int32_t height = turned_round(file), width = turned_round(file + 4u), horizon = turned_round(file + 8u);
+    *EDIT(int32_t, PICTURE_HEIGHT) = height;
+    *EDIT(int32_t, PICTURE_WIDTH) = width;
+    *EDIT(int32_t, HORIZON) = horizon;
+    *EDIT(uint32_t, PICTURE_TEXTURE) = 0;
+    swd_load_pictures(c, file + 12u, bytes - 12, PICTURE_PALETTE, PICTURE_COLOURS, PICTURE_TEXTURE);
+    const struct texture *t = VIEW(struct texture, *VIEW(uint32_t, PICTURE_TEXTURE));
+    *EDIT(int32_t, TEXTURE_WIDTH) = t->width;
+    *EDIT(int32_t, TEXTURE_HEIGHT) = t->height;
+
+    /* Half a pixel in from the edges */
+    uint16_t (*place)[2] = kr_port_edit(PICTURE_PLACES, 16);            /* the one downwards, and the one across */
+    float across = (float)t->width + (float)t->width, down = (float)t->height + (float)t->height;
+    place[1][1] = place[3][1] = half_of(c, 1.0f - 1.0f / across);
+    place[2][0] = place[3][0] = half_of(c, 1.0f - 1.0f / down);
+    place[2][1] = place[0][1] = half_of(c, 1.0f / across);
+    place[1][0] = place[0][0] = half_of(c, 1.0f / down);
+
+    matrix *picture = EDIT(matrix, PICTURE), *moved = EDIT(matrix, PICTURE_MOVED), *second = EDIT(matrix, SECOND_PICTURE);
+    swd_no_turn(c, picture);
+    swd_no_turn(c, moved);
+    swd_no_turn(c, second);
+    const struct window *w = VIEW(struct window, WINDOW);
+    float size = w->width * 64.0f / (w->distance * (float)width);
+    vector sizes = {size, size, 1.0f};
+    swd_stretch(c, picture, &sizes);
+    moved->m[12] = (float)(-width / 2);
+    moved->m[13] = (float)(height - horizon);
+    moved->m[14] = 0.0f;
+    second->m[12] = (float)width;
+    second->m[13] = second->m[14] = 0.0f;
+    vector *corner = kr_port_edit(PICTURE_CORNERS, 4 * sizeof(vector));
+    corner[0].x = corner[2].x = 0.0f;
+    corner[1].x = corner[3].x = (float)width;
+    corner[0].y = corner[1].y = 0.0f;
+    corner[2].y = corner[3].y = (float)horizon;
+    vector *filled = kr_port_edit(FILLED, 4 * sizeof(vector));
+    filled[0].y = filled[2].y = (float)(height - horizon) * size;
+    filled[1].y = filled[3].y = (float)height * size - 1.0f;
+    *picture = after(picture, moved);
+
+    uint32_t description = c->r[15] + 16u;
+    struct description *d = EDIT(struct description, description);
+    swd_describe_with_holes(c, description);
+    d->set = 0x1102;
+    d->palette = *VIEW(int32_t, PICTURE_PALETTE) >> 4;
+    d->culling = 0;
+    d->clamp = 3;
+    d->fog = 2;
+    swd_describe_texture(c, description, *VIEW(uint32_t, PICTURE_TEXTURE));
+    keep_header(PICTURE_HEADER, description);
+    swd_describe_with_holes(c, description);
+    d->set = 0x10A;
+    d->shading = 1;
+    d->culling = 0;
+    d->fog = 2;
+    swd_describe(c, description);
+    keep_header(PLAIN_HEADER, description);
+}

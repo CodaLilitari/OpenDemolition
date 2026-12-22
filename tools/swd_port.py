@@ -10,10 +10,11 @@ import port  # noqa: E402  (Katana's)
 
 
 def cases():
-    """the reference runs of tools/check_startup.py"""
+    """the reference runs of tools/check_startup.py, and whole matches"""
     import check_startup
+    import port_runs
     return {name: (cycles, {"KR_MAPLE_SCRIPT": script} if script else {})
-            for name, (cycles, script) in check_startup.CASES.items()}
+            for name, (cycles, script) in check_startup.CASES.items()} | port_runs.cases()
 
 
 GAME = port.Game(
@@ -29,9 +30,16 @@ GAME = port.Game(
     frame=0x8C04D8C0,                       # it asks for a controller reading
     # What an interrupt leaves behind that says what it interrupted: the stack pointer, and all registers on the stack
     # that interrupts have for themselves. The disc library's task keeps the float registers of what it interrupts too,
-    # and nine more tasks of it begin with those that the game had when it made them.
-    leftovers=((0x8C02EB3C, 0x8C02EB40), (0x8C335528, 0x8C336528), (0x8C3869C0, 0x8C386A00),
-               *((task + 0x50, task + 0x94) for task in range(0x8C386A70, 0x8C386A70 + 9 * 0x124, 0x124))),
+    # and the multiplier's result, and nine more tasks of it begin with those that the game had when it made them.
+    leftovers=((0x8C02EB3C, 0x8C02EB40), (0x8C335528, 0x8C336528), (0x8C3869B4, 0x8C3869BC), (0x8C3869C0, 0x8C386A00),
+               *((task + low, task + high) for task in range(0x8C386A70, 0x8C386A70 + 9 * 0x124, 0x124)
+                 for low, high in ((0x44, 0x4C), (0x50, 0x94)))),
+    # A flash is not told how large what is to be seen is (port/effects.c), and a beam does not know where it touches what has
+    # no box (port/torpedoes.c).
+    unset=(0x8C08EE40, 0x8C086800),
+    # Where something faces: the original copies four words, but there are only three.
+    spare={0x8C0741A0: (6, 12), 0x8C075FA0: (7, 12), 0x8C0762A0: (7, 12), 0x8C0763A0: (6, 12)},
+    unread={0x8C092C20: (0, 2)},            # objects that are told of a tick, or that their time is up
     idle=((0x8C05A360, "x3 x7 x11 x12 x13 x14 x15"),),      # the sky turns directions: no w comes in and none is used
 )
 

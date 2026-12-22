@@ -29,7 +29,6 @@ static void keep_late(kr_ctx *c, uint32_t queue, float nearness) {
 }
 
 /* Things on top of everything else are given places in a row before the eye, each a little nearer than the last. */
-#define NEXT_ON_TOP 0x8C1B7008u                     /* float */
 
 /* 0x8C04EB00: one colour, by a description. Its place is counted from the corner of the player's window. */
 struct rectangle { float x, y, width, height; };
@@ -141,15 +140,8 @@ PORT(8c058660) { frame_box(c, VIEW(struct box, c->r[4]), c->r[5]); }
 
 /* ---- what is shown over a player's view -------------------------------------------------------------------- */
 
-struct overlay {
-    uint32_t unknown;
-    float x, y, width, height;                      /* from the corner of the player's window */
-    spot from, size;                                /* on its texture */
-    float depth;
-};
-
 /* 0x8C07E4C0: with a texture */
-static void show_overlay(kr_ctx *c, uint32_t description, uint32_t texture, const struct overlay *o, uint32_t colour) {
+void swd_show_overlay(kr_ctx *c, uint32_t description, uint32_t texture, const struct overlay *o, uint32_t colour) {
     ENTER(0x8c07e4c0u);
     swd_describe_texture(c, description, texture);
     uint32_t queue = swd_send_header(c, swd_open_queue(c, LATE), &VIEW(struct description, description)->header);
@@ -160,10 +152,10 @@ static void show_overlay(kr_ctx *c, uint32_t description, uint32_t texture, cons
     keep_late(c, send_edges(c, queue, &e, o->depth, colour, &o->from, &to, 1), *VIEW(float, NEXT_ON_TOP));
     *EDIT(float, NEXT_ON_TOP) += 0.2f;
 }
-PORT(8c07e4c0) { show_overlay(c, c->r[4], c->r[5], VIEW(struct overlay, c->r[6]), c->r[7]); }
+PORT(8c07e4c0) { swd_show_overlay(c, c->r[4], c->r[5], VIEW(struct overlay, c->r[6]), c->r[7]); }
 
 /* 0x8C07E6A0: without one */
-static void fill_overlay(kr_ctx *c, uint32_t description, const struct overlay *o, uint32_t colour) {
+void swd_fill_overlay(kr_ctx *c, uint32_t description, const struct overlay *o, uint32_t colour) {
     ENTER(0x8c07e6a0u);
     uint32_t queue = swd_send_header(c, swd_open_queue(c, LATE), &VIEW(struct description, description)->header);
     const spot *corner = &VIEW(struct window, WINDOW)->corner;
@@ -172,4 +164,4 @@ static void fill_overlay(kr_ctx *c, uint32_t description, const struct overlay *
     keep_late(c, send_edges(c, queue, &e, o->depth, colour, NULL, NULL, 0), *VIEW(float, NEXT_ON_TOP));
     *EDIT(float, NEXT_ON_TOP) += 0.2f;
 }
-PORT(8c07e6a0) { fill_overlay(c, c->r[4], VIEW(struct overlay, c->r[5]), c->r[6]); }
+PORT(8c07e6a0) { swd_fill_overlay(c, c->r[4], VIEW(struct overlay, c->r[5]), c->r[6]); }

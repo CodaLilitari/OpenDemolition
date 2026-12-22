@@ -21,26 +21,12 @@
 #define MAP_SIZE     0x8C1F1A48u                    /* 16 bits */
 #define GROUNDS      0x8C1F2AC0u                    /* struct ground, one for each kind */
 
-/* Whether only part of the map is to be drawn, and which: */
-#define CLIPPED      0x8C1F1A60u
-#define CLIP_FROM_X  0x8C1F824Cu
-#define CLIP_TO_X    0x8C1F90ACu
-#define CLIP_FROM_Z  0x8C1F1A40u
-#define CLIP_TO_Z    0x8C1F5EC4u
 
 struct block {
     uint32_t cells[64][64];                         /* [x][z] */
     uint8_t ground[64][64];                         /* what the cell is made of */
 };
-struct ground {
-    uint32_t unknown[4];
-    uint8_t texture;
-    uint8_t unknown_too[13];
-    int16_t flags;                                  /* 1: a hole, 2: folded along the other diagonal */
-    uint32_t turn;
-    uint32_t unknown_three[4];
-};
-_Static_assert(sizeof(struct block) == 0x5000 && sizeof(struct ground) == 52, "the ground");
+_Static_assert(sizeof(struct block) == 0x5000, "a block");
 
 /* ---- loading ------------------------------------------------------------------------------------------- */
 
@@ -603,3 +589,24 @@ void swd_draw_ground(kr_ctx *c) {
     *EDIT(uint32_t, TIME_TAKEN) = swd_timer_between(c, before, swd_timer(c));
 }
 PORT(8c059c80) { swd_draw_ground(c); }
+
+/* 0x8C05AB00: copies a piece of the map to another place, with what kind of ground it is. Both are as the arenas say it: cells,
+ * x and z, and for the piece how many more there are. */
+void swd_copy_ground(kr_ctx *c, uint32_t place, uint32_t piece) {
+    ENTER(0x8c05ab00u);
+    const int16_t *to = kr_port_view(place, 4), *from = kr_port_view(piece, 8);
+    for (int32_t x = from[0]; x <= from[0] + from[2]; x++) {
+        if (x > from[0]) SPEND(130);
+        int32_t to_x = to[0] + x - from[0];
+        for (int32_t z = from[1]; z <= from[1] + from[3]; z++) {
+            if (z > from[1]) SPEND(105);
+            int32_t to_z = to[1] + z - from[1];
+            *EDIT(uint32_t, swd_cell_of(to_x, to_z)) = *VIEW(uint32_t, swd_cell_of(x, z));
+            *EDIT(uint8_t, swd_kind_of(to_x, to_z)) = *VIEW(uint8_t, swd_kind_of(x, z));
+        }
+    }
+}
+PORT(8c05ab00) {
+    swd_copy_ground(c, c->r[4], c->r[5]);
+    c->r[0] = 0;
+}

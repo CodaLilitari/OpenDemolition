@@ -10,8 +10,9 @@
 #include <assert.h>
 #include <stdio.h>
 
-#define ALLOCATE 0x8C0BDBE0u
-#define FREE     0x8C0BDC40u
+#define ALLOCATE 0x8C0C14A0u                        /* the library's. The game puts its own around it (port/library.c): */
+#define FREE     0x8C0C156Cu
+#define BEHIND   32u                                /* a block begins so far behind the library's, and says so before it */
 #define MEMORY   0x8C400000u                        /* where the made-up allocator puts the block */
 #define FILE_AT  0x8C500000u
 #define PLAN_AT  0x8C510000u
@@ -22,10 +23,16 @@ static uint32_t given_back[64];
 static unsigned frees;
 
 static void allocate(kr_ctx *c) {
-    assert(c->r[4] == 0x5000u);
-    c->r[0] = MEMORY;
+    assert(c->r[4] == 0x5000u + BEHIND);
+    c->r[0] = MEMORY - BEHIND;
 }
-static void give_back(kr_ctx *c) { given_back[frees++] = c->r[4]; }
+static void give_back(kr_ctx *c) { given_back[frees++] = c->r[4] + BEHIND; }
+static uint32_t in_use(uint32_t block) {
+    uint8_t *tag = kr_port_edit(block - 2u, 2);
+    tag[0] = 123;
+    tag[1] = BEHIND;
+    return block;
+}
 
 const kr_fn_entry kr_fn_table[] = {{ALLOCATE, allocate}, {FREE, give_back}};
 const uint32_t kr_fn_count = 2;
@@ -53,8 +60,8 @@ int main(void) {
     kr_ctx *c = with(0, 0);
 
     /* No arena: whatever was loaded goes back, and the ground is level everywhere. */
-    *EDIT(uint32_t, LOADED + 4u * 3) = 0x8C600000u;
-    *EDIT(uint32_t, LOADED + 4u * 63) = 0x8C610000u;
+    *EDIT(uint32_t, LOADED + 4u * 3) = in_use(0x8C600000u);
+    *EDIT(uint32_t, LOADED + 4u * 63) = in_use(0x8C610000u);
     port_8c058b40(c);
     assert(frees == 2 && given_back[0] == 0x8C600000u && given_back[1] == 0x8C610000u);
     assert(*VIEW(uint32_t, LOADED) == FLAT_BLOCK && !*VIEW(uint32_t, LOADED + 4u * 3) && !*VIEW(uint32_t, LOADED + 4u * 63));

@@ -11,12 +11,11 @@
 #include "objects.h"
 #include "terrain.h"
 
-#define CLOCK       0x8C203A60u                     /* int16_t: what movements go by */
 
 /* ---- pieces ------------------------------------------------------------------------------------------------- */
 
 /* 0x8C072BA0: which of the pieces that hang on one is for something, or 0 */
-static uint32_t piece_for(kr_ctx *c, uint32_t kit, uint32_t piece, uint32_t what) {
+uint32_t swd_piece_for(kr_ctx *c, uint32_t kit, uint32_t piece, uint32_t what) {
     ENTER(0x8c072ba0u);
     uint32_t number = piece_of(kit, piece)->child;
     while (number != NONE) {
@@ -27,7 +26,7 @@ static uint32_t piece_for(kr_ctx *c, uint32_t kit, uint32_t piece, uint32_t what
     }
     return 0;
 }
-PORT(8c072ba0) { c->r[0] = piece_for(c, c->r[4], c->r[5], c->r[6]); }
+PORT(8c072ba0) { c->r[0] = swd_piece_for(c, c->r[4], c->r[5], c->r[6]); }
 
 /* 0x8C073460 and 0x8C073540: the first piece from one on with a shape, or with a number. Returns where it is, or 0. */
 static uint32_t piece_like(kr_ctx *c, uint32_t pieces, uint32_t from, uint32_t shape) {
@@ -57,51 +56,55 @@ PORT(8c073540) {
 }
 
 /* 0x8C0734A0 and 0x8C0734E0: likewise, of what hangs on a piece */
-PORT(8c0734a0) {
+uint32_t swd_piece_numbered(kr_ctx *c, uint32_t kit, uint32_t piece, uint32_t shape) {
     ENTER(0x8c0734a0u);
-    uint32_t kit = c->r[4], pieces = VIEW(struct kit, kit)->pieces;
-    c->r[0] = piece_like(c, pieces, piece_of(kit, c->r[5] & 0xFFFFu)->child, c->r[6] & 0xFFFFu);
+    return piece_like(c, VIEW(struct kit, kit)->pieces, piece_of(kit, piece)->child, shape);
 }
-PORT(8c0734e0) {
+PORT(8c0734a0) { c->r[0] = swd_piece_numbered(c, c->r[4], c->r[5] & 0xFFFFu, c->r[6] & 0xFFFFu); }
+uint32_t swd_piece_like(kr_ctx *c, uint32_t kit, uint32_t piece, uint32_t shape) {
     ENTER(0x8c0734e0u);
-    c->r[0] = piece_like(c, VIEW(struct kit, c->r[4])->pieces, VIEW(struct piece, c->r[5])->child, c->r[6] & 0xFFFFu);
+    return piece_like(c, VIEW(struct kit, kit)->pieces, VIEW(struct piece, piece)->child, shape);
 }
+PORT(8c0734e0) { c->r[0] = swd_piece_like(c, c->r[4], c->r[5], c->r[6] & 0xFFFFu); }
 
 /* 0x8C073500: of what hangs on the piece an object was made from: a mark on it */
-static uint32_t mark_on(kr_ctx *c, uint32_t object, uint32_t mark) {
+uint32_t swd_mark_on(kr_ctx *c, uint32_t object, uint32_t mark) {
     ENTER(0x8c073500u);
     const struct object *o = VIEW(struct object, object);
     if (!o->kit) return 0;
     return piece_like(c, VIEW(struct kit, o->kit)->pieces, piece_of(o->kit, o->piece)->child, mark);
 }
-PORT(8c073500) { c->r[0] = mark_on(c, c->r[4], c->r[5] & 0xFFFFu); }
+PORT(8c073500) { c->r[0] = swd_mark_on(c, c->r[4], c->r[5] & 0xFFFFu); }
 
 /* 0x8C073840: which picture an object has, where it has one */
-PORT(8c073840) {
+uint32_t swd_picture_of(kr_ctx *c, uint32_t object) {
     ENTER(0x8c073840u);
-    const struct object *o = VIEW(struct object, c->r[4]);
-    uint32_t kit = o->kit, piece = piece_for(c, kit, o->piece, 11);
-    c->r[0] = piece ? VIEW(struct kit, kit)->textures + ((uint32_t)(uint16_t)piece_of(kit, piece)->number << 5) : 0;
+    const struct object *o = VIEW(struct object, object);
+    uint32_t kit = o->kit, piece = swd_piece_for(c, kit, o->piece, 11);
+    return piece ? VIEW(struct kit, kit)->textures + ((uint32_t)(uint16_t)piece_of(kit, piece)->number << 5) : 0;
 }
+PORT(8c073840) { c->r[0] = swd_picture_of(c, c->r[4]); }
 
 /* 0x8C073A80: a piece's movement */
 static uint32_t movement_of(uint32_t kit, uint32_t piece) {
     uint32_t number = piece_of(kit, piece)->movement, movements = VIEW(struct kit, kit)->movements;
     return number == NONE ? 0 : movements + *VIEW(uint32_t, movements + 4u * number + 4u);
 }
-PORT(8c073a80) {
+uint32_t swd_movement_of(kr_ctx *c, uint32_t kit, uint32_t piece) {
     ENTER(0x8c073a80u);
-    c->r[0] = movement_of(c->r[4], c->r[5] & 0xFFFFu);
+    return movement_of(kit, piece);
 }
+PORT(8c073a80) { c->r[0] = swd_movement_of(c, c->r[4], c->r[5] & 0xFFFFu); }
 
 /* 0x8C073A20: a model of a piece */
-PORT(8c073a20) {
+uint32_t swd_model_of(kr_ctx *c, uint32_t kit, uint32_t piece) {
     ENTER(0x8c073a20u);
-    c->r[0] = swd_make_model(c, c->r[4], piece_of(c->r[4], c->r[5] & 0xFFFFu)->shape & SHAPE);
+    return swd_make_model(c, kit, piece_of(kit, piece)->shape & SHAPE);
 }
+PORT(8c073a20) { c->r[0] = swd_model_of(c, c->r[4], c->r[5] & 0xFFFFu); }
 
 /* 0x8C073640: where a piece is, seen from what it hangs on */
-static void matrix_of(kr_ctx *c, matrix *m, uint32_t piece) {
+void swd_matrix_of(kr_ctx *c, matrix *m, uint32_t piece) {
     ENTER(0x8c073640u);
     const struct piece *p = VIEW(struct piece, piece);
     swd_turn_by_angles(c, &p->angles, m);
@@ -111,7 +114,7 @@ static void matrix_of(kr_ctx *c, matrix *m, uint32_t piece) {
 }
 PORT(8c073640) {
     uint32_t m = c->r[4];
-    matrix_of(c, EDIT(matrix, m), c->r[5]);
+    swd_matrix_of(c, EDIT(matrix, m), c->r[5]);
     c->r[0] = m;
 }
 
@@ -123,16 +126,16 @@ static uint32_t bounds_of(uint32_t kit, const struct piece *p) {
 }
 
 /* 0x8C073BE0: an object without anything */
-static uint32_t make_empty(kr_ctx *c, uint32_t bytes) {
+uint32_t swd_make_empty(kr_ctx *c, uint32_t bytes) {
     ENTER(0x8c073be0u);
-    return swd_allocate_cleared(c, bytes);
+    return swd_allocate_cleared(c, bytes, 1);
 }
-PORT(8c073be0) { c->r[0] = make_empty(c, c->r[4]); }
+PORT(8c073be0) { c->r[0] = swd_make_empty(c, c->r[4]); }
 
 /* 0x8C072B00: one from a piece, alone */
-static uint32_t make_alone(kr_ctx *c, uint32_t kit, uint32_t piece, uint32_t bytes) {
+uint32_t swd_make_alone(kr_ctx *c, uint32_t kit, uint32_t piece, uint32_t bytes) {
     ENTER(0x8c072b00u);
-    uint32_t object = swd_allocate_cleared(c, bytes);
+    uint32_t object = swd_allocate_cleared(c, bytes, 1);
     struct object *o = EDIT(struct object, object);
     const struct piece *p = VIEW(struct piece, piece);
     o->flags = p->shape & 0x800 ? FACES_US : 0;
@@ -143,7 +146,7 @@ static uint32_t make_alone(kr_ctx *c, uint32_t kit, uint32_t piece, uint32_t byt
     if (p->bounds >= 0) o->bounds = bounds_of(kit, p);
     return object;
 }
-PORT(8c072b00) { c->r[0] = make_alone(c, c->r[4], c->r[5], c->r[6]); }
+PORT(8c072b00) { c->r[0] = swd_make_alone(c, c->r[4], c->r[5], c->r[6]); }
 
 /* 0x8C073060 */
 uint32_t swd_make(kr_ctx *c, uint32_t kit, uint32_t piece, uint32_t bytes, uint32_t how) {
@@ -153,7 +156,7 @@ uint32_t swd_make(kr_ctx *c, uint32_t kit, uint32_t piece, uint32_t bytes, uint3
         /* It is not an object, but the next one may be. */
         return how & WITH_NEXT && p->next != NONE ? swd_make(c, kit, p->next, 168, how) : 0;
     }
-    uint32_t object = make_alone(c, kit, VIEW(struct kit, kit)->pieces + 28u + 36u * piece, bytes);
+    uint32_t object = swd_make_alone(c, kit, VIEW(struct kit, kit)->pieces + 28u + 36u * piece, bytes);
     struct object *o = EDIT(struct object, object);
     o->piece = (uint16_t)piece;
     o->number = p->number;
@@ -200,7 +203,7 @@ uint32_t swd_make_with_method(kr_ctx *c, uint32_t method, uint32_t kit, uint32_t
         object = swd_make(c, kit, piece, bytes, how);
         if (!object) return 0;
     } else {
-        object = make_empty(c, bytes);
+        object = swd_make_empty(c, bytes);
         EDIT(struct object, object)->kit = kit;
     }
     EDIT(struct object, object)->method = method;
@@ -247,18 +250,19 @@ static void set_models(kr_ctx *c, uint32_t object, uint32_t set, uint32_t keep, 
     }
 }
 PORT(8c0738a0) { set_models(c, c->r[4], c->r[5], c->r[6], (uint16_t)c->r[7]); }
-PORT(8c073920) {
+void swd_change_models(kr_ctx *c, uint32_t object, uint32_t set, uint32_t clear, uint32_t glow) {
     ENTER(0x8c073920u);
-    set_models(c, c->r[4], c->r[5], ~(c->r[6] ^ c->r[5]), (uint16_t)((c->r[7] & 0xFFFFu) / 12u));
+    set_models(c, object, set, ~(clear ^ set), (uint16_t)((glow & 0xFFFFu) / 12u));
 }
+PORT(8c073920) { swd_change_models(c, c->r[4], c->r[5], c->r[6], c->r[7]); }
 
 #define DETAIL      0x8C0E8C44u                     /* uint8_t */
 #define FAR_FACTOR  0x8C1E87FCu                     /* int16_t */
 /* 0x8C073680: gives an object the model that it has from far away, if its kit has one for it */
-static void add_far_model(kr_ctx *c, uint32_t object) {
+void swd_add_far_model(kr_ctx *c, uint32_t object) {
     ENTER(0x8c073680u);
     struct object *o = EDIT(struct object, object);
-    uint32_t kit = o->kit, number = kit ? piece_for(c, kit, o->piece, IS_FAR_MODEL) : 0;
+    uint32_t kit = o->kit, number = kit ? swd_piece_for(c, kit, o->piece, IS_FAR_MODEL) : 0;
     if (!number) {
         o->far_model = 0;
         o->far_from = 0.0f;
@@ -274,12 +278,12 @@ static void add_far_model(kr_ctx *c, uint32_t object) {
     o->far_from = (p->number ? (float)(uint16_t)p->number : o->radius * factor) * detail * 0.0078125f;
     if (o->far_model && o->far_from == 0.0f) o->far_from = factor * (detail * 1.5f) * 0.0078125f;
 }
-PORT(8c073680) { add_far_model(c, c->r[4]); }
+PORT(8c073680) { swd_add_far_model(c, c->r[4]); }
 
 /* 0x8C073800: and all that hangs on it */
 static void add_far_models(kr_ctx *c, uint32_t object) {
     ENTER(0x8c073800u);
-    add_far_model(c, object);
+    swd_add_far_model(c, object);
     for (uint32_t child = VIEW(struct object, object)->child; child;) {
         add_far_models(c, child);
         child = VIEW(struct object, child)->sibling;
@@ -296,8 +300,8 @@ uint32_t swd_make_like(kr_ctx *c, uint32_t example) {
     struct object *o = EDIT(struct object, object);
     o->flags |= e->flags;
     o->number = e->number;
-    o->unknown_9 = e->unknown_9;
-    o->unknown_b = e->unknown_b;
+    o->what = e->what;
+    o->phase = e->phase;
     o->place = e->place;
     o->angles = e->angles;
     if (e->strength && e->full_strength) {
@@ -317,7 +321,7 @@ PORT(8c078e40) { c->r[0] = swd_make_like(c, c->r[4]); }
 /* ---- hanging together --------------------------------------------------------------------------------------------- */
 
 /* 0x8C073C80 and 0x8C073CC0: hangs an object on another, behind what hangs there already or before it */
-static void hang_last(kr_ctx *c, uint32_t parent, uint32_t object) {
+void swd_hang_last(kr_ctx *c, uint32_t parent, uint32_t object) {
     ENTER(0x8c073c80u);
     uint32_t last = VIEW(struct object, parent)->child;
     if (last) {
@@ -329,7 +333,7 @@ static void hang_last(kr_ctx *c, uint32_t parent, uint32_t object) {
         EDIT(struct object, object)->before = parent;
     }
 }
-static void hang_first(kr_ctx *c, uint32_t parent, uint32_t object) {
+void swd_hang_first(kr_ctx *c, uint32_t parent, uint32_t object) {
     ENTER(0x8c073cc0u);
     uint32_t first = VIEW(struct object, parent)->child;
     EDIT(struct object, parent)->child = object;
@@ -337,11 +341,11 @@ static void hang_first(kr_ctx *c, uint32_t parent, uint32_t object) {
     EDIT(struct object, object)->before = parent;
     if (first) EDIT(struct object, first)->before = object;
 }
-PORT(8c073c80) { hang_last(c, c->r[4], c->r[5]); }
-PORT(8c073cc0) { hang_first(c, c->r[4], c->r[5]); }
+PORT(8c073c80) { swd_hang_last(c, c->r[4], c->r[5]); }
+PORT(8c073cc0) { swd_hang_first(c, c->r[4], c->r[5]); }
 
 /* 0x8C073CE0: takes it off */
-static void take_off(kr_ctx *c, uint32_t object) {
+void swd_take_off(kr_ctx *c, uint32_t object) {
     ENTER(0x8c073ce0u);
     struct object *o = EDIT(struct object, object);
     if (!o->before) return;
@@ -353,7 +357,7 @@ static void take_off(kr_ctx *c, uint32_t object) {
 }
 PORT(8c073ce0) {
     uint32_t object = c->r[4];
-    take_off(c, object);
+    swd_take_off(c, object);
     c->r[0] = object;
 }
 
@@ -383,13 +387,9 @@ uint32_t swd_topmost(kr_ctx *c, uint32_t object) {
 PORT(8c073d80) { c->r[0] = swd_topmost(c, c->r[4]); }
 
 /* 0x8C073C00: gives an object more memory, and tells those around it */
-PORT(8c073c00) {
+uint32_t swd_resize(kr_ctx *c, uint32_t old, uint32_t bytes) {
     ENTER(0x8c073c00u);
-    uint32_t old = c->r[4], bytes = c->r[5];
-    c->r[4] = old;
-    c->r[5] = bytes;
-    CALL(0x8C0BDCE0u);
-    uint32_t object = c->r[0];
+    uint32_t object = swd_reallocate(c, old, bytes);
     const struct object *o = VIEW(struct object, object);
     if (o->before) {
         struct object *before = EDIT(struct object, o->before);
@@ -397,7 +397,9 @@ PORT(8c073c00) {
     }
     if (o->child) EDIT(struct object, o->child)->before = object;
     if (o->sibling) EDIT(struct object, o->sibling)->before = object;
+    return object;
 }
+PORT(8c073c00) { c->r[0] = swd_resize(c, c->r[4], c->r[5]); }
 
 /* 0x8C073DC0: the object with a number among an object, those beside it and what hangs on them; 0x8C073E20: only what
  * hangs on it */
@@ -409,23 +411,24 @@ static uint32_t find_from(kr_ctx *c, uint32_t object, int32_t number) {
     return found || !o->child ? found : find_from(c, o->child, number);
 }
 PORT(8c073dc0) { c->r[0] = find_from(c, c->r[4], (int32_t)c->r[5]); }
-PORT(8c073e20) {
+uint32_t swd_part(kr_ctx *c, uint32_t object, int32_t number) {
     ENTER(0x8c073e20u);
-    uint32_t child = VIEW(struct object, c->r[4])->child;
-    c->r[0] = child ? find_from(c, child, (int32_t)c->r[5]) : 0;
+    uint32_t child = VIEW(struct object, object)->child;
+    return child ? find_from(c, child, number) : 0;
 }
+PORT(8c073e20) { c->r[0] = swd_part(c, c->r[4], (int32_t)c->r[5]); }
 
 /* 0x8C073E40: the first object among them with a mark, and the mark */
-static uint32_t find_mark(kr_ctx *c, uint32_t object, uint32_t mark, uint32_t result) {
+uint32_t swd_find_mark(kr_ctx *c, uint32_t object, uint32_t mark, uint32_t result) {
     ENTER(0x8c073e40u);
-    uint32_t at = mark_on(c, object, mark);
+    uint32_t at = swd_mark_on(c, object, mark);
     *EDIT(uint32_t, result) = at;
     if (at) return object;
     const struct object *o = VIEW(struct object, object);
-    uint32_t found = o->sibling ? find_mark(c, o->sibling, mark, result) : 0;
-    return found || !o->child ? found : find_mark(c, o->child, mark, result);
+    uint32_t found = o->sibling ? swd_find_mark(c, o->sibling, mark, result) : 0;
+    return found || !o->child ? found : swd_find_mark(c, o->child, mark, result);
 }
-PORT(8c073e40) { c->r[0] = find_mark(c, c->r[4], c->r[5] & 0xFFFFu, c->r[6]); }
+PORT(8c073e40) { c->r[0] = swd_find_mark(c, c->r[4], c->r[5] & 0xFFFFu, c->r[6]); }
 
 /* ---- where things are ------------------------------------------------------------------------------------------------ */
 
@@ -458,24 +461,26 @@ void swd_put_in_place(kr_ctx *c, uint32_t object) {
 PORT(8c074060) { swd_put_in_place(c, c->r[4]); }
 
 /* 0x8C0740E0 and 0x8C074140: the same for one with a size of its own, which is where its matrix has nothing else */
-PORT(8c0740e0) {
+void swd_put_in_place_sized(kr_ctx *c, uint32_t object) {
     ENTER(0x8c0740e0u);
-    struct object *o = EDIT(struct object, c->r[4]);
+    struct object *o = EDIT(struct object, object);
     float size = o->at.m[15];
     vector by = {size, size, size};
-    swd_put_in_place(c, c->r[4]);
+    swd_put_in_place(c, object);
     swd_stretched(c, &o->at, &by, &o->at);
     o->at.m[15] = size;
 }
-PORT(8c074140) {
+PORT(8c0740e0) { swd_put_in_place_sized(c, c->r[4]); }
+void swd_turn_in_place_sized(kr_ctx *c, uint32_t object) {
     ENTER(0x8c074140u);
-    struct object *o = EDIT(struct object, c->r[4]);
+    struct object *o = EDIT(struct object, object);
     float size = (float)(uint16_t)whole(o->at.m[15]);
     vector by = {size, size, size};
-    swd_turn_in_place(c, c->r[4]);
+    swd_turn_in_place(c, object);
     swd_stretched(c, &o->at, &by, &o->at);
     o->at.m[15] = size;
 }
+PORT(8c074140) { swd_turn_in_place_sized(c, c->r[4]); }
 
 /* 0x8C073960 and 0x8C0739C0: puts it where a piece is, and hangs it on something, last or first */
 static void place_like(kr_ctx *c, uint32_t object, uint32_t piece) {
@@ -485,18 +490,18 @@ static void place_like(kr_ctx *c, uint32_t object, uint32_t piece) {
     o->place = p->place;
     swd_put_in_place(c, object);
 }
-PORT(8c073960) {
+void swd_hang_on_piece(kr_ctx *c, uint32_t parent, uint32_t piece, uint32_t object) {
     ENTER(0x8c073960u);
-    uint32_t parent = c->r[4], object = c->r[6];
-    place_like(c, object, c->r[5]);
-    hang_last(c, parent, object);
+    place_like(c, object, piece);
+    swd_hang_last(c, parent, object);
 }
-PORT(8c0739c0) {
+PORT(8c073960) { swd_hang_on_piece(c, c->r[4], c->r[5], c->r[6]); }
+void swd_hang_first_on_piece(kr_ctx *c, uint32_t parent, uint32_t piece, uint32_t object) {
     ENTER(0x8c0739c0u);
-    uint32_t parent = c->r[4], object = c->r[6];
-    place_like(c, object, c->r[5]);
-    hang_first(c, parent, object);
+    place_like(c, object, piece);
+    swd_hang_first(c, parent, object);
 }
+PORT(8c0739c0) { swd_hang_first_on_piece(c, c->r[4], c->r[5], c->r[6]); }
 
 /* 0x8C073EC0 and 0x8C073F20: its matrix and its place in the world. What hangs on something shares one store for them. */
 #define MATRIX_IN_WORLD 0x8C0ED220u
@@ -512,43 +517,51 @@ uint32_t swd_in_world(kr_ctx *c, uint32_t object) {
     return result;
 }
 PORT(8c073ec0) { c->r[0] = swd_in_world(c, c->r[4]); }
-PORT(8c073f20) {
+uint32_t swd_place_in_world(kr_ctx *c, uint32_t object) {
     ENTER(0x8c073f20u);
-    uint32_t object = c->r[4], result = object + offsetof(struct object, at) + 48u;
+    uint32_t result = object + offsetof(struct object, at) + 48u;
     while ((object = swd_parent(c, object)) != 0) {
         swd_place(c, &VIEW(struct object, object)->at, VIEW(vector, result), EDIT(vector, PLACE_IN_WORLD));
         result = PLACE_IN_WORLD;
         SPEND(12);
     }
-    c->r[0] = result;
+    return result;
 }
+PORT(8c073f20) { c->r[0] = swd_place_in_world(c, c->r[4]); }
 
 /* 0x8C073F80 and 0x8C073FC0: the same for a piece that hangs on it */
-PORT(8c073f80) {
+void swd_piece_in_world(kr_ctx *c, matrix *result, uint32_t object, uint32_t piece) {
     ENTER(0x8c073f80u);
-    uint32_t result = c->r[4], piece = c->r[6], object = swd_in_world(c, c->r[5]);
+    uint32_t at = swd_in_world(c, object);
     matrix m;
     memset(&m, 0, sizeof m);
-    matrix_of(c, &m, piece);
-    swd_combine(c, VIEW(matrix, object), &m, EDIT(matrix, result));
+    swd_matrix_of(c, &m, piece);
+    swd_combine(c, VIEW(matrix, at), &m, result);
+}
+PORT(8c073f80) {
+    uint32_t result = c->r[4];
+    swd_piece_in_world(c, EDIT(matrix, result), c->r[5], c->r[6]);
     c->r[0] = result;
 }
-PORT(8c073fc0) {
+void swd_piece_place(kr_ctx *c, vector *result, uint32_t object, uint32_t piece) {
     ENTER(0x8c073fc0u);
-    uint32_t result = c->r[4], piece = c->r[6], object = swd_in_world(c, c->r[5]);
-    swd_place(c, VIEW(matrix, object), &VIEW(struct piece, piece)->place, EDIT(vector, result));
+    uint32_t at = swd_in_world(c, object);
+    swd_place(c, VIEW(matrix, at), &VIEW(struct piece, piece)->place, result);
+}
+PORT(8c073fc0) {
+    uint32_t result = c->r[4];
+    swd_piece_place(c, EDIT(vector, result), c->r[5], c->r[6]);
     c->r[0] = result;
 }
 
-/* 0x8C0741A0: how high whatever an object stands on is at a place, where that faces if `normal` is given, and which kind
- * of ground it is (`ground`: an address), or none */
-static float height_under(kr_ctx *c, uint32_t object, const vector *place, vector *normal, uint32_t ground) {
+/* 0x8C0741A0 */
+float swd_height_under(kr_ctx *c, uint32_t object, const vector *place, vector *normal, uint32_t *ground) {
     ENTER(0x8c0741a0u);
     uint32_t kind = swd_ground_of_cell_at(c, place->x, place->z);
     float height = *VIEW(int16_t, kind + 30u) & 4 ? NO_GROUND : swd_height_at(c, place->x, place->z);
     int found = 0;
     for (int i = 0; i < 2; i++) {
-        uint32_t under = VIEW(struct object, object)->stands_on[i];
+        uint32_t under = VIEW(struct object, object)->others[i];
         if (!under && i == 0) break;
         float there = under ? swd_height_on(c, under, place, normal, height) : 0.0f;
         if (there == 0.0f) continue;
@@ -559,30 +572,28 @@ static float height_under(kr_ctx *c, uint32_t object, const vector *place, vecto
         swd_slope_at(c, normal, place->x, place->z);
         swd_unit_of(c, normal, normal);
     }
-    if (ground) *EDIT(uint32_t, ground) = found ? 0 : kind;
+    if (ground) *ground = found ? 0 : kind;
     return height;
 }
 PORT(8c0741a0) {
-    float height = height_under(c, c->r[4], VIEW(vector, c->r[5]), c->r[6] ? EDIT(vector, c->r[6]) : NULL, c->r[7]);
+    float height = swd_height_under(c, c->r[4], VIEW(vector, c->r[5]), c->r[6] ? EDIT(vector, c->r[6]) : NULL,
+                                    c->r[7] ? EDIT(uint32_t, c->r[7]) : NULL);
     kr_setf(c, 0, height);
 }
 
 /* 0x8C0742C0 and 0x8C074320: a matrix that stands there, or on the ground */
-PORT(8c0742c0) {
+void swd_stand_under(kr_ctx *c, uint32_t object, const vector *place, matrix *m) {
     ENTER(0x8c0742c0u);
-    const vector *place = VIEW(vector, c->r[5]);
-    matrix *m = EDIT(matrix, c->r[6]);
     vector normal;
-    float height = height_under(c, c->r[4], place, &normal, 0);
+    float height = swd_height_under(c, object, place, &normal, NULL);
     m->m[12] = place->x;
     m->m[13] = height;
     m->m[14] = place->z;
     swd_stand(c, m, &normal);
 }
-PORT(8c074320) {
+PORT(8c0742c0) { swd_stand_under(c, c->r[4], VIEW(vector, c->r[5]), EDIT(matrix, c->r[6])); }
+void swd_stand_on_ground(kr_ctx *c, matrix *m, float x, float z) {
     ENTER(0x8c074320u);
-    matrix *m = EDIT(matrix, c->r[4]);
-    float x = kr_f(c, 4), z = kr_f(c, 5);
     vector normal;
     swd_slope_at(c, &normal, x, z);
     swd_unit_of(c, &normal, &normal);
@@ -591,6 +602,7 @@ PORT(8c074320) {
     m->m[14] = z;
     swd_stand(c, m, &normal);
 }
+PORT(8c074320) { swd_stand_on_ground(c, EDIT(matrix, c->r[4]), kr_f(c, 4), kr_f(c, 5)); }
 
 /* 0x8C074420: looks from where an object is */
 PORT(8c074420) {
@@ -602,12 +614,12 @@ PORT(8c074420) {
 }
 
 /* 0x8C0743A0: how large it is with everything that hangs on it */
-static float take_radius(kr_ctx *c, uint32_t object) {
+float swd_take_radius(kr_ctx *c, uint32_t object) {
     ENTER(0x8c0743a0u);
     struct object *o = EDIT(struct object, object);
     float radius = o->model ? *VIEW(float, o->model + 48u) : 0.0f;
     for (uint32_t child = o->child; child;) {
-        float reach = take_radius(c, child);
+        float reach = swd_take_radius(c, child);
         reach = swd_length(c, PLACE_IN(&VIEW(struct object, child)->at)) + reach;
         if (!(radius > reach)) radius = reach;
         child = VIEW(struct object, child)->sibling;
@@ -616,43 +628,32 @@ static float take_radius(kr_ctx *c, uint32_t object) {
     o->radius = radius;
     return radius;
 }
-PORT(8c0743a0) { kr_setf(c, 0, take_radius(c, c->r[4])); }
+PORT(8c0743a0) { kr_setf(c, 0, swd_take_radius(c, c->r[4])); }
 
 /* ---- the beginning and the end ----------------------------------------------------------------------------------------- */
 
 /* 0x8C077AA0: into the lists it belongs in. Returns its node. */
-static uint32_t enter(kr_ctx *c, uint32_t object) {
+uint32_t swd_enter_lists(kr_ctx *c, uint32_t object) {
     ENTER(0x8c077aa0u);
-    take_radius(c, object);
+    swd_take_radius(c, object);
     if (VIEW(struct object, object)->flags & MOVES) swd_add(c, MOVING, object);
     if (VIEW(struct object, object)->flags & IS_TOLD) swd_add(c, TOLD, object);
     return swd_add(c, ALL, object);
 }
-PORT(8c077aa0) { c->r[0] = enter(c, c->r[4]); }
+PORT(8c077aa0) { c->r[0] = swd_enter_lists(c, c->r[4]); }
 
 /* 0x8C077B00: the same for a new one, unless it says no. Returns its node, or 0. */
-PORT(8c077b00) {
+uint32_t swd_enter(kr_ctx *c, uint32_t object) {
     ENTER(0x8c077b00u);
-    uint32_t object = c->r[4];
     swd_put_in_place(c, object);
-    if (swd_send(c, object, BEGIN, 0) < 0) {
-        c->r[0] = 0;
-        return;
-    }
+    if (swd_send(c, object, BEGIN, 0) < 0) return 0;
     if (VIEW(struct object, object)->flags & HAS_SHADOW) {
-        if (!VIEW(struct object, object)->shadow) {
-            c->r[4] = object;
-            CALL(0x8C08D520u);                      /* a shadow of its own, */
-            if (!c->r[0]) {
-                c->r[4] = object;
-                CALL(0x8C08D4A0u);                  /* or the usual one */
-            }
-        }
-        c->r[4] = object;
-        CALL(0x8C08D0A0u);
+        if (!VIEW(struct object, object)->shadow && !swd_give_own_shadow(c, object)) swd_give_shadow(c, object);
+        swd_place_shadow(c, object);
     }
-    c->r[0] = enter(c, object);
+    return swd_enter_lists(c, object);
 }
+PORT(8c077b00) { c->r[0] = swd_enter(c, c->r[4]); }
 
 /* 0x8C077C00 */
 void swd_end(kr_ctx *c, uint32_t object) {
@@ -698,25 +699,24 @@ void swd_delete(kr_ctx *c, uint32_t object) {
 PORT(8c077ca0) { swd_delete(c, c->r[4]); }
 
 /* 0x8C0733E0: only gives back their memory */
-static void free_objects(kr_ctx *c, uint32_t object) {
+void swd_free_objects(kr_ctx *c, uint32_t object) {
     ENTER(0x8c0733e0u);
     while (object) {
         free_models(c, object);
         const struct object *o = VIEW(struct object, object);
         swd_free_model(c, o->model);
-        free_objects(c, o->child);
+        swd_free_objects(c, o->child);
         uint32_t next = o->sibling;
         swd_free(c, object);
         object = next;
         if (object) SPEND(22);
     }
 }
-PORT(8c0733e0) { free_objects(c, c->r[4]); }
+PORT(8c0733e0) { swd_free_objects(c, c->r[4]); }
 
 /* 0x8C073000: leaves only the object itself */
-PORT(8c073000) {
+void swd_strip(kr_ctx *c, uint32_t object) {
     ENTER(0x8c073000u);
-    uint32_t object = c->r[4];
     struct object *o = EDIT(struct object, object);
     if (o->far_model) {
         if (o->far_model != o->model) swd_free_model(c, o->far_model);
@@ -728,14 +728,13 @@ PORT(8c073000) {
     swd_delete(c, o->child);
     o->child = 0;
 }
+PORT(8c073000) { swd_strip(c, c->r[4]); }
 
 /* 0x8C077D40 */
 void swd_delete_with_shadow(kr_ctx *c, uint32_t object) {
     ENTER(0x8c077d40u);
-    if (VIEW(struct object, object)->shadow) {
-        c->r[4] = VIEW(struct object, object)->shadow;
-        CALL(0x8C08D060u);
-    }
+    uint32_t shadow = VIEW(struct object, object)->shadow;
+    if (shadow) swd_free_shadow(c, shadow);
     swd_delete(c, object);
 }
 PORT(8c077d40) { swd_delete_with_shadow(c, c->r[4]); }
@@ -753,48 +752,61 @@ static void delete_any(kr_ctx *c, uint32_t object) {
 PORT(8c077d80) { delete_any(c, c->r[4]); }
 
 /* 0x8C077DC0: the one at a node, and 0x8C077E00: wherever it is */
-static void delete_at(kr_ctx *c, uint32_t node) {
+void swd_delete_at(kr_ctx *c, uint32_t node) {
     ENTER(0x8c077dc0u);
     if (!node) return;
     uint32_t object = THING_AT(node);
     swd_give_back(node);
     swd_delete_with_shadow(c, object);
 }
-static void delete_anywhere(kr_ctx *c, uint32_t object) {
+void swd_delete_anywhere(kr_ctx *c, uint32_t object) {
     ENTER(0x8c077e00u);
-    delete_at(c, swd_node_anywhere(c, object));
+    swd_delete_at(c, swd_node_anywhere(c, object));
 }
-PORT(8c077dc0) { delete_at(c, c->r[4]); }
-PORT(8c077e00) { delete_anywhere(c, c->r[4]); }
+PORT(8c077dc0) { swd_delete_at(c, c->r[4]); }
+PORT(8c077e00) { swd_delete_anywhere(c, c->r[4]); }
+
+/* 0x8C08FC20 and 0x8C08FCE0: the same for what is drawn after everything else. It keeps its nodes in `others`. */
+void swd_enter_second(kr_ctx *c, uint32_t object) {
+    ENTER(0x8c08fc20u);
+    swd_take_radius(c, object);
+    struct object *o = EDIT(struct object, object);
+    o->others[0] = swd_add(c, SECOND, object);
+    if (o->flags & MOVES) o->others[1] = swd_add(c, MOVING, object);
+}
+void swd_delete_second(kr_ctx *c, uint32_t object) {
+    ENTER(0x8c08fce0u);
+    swd_delete_at(c, VIEW(struct object, object)->others[0]);
+}
+PORT(8c08fc20) { swd_enter_second(c, c->r[4]); }
+PORT(8c08fce0) { swd_delete_second(c, c->r[4]); }
 
 /* 0x8C077E20: and announces it */
-PORT(8c077e20) {
+void swd_destroy(kr_ctx *c, uint32_t object, uint32_t how) {
     ENTER(0x8c077e20u);
-    uint32_t object = c->r[4];
-    c->r[6] = c->r[5];
-    c->r[5] = 17;
-    CALL(*VIEW(uint32_t, ANNOUNCE));
-    delete_anywhere(c, object);
+    swd_ask(c, *VIEW(uint32_t, ANNOUNCE), object, DESTROYED, how);
+    swd_delete_anywhere(c, object);
 }
+PORT(8c077e20) { swd_destroy(c, c->r[4], c->r[5]); }
 
 /* 0x8C077E60: one that hangs on another */
-PORT(8c077e60) {
+void swd_delete_part(kr_ctx *c, uint32_t object) {
     ENTER(0x8c077e60u);
-    uint32_t object = c->r[4];
-    take_off(c, object);
+    swd_take_off(c, object);
     swd_delete(c, object);
 }
+PORT(8c077e60) { swd_delete_part(c, c->r[4]); }
 
 /* 0x8C073D20: takes it off and leaves it where it is */
-PORT(8c073d20) {
+uint32_t swd_let_go(kr_ctx *c, uint32_t object) {
     ENTER(0x8c073d20u);
-    uint32_t object = c->r[4];
     swd_end(c, object);
     uint32_t in_world = swd_in_world(c, object);
     swd_copy_blocks(c, &EDIT(struct object, object)->at, VIEW(matrix, in_world), 4);
-    take_off(c, object);
-    c->r[0] = object;
+    swd_take_off(c, object);
+    return object;
 }
+PORT(8c073d20) { c->r[0] = swd_let_go(c, c->r[4]); }
 
 /* 0x8C077E80: all of a list, and 0x8C077EE0: of one that they leave by themselves when they end */
 static void delete_list(kr_ctx *c, uint32_t list) {
@@ -869,7 +881,7 @@ PORT(8c079880) {
 /* 0x8C079A40: and when it is left */
 PORT(8c079a40) {
     ENTER(0x8c079a40u);
-    free_objects(c, *VIEW(uint32_t, IN_SKY));
+    swd_free_objects(c, *VIEW(uint32_t, IN_SKY));
     uint32_t arena = *VIEW(uint32_t, ARENA);
     if (arena) {
         swd_end(c, arena);

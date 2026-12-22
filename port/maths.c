@@ -93,10 +93,11 @@ float swd_direction(kr_ctx *c, const vector *v, vector *unit) {
     return length;
 }
 PORT(8c070b20) { kr_setf(c, 0, swd_direction(c, VIEW(vector, c->r[4]), EDIT(vector, c->r[5]))); }
-PORT(8c070b80) {
+float swd_direction_of(kr_ctx *c, const vector *v, vector *unit) {
     ENTER(0x8c070b80u);
-    kr_setf(c, 0, swd_direction(c, VIEW(vector, c->r[4]), EDIT(vector, c->r[5])));
+    return swd_direction(c, v, unit);
 }
+PORT(8c070b80) { kr_setf(c, 0, swd_direction_of(c, VIEW(vector, c->r[4]), EDIT(vector, c->r[5]))); }
 
 /* 0x8C070BA0: which way it is from one place to another */
 void swd_direction_to(kr_ctx *c, vector *unit, const vector *from, const vector *to) {
@@ -553,8 +554,16 @@ void swd_stand_facing(kr_ctx *c, matrix *m, const vector *ahead, const vector *u
 PORT(8c071040) { swd_stand_facing(c, EDIT(matrix, c->r[4]), VIEW(vector, c->r[5]), VIEW(vector, c->r[6])); }
 
 /* 0x8C071180: the same for a direction that is never nothing */
-PORT(8c071180) {
+void swd_stand_along(kr_ctx *c, matrix *m, const vector *ahead, const vector *up) {
     ENTER(0x8c071180u);
-    vector ahead = *VIEW(vector, c->r[5]);
-    stand_facing(c, EDIT(matrix, c->r[4]), &ahead, VIEW(vector, c->r[6]));
+    vector to = *ahead;
+    stand_facing(c, m, &to, up);
+}
+PORT(8c071180) { swd_stand_along(c, EDIT(matrix, c->r[4]), VIEW(vector, c->r[5]), VIEW(vector, c->r[6])); }
+
+/* 0x8C070880: how far one vector goes the way of another. Both have a fourth word, which does not count. */
+PORT(8c070880) {
+    ENTER(0x8c070880u);
+    const vector *a = VIEW(vector, c->r[4]), *b = VIEW(vector, c->r[5]);
+    kr_setf(c, 0, a->x * b->x + a->y * b->y + a->z * b->z + 0.0f);
 }

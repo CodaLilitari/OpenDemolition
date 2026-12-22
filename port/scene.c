@@ -122,7 +122,7 @@ struct shadow { uint32_t model; matrix at; float width, length; };
 #define FLAT 8u                                     /* flag of a shadow's model: it only leans, and never turns */
 
 /* 0x8C08D0A0: puts it on whatever is under the object */
-static void place_shadow(kr_ctx *c, uint32_t object) {
+void swd_place_shadow(kr_ctx *c, uint32_t object) {
     ENTER(0x8c08d0a0u);
     struct shadow *s = EDIT(struct shadow, VIEW(struct object, object)->shadow);
     const matrix *m = VIEW(matrix, swd_in_world(c, object));
@@ -133,7 +133,7 @@ static void place_shadow(kr_ctx *c, uint32_t object) {
     uint32_t topmost = swd_topmost(c, object);
     vector up;
     for (int i = 0; i < 2 && height == 0.0f; i++) {
-        uint32_t under = VIEW(struct object, topmost)->stands_on[i];
+        uint32_t under = VIEW(struct object, topmost)->others[i];
         if (!under) break;
         height = swd_height_on(c, under, PLACE_IN(m), &up, ground);
     }
@@ -156,7 +156,7 @@ static void place_shadow(kr_ctx *c, uint32_t object) {
     swd_stretched(c, m, &size, &turned);
     swd_turn_both(c, &lean, &turned, &s->at);
 }
-PORT(8c08d0a0) { place_shadow(c, c->r[4]); }
+PORT(8c08d0a0) { swd_place_shadow(c, c->r[4]); }
 
 /* 0x8C08D2C0: not where it would be under water */
 static void draw_shadow(kr_ctx *c, uint32_t shadow) {
@@ -180,18 +180,63 @@ static uint32_t make_shadow(kr_ctx *c, uint32_t model, float width, float length
     return shadow;
 }
 PORT(8c08d020) { c->r[0] = make_shadow(c, c->r[4], kr_f(c, 4), kr_f(c, 5)); }
-PORT(8c08d320) {
+static void give_shadow(kr_ctx *c, uint32_t object, uint32_t model) {
     ENTER(0x8c08d320u);
-    uint32_t object = c->r[4], shadow = make_shadow(c, c->r[5], 1.0f, 1.0f);
-    EDIT(struct object, object)->shadow = shadow;
+    EDIT(struct object, object)->shadow = make_shadow(c, model, 1.0f, 1.0f);
 }
-PORT(8c08d060) {
+PORT(8c08d320) { give_shadow(c, c->r[4], c->r[5]); }
+void swd_free_shadow(kr_ctx *c, uint32_t shadow) {
     ENTER(0x8c08d060u);
-    uint32_t shadow = c->r[4];
     if (!shadow) return;
     swd_free_model(c, VIEW(struct shadow, shadow)->model);
     swd_free(c, shadow);
 }
+PORT(8c08d060) { swd_free_shadow(c, c->r[4]); }
+
+/* 0x8C08D340: as large as its boxes reach to the east and the north, or as itself if it has no bounds */
+static void give_shadow_of_size(kr_ctx *c, uint32_t object, uint32_t model) {
+    ENTER(0x8c08d340u);
+    struct object *o = EDIT(struct object, object);
+    float width = o->radius, length = o->radius;
+    int first = 1;
+    for (uint32_t bounds = o->bounds; bounds && VIEW(struct bounds, bounds)->kind;) {
+        const struct bounds *b = VIEW(struct bounds, bounds);
+        if (b->kind == BOX) {
+            if (first || b->is.box.high.x > width) width = b->is.box.high.x;
+            if (first || b->is.box.high.z > length) length = b->is.box.high.z;
+            first = 0;
+            bounds += 28u;
+        } else {
+            bounds += 4u + 20u * b->how;
+        }
+        if (VIEW(struct bounds, bounds)->kind) SPEND(109);
+    }
+    o->shadow = make_shadow(c, model, width, length);
+}
+PORT(8c08d340) { give_shadow_of_size(c, c->r[4], c->r[5]); }
+
+/* 0x8C08D4A0, 0x8C08D4E0 and 0x8C08D520 */
+void swd_give_shadow(kr_ctx *c, uint32_t object) {
+    ENTER(0x8c08d4a0u);
+    give_shadow_of_size(c, object, swd_model_of(c, *VIEW(uint32_t, KITS), 0));
+}
+void swd_give_flat_shadow(kr_ctx *c, uint32_t object) {
+    ENTER(0x8c08d4e0u);
+    uint32_t model = swd_model_of(c, *VIEW(uint32_t, KITS), 1);
+    EDIT(struct model, model)->flags |= FLAT;
+    give_shadow_of_size(c, object, model);
+}
+int swd_give_own_shadow(kr_ctx *c, uint32_t object) {
+    ENTER(0x8c08d520u);
+    const struct object *o = VIEW(struct object, object);
+    uint32_t piece = swd_piece_for(c, o->kit, o->piece, IS_SHADOW);
+    if (!piece) return 0;
+    give_shadow(c, object, swd_model_of(c, o->kit, piece));
+    return 1;
+}
+PORT(8c08d4a0) { swd_give_shadow(c, c->r[4]); }
+PORT(8c08d4e0) { swd_give_flat_shadow(c, c->r[4]); }
+PORT(8c08d520) { c->r[0] = (uint32_t)swd_give_own_shadow(c, c->r[4]); }
 
 /* ---- objects -------------------------------------------------------------------------------------------------------- */
 
@@ -210,7 +255,7 @@ static void draw_beside(kr_ctx *c, uint32_t object, const matrix *parent) {
             } else if (!(flags & BONE)) {
                 if (o->model) draw_model_of(c, object, &m);
                 if (o->flags & HAS_SHADOW) {
-                    if (!(o->flags & STAYS)) place_shadow(c, object);
+                    if (!(o->flags & STAYS)) swd_place_shadow(c, object);
                     draw_shadow(c, o->shadow);
                 }
                 if (o->child) draw_beside(c, o->child, &m);
@@ -283,7 +328,7 @@ static void draw_object(kr_ctx *c, uint32_t object) {
         }
     }
     if (!(o->flags & HAS_SHADOW)) return;
-    if (!(o->flags & STAYS)) place_shadow(c, object);
+    if (!(o->flags & STAYS)) swd_place_shadow(c, object);
     if (!(o->at.m[13] > VIEW(struct shadow, o->shadow)->at.m[13])) draw_shadow(c, o->shadow);
 }
 PORT(8c0749e0) { draw_object(c, c->r[4]); }
@@ -375,4 +420,29 @@ PORT(8c078800) {
     *EDIT(uint32_t, TIME_TAKEN) = swd_timer_between(c, before, swd_timer(c));
     uint32_t in_sky = *VIEW(uint32_t, IN_SKY);
     if (!(*VIEW(uint32_t, LEFT_OUT) & NO_OBJECTS) && in_sky) draw_in_sky(c, in_sky);
+}
+
+/* 0x8C079CC0: the sun, or what an arena has instead: something large, always in the same direction and hardly nearer than anything
+ * can be seen. Its angles say which direction. */
+#define SUN 0x8C2143A0u                             /* vector: where the light comes from */
+PORT(8c079cc0) {
+    ENTER(0x8c079cc0u);
+    uint32_t object = c->r[4], message = c->r[5], argument = c->r[6];
+    struct object *o = EDIT(struct object, object);
+    c->r[0] = 0;
+    if (message == TICK && !argument) {
+        const float *view = VIEW(matrix, VIEW_MATRIX)->m;
+        o->at.m[12] = o->angles.x * 63.5f - view[12];
+        o->at.m[13] = o->angles.y * 63.5f - view[13];
+        o->at.m[14] = o->angles.z * 63.5f - view[14];
+    } else if (message == BEGIN) {
+        *EDIT(uint32_t, o->model + 12u) |= 2u;
+        o->angles = *VIEW(vector, SUN);
+        swd_unit_of(c, &o->angles, &o->angles);
+        swd_no_turn(c, &o->at);
+        swd_stretch(c, &o->at, VIEW(vector, 0x8C0DE564u));              /* sixteen times */
+        *EDIT(float, MODEL_RADIUS(o->model)) *= 16.0f;
+        *EDIT(uint32_t, IN_SKY) = object;
+        c->r[0] = (uint32_t)-1;
+    }
 }

@@ -10,7 +10,6 @@
 #include "swd_port.h"
 #include "objects.h"
 
-#define CLOCK       0x8C203A60u                     /* int16_t: what movements go by */
 #define VIEW_WIDTH  0x8C20C038u                     /* uint32_t */
 
 enum {                                              /* what a record has, in this order */
@@ -185,16 +184,17 @@ static void take_size(kr_ctx *c, struct object *o, const struct player *p, float
 }
 
 /* 0x8C076C80: puts something that moves smoothly where it is at some time between the two records it is at */
-PORT(8c076c80) {
+void swd_place_between(kr_ctx *c, uint32_t object, float now) {
     ENTER(0x8c076c80u);
-    struct object *o = EDIT(struct object, c->r[4]);
+    struct object *o = EDIT(struct object, object);
     const struct player *p = VIEW(struct player, o->movement);
     uint16_t has = p->to.has;
-    float part = p->to.time == p->from.time ? 0.0f : part_of_way(o, p, kr_f(c, 4));
+    float part = p->to.time == p->from.time ? 0.0f : part_of_way(o, p, now);
     between(c, o, p, part, 16);
-    swd_put_in_place(c, c->r[4]);
+    swd_put_in_place(c, object);
     if (has & SIZE) take_size(c, o, p, part);
 }
+PORT(8c076c80) { swd_place_between(c, c->r[4], kr_f(c, 4)); }
 
 /* 0x8C076DC0: smoothly */
 static int32_t glide(kr_ctx *c, uint32_t object, float now) {
@@ -246,19 +246,19 @@ static int32_t move_all(kr_ctx *c, uint32_t object, float now) {
 PORT(8c077480) { c->r[0] = (uint32_t)move_all(c, c->r[4], kr_f(c, 4)); }
 
 /* 0x8C077520: one from that list, with what hangs on it */
-static void move(kr_ctx *c, uint32_t object, float now) {
+void swd_move_on(kr_ctx *c, uint32_t object, float now) {
     ENTER(0x8c077520u);
     if (move_one(c, object, now) < 0) return;
     uint32_t child = VIEW(struct object, object)->child;
     if (child) move_all(c, child, now);
 }
-PORT(8c077520) { move(c, c->r[4], kr_f(c, 4)); }
+PORT(8c077520) { swd_move_on(c, c->r[4], kr_f(c, 4)); }
 
 /* 0x8C0785E0: all of it */
 PORT(8c0785e0) {
     ENTER(0x8c0785e0u);
     float now = (float)(c->r[4] & 0xFFFFu);
-    EACH_NODE(node, MOVING, 11) if (THING_AT(node)) move(c, THING_AT(node), now);
+    EACH_NODE(node, MOVING, 11) if (THING_AT(node)) swd_move_on(c, THING_AT(node), now);
 }
 
 /* ---- another movement -------------------------------------------------------------------------------------------- */
@@ -300,26 +300,27 @@ PORT(8c072c80) { begin_all(c, c->r[4], c->r[5], c->r[6], c->r[7]); }
 static uint32_t now(void) { return (uint32_t)(int32_t)*VIEW(int16_t, CLOCK); }
 
 /* 0x8C072D00 and 0x8C072D20: one alone; 0x8C072D40 and 0x8C072DA0: with what hangs on it */
-PORT(8c072d00) {
+void swd_begin_again(kr_ctx *c, uint32_t object) {
     ENTER(0x8c072d00u);
-    begin(c, c->r[4], VIEW(struct object, c->r[4])->kit, 0, now());
+    begin(c, object, VIEW(struct object, object)->kit, 0, now());
 }
+PORT(8c072d00) { swd_begin_again(c, c->r[4]); }
 PORT(8c072d20) {
     ENTER(0x8c072d20u);
     begin(c, c->r[4], VIEW(struct object, c->r[4])->kit, c->r[5], now());
 }
-PORT(8c072d40) {
+void swd_begin_movement(kr_ctx *c, uint32_t object, uint32_t which) {
     ENTER(0x8c072d40u);
-    uint32_t object = c->r[4], which = c->r[5];
     begin(c, object, VIEW(struct object, object)->kit, which, now());
     begin_all(c, VIEW(struct object, object)->child, VIEW(struct object, object)->kit, which, now());
 }
-static void begin_at(kr_ctx *c, uint32_t object, uint32_t which, uint32_t time) {
+PORT(8c072d40) { swd_begin_movement(c, c->r[4], c->r[5]); }
+void swd_begin_movement_at(kr_ctx *c, uint32_t object, uint32_t which, uint32_t time) {
     ENTER(0x8c072da0u);
     begin(c, object, VIEW(struct object, object)->kit, which, time);
     begin_all(c, VIEW(struct object, object)->child, VIEW(struct object, object)->kit, which, time);
 }
-PORT(8c072da0) { begin_at(c, c->r[4], c->r[5], c->r[6]); }
+PORT(8c072da0) { swd_begin_movement_at(c, c->r[4], c->r[5], c->r[6]); }
 
 /* 0x8C072DE0: what moves smoothly takes so long to get there from where it is */
 static void begin_from_here(kr_ctx *c, uint32_t object, uint32_t kit, uint32_t delay) {
@@ -342,12 +343,13 @@ static void begin_from_here(kr_ctx *c, uint32_t object, uint32_t kit, uint32_t d
 PORT(8c072de0) { begin_from_here(c, c->r[4], c->r[5], c->r[6]); }
 
 /* 0x8C072E80 */
-PORT(8c072e80) {
+void swd_go_over_to_at(kr_ctx *c, uint32_t object, uint32_t which, uint32_t time, uint32_t delay) {
     ENTER(0x8c072e80u);
-    uint32_t object = c->r[4], delay = c->r[7];
-    begin_at(c, object, c->r[5], c->r[6] + delay);
+    swd_begin_movement_at(c, object, which, time + delay);
     begin_from_here(c, object, VIEW(struct object, object)->kit, delay);
 }
+void swd_go_over_to(kr_ctx *c, uint32_t object, uint32_t which, uint32_t ticks) { swd_go_over_to_at(c, object, which, now(), ticks); }
+PORT(8c072e80) { swd_go_over_to_at(c, c->r[4], c->r[5], c->r[6], c->r[7]); }
 
 /* 0x8C072EC0: tells the object as soon as it gets to where it goes now */
 PORT(8c072ec0) {
@@ -385,18 +387,17 @@ static void smooth_all(kr_ctx *c, uint32_t object) {
 }
 PORT(8c072f40) { smooth(c, c->r[4]); }
 PORT(8c072fa0) { smooth_all(c, c->r[4]); }
-PORT(8c072fe0) {
+void swd_moves_smoothly(kr_ctx *c, uint32_t object) {
     ENTER(0x8c072fe0u);
-    uint32_t object = c->r[4];
     smooth(c, object);
     smooth_all(c, VIEW(struct object, object)->child);
 }
+PORT(8c072fe0) { swd_moves_smoothly(c, c->r[4]); }
 
 /* 0x8C076C20: which pictures a movement shows one after the other at part `part` of a model, at most `room` */
-PORT(8c076c20) {
+void swd_textures_of_movement(kr_ctx *c, uint32_t at, uint32_t part, uint32_t result, int32_t room) {
     ENTER(0x8c076c20u);
-    uint32_t at = c->r[4], part = c->r[5], result = c->r[6];
-    int32_t room = (int32_t)c->r[7], count = 0;
+    int32_t count = 0;
     while (room > count && *VIEW(int16_t, at + 2u) > 0) {
         for (at += 4u;; at += 4u) {
             uint16_t which = *VIEW(uint16_t, at);
@@ -408,3 +409,17 @@ PORT(8c076c20) {
         if (room > count) SPEND(24);
     }
 }
+PORT(8c076c20) { swd_textures_of_movement(c, c->r[4], c->r[5], c->r[6], (int32_t)c->r[7]); }
+
+/* 0x8C06B700: whether an object has a movement, or one beside it, or anything that hangs on them */
+int swd_has_movement(kr_ctx *c, uint32_t object) {
+    ENTER(0x8c06b700u);
+    for (;;) {
+        const struct object *o = VIEW(struct object, object);
+        if (o->movement || (o->child && swd_has_movement(c, o->child))) return 1;
+        object = o->sibling;
+        if (!object) return 0;
+        SPEND(17);
+    }
+}
+PORT(8c06b700) { c->r[0] = (uint32_t)swd_has_movement(c, c->r[4]); }

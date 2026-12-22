@@ -13,6 +13,7 @@ typedef struct { float m[16]; } matrix;             /* three rows for its axes, 
 
 /* A float becomes a whole number as the SH-4 does it, which has an answer for every float. */
 static inline int32_t whole(float f) { return (int32_t)kr_ftrc_f(f); }
+static inline float within(float x, float most) { return -most > x ? -most : x > most ? most : x; }
 
 static inline vector swd_moved(const matrix *m, const vector *v) {       /* as swd_place does it, but in no time */
     vector result;
@@ -42,6 +43,7 @@ void swd_angles_of(kr_ctx *c, const matrix *m, vector *angles);
 void swd_face(kr_ctx *c, matrix *m, const vector *ahead);
 void swd_stand(kr_ctx *c, matrix *m, const vector *up);
 void swd_stand_facing(kr_ctx *c, matrix *m, const vector *ahead, const vector *up);
+void swd_stand_along(kr_ctx *c, matrix *m, const vector *ahead, const vector *up);      /* the same, if `ahead` is not nothing */
 void swd_keep_upright(kr_ctx *c, matrix *m);
 void swd_copy_turn(kr_ctx *c, matrix *to, const matrix *from, unsigned each, unsigned each_column);     /* and what it costs */
 
@@ -69,6 +71,7 @@ float swd_distance(kr_ctx *c, const vector *a, const vector *b);
 float swd_unit(kr_ctx *c, const vector *v, vector *unit);                               /* returns the squared length */
 float swd_unit_of(kr_ctx *c, const vector *v, vector *unit);                            /* the same, entered twice */
 float swd_direction(kr_ctx *c, const vector *v, vector *unit);                          /* returns the length */
+float swd_direction_of(kr_ctx *c, const vector *v, vector *unit);                       /* the same, entered twice */
 void swd_direction_to(kr_ctx *c, vector *unit, const vector *from, const vector *to);
 void swd_cross(kr_ctx *c, vector *result, const vector *a, const vector *b);
 void swd_between(kr_ctx *c, const vector *a, const vector *b, vector *result, float part);

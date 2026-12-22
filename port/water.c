@@ -21,11 +21,12 @@
 #define WAVES       0x8C1E9910u                     /* float[MOST][MOST]: how far down the waves push each corner */
 
 /* 0x8C055A00: how high it is in an arena, and where it ends */
-PORT(8c055a00) {
+void swd_set_water(kr_ctx *c, float height, float end) {
     ENTER(0x8c055a00u);
-    *EDIT(float, LIQUID) = 47.96875f - kr_f(c, 4);
-    *EDIT(float, LIQUID_END) = kr_f(c, 5);
+    *EDIT(float, LIQUID) = 47.96875f - height;
+    *EDIT(float, LIQUID_END) = end;
 }
+PORT(8c055a00) { swd_set_water(c, kr_f(c, 4), kr_f(c, 5)); }
 
 /* The water is where down . p = under, for a place p as the camera sees it: `down` is which way is down for the
  * camera, and `under` how much further down the water is.
@@ -185,7 +186,7 @@ static void near_water(kr_ctx *c, const vector *down, float under) {
 PORT(8c054c80) { near_water(c, VIEW(vector, c->r[4]), kr_f(c, 4)); }
 
 /* 0x8C055980: all of it, unless the camera is far above it or looks away */
-PORT(8c055980) {
+void swd_draw_water(kr_ctx *c) {
     ENTER(0x8c055980u);
     const matrix *camera = VIEW(matrix, CAMERA);
     vector down = {camera->m[1], camera->m[5], camera->m[9]};
@@ -194,3 +195,4 @@ PORT(8c055980) {
     far_water(c, &down, under);
     near_water(c, &down, under);
 }
+PORT(8c055980) { swd_draw_water(c); }

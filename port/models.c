@@ -58,7 +58,6 @@ enum {                                              /* flags of a material */
     SHINY_TOO = 0x100, SHINY = 0x200, TEXTURED = 0x40, UNLIT = 0x400, MOVING = 0x10000,
     ADDED = 0x800, BLENDED = 0x1000, MIXED = 0x4000, THROUGH = 0x9800
 };
-struct texture { uint32_t unknown[7], address; };
 
 struct model {
     uint32_t shape;
@@ -909,7 +908,25 @@ void swd_free_model(kr_ctx *c, uint32_t model) {
 PORT(8c05dc60) { swd_free_model(c, c->r[4]); }
 
 /* 0x8C0775A0: which picture one of its moving textures has now */
-PORT(8c0775a0) {
+void swd_set_texture(kr_ctx *c, uint32_t model, uint32_t which, uint32_t texture) {
     ENTER(0x8c0775a0u);
-    *EDIT(uint32_t, c->r[4] + offsetof(struct model, moving) + 4u * c->r[6]) = c->r[7];
+    *EDIT(uint32_t, model + offsetof(struct model, moving) + 4u * which) = texture;
 }
+PORT(8c0775a0) { swd_set_texture(c, c->r[4], c->r[6], c->r[7]); }
+
+/* 0x8C05E320: which picture models have over them that glow. `which`: 0 to 2 */
+struct glow { uint32_t texture, how, header, which; };          /* the middle two are the last words of a polygon's header */
+_Static_assert(sizeof(struct glow) == 16, "a glow");
+#define GLOWS (GLOW_TEXTURES - 4u)
+void swd_set_glow(kr_ctx *c, uint32_t which, uint32_t texture) {
+    ENTER(0x8c05e320u);
+    enum { HAS_SMALLER_ONES = 1, IS_TWIDDLED = 4, IS_COMPRESSED = 8, HAS_STRIDE = 16 };
+    const struct texture *t = VIEW(struct texture, texture);
+    struct glow *g = EDIT(struct glow, GLOWS + 16u * which);
+    uint32_t flags = t->unknown_too[1];
+    g->texture = texture;
+    g->header = (flags & HAS_SMALLER_ONES) << 31 | (flags & IS_COMPRESSED) << 27 | (t->kind & 0x38000000u) |
+                (~flags & IS_TWIDDLED) << 24 | (flags & HAS_STRIDE) << 21 | t->address >> 3;
+    g->which = which;
+}
+PORT(8c05e320) { swd_set_glow(c, c->r[4], c->r[5]); }

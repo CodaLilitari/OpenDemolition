@@ -11,6 +11,7 @@
 PORT_REVISION(SWD_PORT_REVISION)                    /* two players run it only if both have the same */
 
 #define ERROR_NUMBER 0x8C1B40E8u                    /* the C library's errno */
+#define SEED         0x8C0EBD20u                    /* uint32_t: where the random numbers are */
 #define TIMER        0xFFD8000Cu                    /* the SH-4's first timer, which counts down */
 
 /* 0x8C0CD12C, around the one that does the work */
@@ -65,6 +66,14 @@ uint32_t swd_find_byte(kr_ctx *c, uint32_t text, uint8_t byte) {
     }
 }
 
+/* 0x8C0CD52C: strlen */
+uint32_t swd_text_length(kr_ctx *c, uint32_t text) {
+    ENTER(0x8c0cd52cu);
+    uint32_t length = 0;
+    for (; *VIEW(uint8_t, text + length); length++) SPEND(4);
+    return length;
+}
+
 /* 0x8C0D9232: the compiler's own, for assigning a structure */
 void swd_copy_blocks(kr_ctx *c, void *to, const void *from, uint32_t blocks) {
     ENTER(0x8c0d9232u);
@@ -75,21 +84,104 @@ void swd_copy_blocks(kr_ctx *c, void *to, const void *from, uint32_t blocks) {
     }
 }
 
+/* 0x8C0CD3EC: the C library's rand */
+int32_t swd_random(kr_ctx *c) {
+    ENTER(0x8c0cd3ecu);
+    uint32_t *seed = EDIT(uint32_t, SEED);
+    *seed = *seed * 0x41C64E6Du + 0x3039u;
+    return (int32_t)(*seed >> 16 & 0x7FFFu);
+}
+
+/* 0x8C0D924E: the compiler's division, which goes through doubles */
+int32_t swd_quotient(kr_ctx *c, int32_t a, int32_t b) {
+    ENTER(0x8c0d924eu);
+    return b ? (int32_t)((int64_t)a / b) : a < 0 ? INT32_MIN : INT32_MAX;
+}
+
+/* 0x8C0D91C0: a float to a number without a sign, by the compiler */
+uint32_t swd_unsigned(kr_ctx *c, float f) {
+    ENTER(0x8c0d91c0u);
+    return 2147483648.0f > f ? (uint32_t)whole(f) : (uint32_t)whole(f + -2147483648.0f) - 0x80000000u;
+}
+
+/* 0x8C0CD17C: fmodf */
+float swd_remainder(kr_ctx *c, float a, float b) {
+    kr_setf(c, 4, a);
+    kr_setf(c, 5, b);
+    CALL(0x8C0CD17Cu);
+    return kr_f(c, 0);
+}
+
+/* 0x8C0CD480: takes everything but the first argument from the stack */
+void swd_print(kr_ctx *c, uint32_t to, uint32_t format, uint32_t count, const uint32_t *arguments) {
+    WITH_ROOM(rest, 4u + 4u * count) {
+        *EDIT(uint32_t, rest) = format;
+        for (uint32_t i = 0; i < count; i++) *EDIT(uint32_t, rest + 4u + 4u * i) = arguments[i];
+        c->r[4] = to;
+        CALL(0x8C0CD480u);
+    }
+}
+
+/* ---- memory -------------------------------------------------------------------------------------------- */
+
+/* The game puts its own around the library's: what one gets begins at 32 bytes, and the two before it say that it is in use
+ * and how far before it the library's piece begins. */
+enum { IN_USE = 123, FREED };
+static uint32_t with_tag(kr_ctx *c, uint32_t at, uint32_t trap) {
+    if (!at) {
+        c->r[4] = 0x8C1E87E8u;
+        c->r[5] = 0x8C1E8784u;
+        CALL(0x8C0C1430u);                          /* how much there is left, for somebody who looked into that */
+        kr_trapa(c, 0u, trap);
+    }
+    uint32_t result = (at + 32u) & ~31u;
+    uint8_t *tag = kr_port_edit(result - 2u, 2);
+    tag[1] = (uint8_t)(result - at);
+    tag[0] = IN_USE;
+    return result;
+}
+
+/* 0x8C0BDBE0 */
 uint32_t swd_allocate(kr_ctx *c, uint32_t bytes) {
-    c->r[4] = bytes;
-    CALL(0x8C0BDBE0u);
-    return c->r[0];
+    ENTER(0x8c0bdbe0u);
+    c->r[4] = ((bytes + 31u) & ~31u) + 32u;
+    CALL(0x8C0C14A0u);
+    return with_tag(c, c->r[0], 0x8C0BDC02u);
 }
-uint32_t swd_allocate_cleared(kr_ctx *c, uint32_t bytes) {
-    c->r[4] = bytes;
-    c->r[5] = 1;                                    /* so many times */
-    CALL(0x8C0BDC80u);
-    return c->r[0];
+PORT(8c0bdbe0) { c->r[0] = swd_allocate(c, c->r[4]); }
+
+/* 0x8C0BDC80 */
+uint32_t swd_allocate_cleared(kr_ctx *c, uint32_t count, uint32_t bytes) {
+    ENTER(0x8c0bdc80u);
+    c->r[4] = ((count + 31u) & ~31u) + 32u;
+    c->r[5] = bytes;
+    CALL(0x8C0C17BEu);
+    return with_tag(c, c->r[0], 0x8C0BDCA2u);
 }
+PORT(8c0bdc80) { c->r[0] = swd_allocate_cleared(c, c->r[4], c->r[5]); }
+
+/* 0x8C0BDC40 */
 void swd_free(kr_ctx *c, uint32_t memory) {
-    c->r[4] = memory;
-    CALL(0x8C0BDC40u);
+    ENTER(0x8c0bdc40u);
+    if (!memory) return;
+    const int8_t *tag = VIEW(int8_t, memory - 2u);
+    int32_t behind = tag[1];
+    if (tag[0] != IN_USE) kr_trapa(c, 0u, 0x8C0BDC56u);
+    *EDIT(uint8_t, memory - 2u) = FREED;
+    c->r[4] = memory - (uint32_t)behind;
+    CALL(0x8C0C156Cu);
 }
+PORT(8c0bdc40) { swd_free(c, c->r[4]); }
+
+/* 0x8C0BDCE0: gives something other memory. The game asks for more this way, and copies more than there was. */
+uint32_t swd_reallocate(kr_ctx *c, uint32_t memory, uint32_t bytes) {
+    ENTER(0x8c0bdce0u);
+    uint32_t result = swd_allocate(c, bytes);
+    swd_copy(c, result, memory, bytes);
+    swd_free(c, memory);
+    return result;
+}
+PORT(8c0bdce0) { c->r[0] = swd_reallocate(c, c->r[4], c->r[5]); }
 
 uint32_t swd_timer(kr_ctx *c) {
     ENTER(0x8c02d09eu);

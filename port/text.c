@@ -8,27 +8,8 @@
  * SPDX-License-Identifier: Apache-2.0 (with the project's AI Attribution Addendum)
  */
 #include "swd_port.h"
+#include "text.h"
 
-struct letter { uint8_t u, v, width, advance; int8_t bearing; };
-struct font_file {
-    uint32_t texture;                               /* how far behind this it begins */
-    uint8_t letters, first;                         /* how many, and which byte the first one is */
-    uint8_t height, line;                           /* of a letter, and from one line to the next */
-    struct letter letter[];
-};
-struct font {
-    struct header header;                           /* for its sprites, */
-    uint8_t blue, green, red, alpha;                /* with their colour */
-    uint32_t added, unused[2];
-    uint32_t file;
-    int16_t width, height;                          /* of its texture */
-    uint8_t set_red, set_green, set_blue, set_alpha;        /* the colour as the game sets it: 128 is all of it */
-    uint16_t tab;
-    uint8_t align, flags;
-    uint32_t kind;                                  /* how it mixes with what is there, and one bit more */
-    uint32_t texture[8];                            /* for Kamui */
-};
-_Static_assert(sizeof(struct letter) == 5 && sizeof(struct font) == 84, "a font");
 enum { LEFT = 0, RIGHT = 1, MIDDLE = 2 };           /* align: what of a line is at its place */
 enum { IN_PAIRS = 4 };                              /* flags: outside of here its places and widths are in pairs of pixels */
 
@@ -53,7 +34,6 @@ enum {
 #define RULE_HEADER   0x8C1B80D0u                   /* 32 bytes: for lines */
 #define TOP           0x8C0E559Cu                   /* float: nothing of a letter shows above this */
 #define IN_WINDOW     0x8C0E540Au                   /* uint8_t: places are counted from the corner of a player's window */
-#define NEXT_ON_TOP   0x8C1B7008u                   /* float */
 #define IN_FRONT      5120.0f
 
 static uint8_t byte_at(uint32_t at) { return *VIEW(uint8_t, at); }
@@ -113,7 +93,7 @@ static uint32_t line_width(kr_ctx *c, const struct font *f, uint32_t text) {
 PORT(8c056020) { c->r[0] = line_width(c, VIEW(struct font, c->r[4]), c->r[5]); }
 
 /* 0x8C0561A0: breaks a text into lines of a width. Returns how many it became. */
-static uint32_t break_lines(kr_ctx *c, const struct font *f, uint32_t text, uint32_t result, int32_t width) {
+uint32_t swd_break_lines(kr_ctx *c, const struct font *f, uint32_t text, uint32_t result, int32_t width) {
     ENTER(0x8c0561a0u);
     if (f->flags & IN_PAIRS) width += width;
     uint32_t lines = 1, space = 0, after_space = 0;
@@ -158,7 +138,7 @@ static uint32_t break_lines(kr_ctx *c, const struct font *f, uint32_t text, uint
     *EDIT(uint8_t, result) = 0;
     return lines;
 }
-PORT(8c0561a0) { c->r[0] = break_lines(c, VIEW(struct font, c->r[4]), c->r[5], c->r[6], (int32_t)c->r[7]); }
+PORT(8c0561a0) { c->r[0] = swd_break_lines(c, VIEW(struct font, c->r[4]), c->r[5], c->r[6], (int32_t)c->r[7]); }
 
 /* ---- letters and lines ---------------------------------------------------------------------------------------- */
 
@@ -416,7 +396,7 @@ static void draw_text(kr_ctx *c, uint32_t font, uint32_t text, int32_t x, int32_
 PORT(8c056760) { draw_text(c, c->r[4], c->r[5], (int32_t)c->r[6], (int32_t)c->r[7]); }
 
 /* 0x8C057600 and 0x8C057660: with places as the font counts them */
-static void draw_text_at(kr_ctx *c, uint32_t font, uint32_t text, int32_t x, int32_t y) {
+void swd_draw_text_at(kr_ctx *c, uint32_t font, uint32_t text, int32_t x, int32_t y) {
     ENTER(0x8c057600u);
     if (VIEW(struct font, font)->flags & IN_PAIRS) {
         x += x;
@@ -424,8 +404,8 @@ static void draw_text_at(kr_ctx *c, uint32_t font, uint32_t text, int32_t x, int
     }
     draw_text(c, font, text, x, y);
 }
-PORT(8c057600) { draw_text_at(c, c->r[4], c->r[5], (int32_t)c->r[6], (int32_t)c->r[7]); }
-PORT(8c057660) { draw_text_at(c, c->r[4], c->r[5], (int32_t)c->r[6], (int32_t)c->r[7]); }
+PORT(8c057600) { swd_draw_text_at(c, c->r[4], c->r[5], (int32_t)c->r[6], (int32_t)c->r[7]); }
+PORT(8c057660) { swd_draw_text_at(c, c->r[4], c->r[5], (int32_t)c->r[6], (int32_t)c->r[7]); }
 
 /* 0x8C057380: in a player's window, if there is one */
 static void draw_text_in_window(kr_ctx *c, uint32_t font, uint32_t text, int32_t x, int32_t y) {
@@ -468,17 +448,78 @@ static void draw_text_in_box(kr_ctx *c, uint32_t font, uint32_t text, const int1
 PORT(8c0573e0) { draw_text_in_box(c, c->r[4], c->r[5], kr_port_view(c->r[6], 8), c->r[7]); }
 /* 0x8C0576A0, which only passes this on, is where the native Online menu writes its own lines (native/swd_online.c). */
 
+/* ---- fonts ---------------------------------------------------------------------------------------------------------- */
+
+/* 0x8C055DE0: a font from a file, which stays in memory */
+static uint32_t make_font(kr_ctx *c, uint32_t file, uint32_t kind) {
+    ENTER(0x8c055de0u);
+    uint32_t font = swd_allocate(c, sizeof(struct font)), chunk = file + VIEW(struct font_file, file)->texture;
+    struct font *f = EDIT(struct font, font);
+    f->file = file;
+    f->width = *VIEW(int16_t, chunk + 12u);
+    f->height = *VIEW(int16_t, chunk + 14u);
+    f->set_red = f->set_green = f->set_blue = 128;
+    f->set_alpha = 255;
+    f->tab = 64;
+    f->align = LEFT;
+    f->flags = 0;
+    f->kind = kind;
+    struct picture_in_file p;
+    WITH_ROOM(room, sizeof p) {
+        swd_first_picture_in(c, chunk, room);
+        p = *VIEW(struct picture_in_file, room);
+    }
+    uint32_t texture = font + (uint32_t)offsetof(struct font, texture);
+    swd_load_texture(c, texture, p.pixels, p.kind, p.width, p.height);
+    struct description *face = EDIT(struct description, FACE);
+    face->set = 0x80000u;                           /* only the palette and the texture */
+    face->palette = *VIEW(int32_t, PALETTE) >> 4;
+    face->texture = texture;
+    swd_describe(c, FACE);
+    face->header.words[3] |= 0x1E00000u;            /* the last of all palettes */
+    swd_make_header(c, STRIPS, FACE);
+    for (uint32_t i = 0; i < 8; i++) {
+        if (i) SPEND(7);
+        *EDIT(uint32_t, font + 4u * i) = *VIEW(uint32_t, VIEW(struct strips, STRIPS)->header + 4u * i);
+    }
+    return font;
+}
+PORT(8c055de0) { c->r[0] = make_font(c, c->r[4], c->r[5]); }
+
+/* 0x8C055EE0 and 0x8C055F00: without its file, and with it */
+static void free_font(kr_ctx *c, uint32_t font) {
+    ENTER(0x8c055ee0u);
+    swd_free_texture(c, font + (uint32_t)offsetof(struct font, texture));
+    swd_free(c, font);
+}
+void swd_free_font(kr_ctx *c, uint32_t font) {
+    ENTER(0x8c055f00u);
+    swd_free(c, VIEW(struct font, font)->file);
+    free_font(c, font);
+}
+PORT(8c055ee0) { free_font(c, c->r[4]); }
+PORT(8c055f00) { swd_free_font(c, c->r[4]); }
+
+/* 0x8C055D60: makes one twice as large on the screen. */
+PORT(8c055d60) {
+    ENTER(0x8c055d60u);
+    struct font *f = EDIT(struct font, c->r[4]);
+    struct font_file *file = EDIT(struct font_file, f->file);
+    file->height = (uint8_t)(file->height * 2);
+    file->line = (uint8_t)(file->line * 2);
+    f->width = (int16_t)(f->width * 2);
+    f->height = (int16_t)(f->height * 2);
+    for (uint32_t i = 0; i < file->letters; i++) {
+        if (i) SPEND(19);
+        struct letter *l = EDIT(struct letter, f->file + (uint32_t)offsetof(struct font_file, letter) + 5u * i);
+        l->bearing = (int8_t)(l->bearing * 2);
+        l->advance = (uint8_t)(l->advance * 2);
+        l->width = (uint8_t)(l->width * 2);
+    }
+}
+
 /* ---- a message that is typed letter by letter ------------------------------------------------------------------ */
 
-struct message {
-    int16_t left;                                   /* for how much longer it shows; it fades out at the end */
-    int16_t typed;                                  /* four for each letter */
-    int16_t x, y;
-    uint8_t flags;
-    uint8_t unused[3];
-    uint8_t text[];
-};
-enum { CENTRED = 1, STAYS = 2, ON_SCREEN = 8 };     /* flags: each line, it does not fade, and not counted from a window */
 #define TEXT offsetof(struct message, text)
 
 /* 0x8C0576C0 */
@@ -497,7 +538,7 @@ PORT(8c0576c0) {
 }
 
 /* 0x8C057700: shows it as far as it is typed, with a blinking cursor. Returns 0 once it is over. */
-static uint32_t show_message(kr_ctx *c, uint32_t at, uint32_t font, int32_t time) {
+uint32_t swd_show_message(kr_ctx *c, uint32_t at, uint32_t font, int32_t time) {
     ENTER(0x8c057700u);
     struct message *m = EDIT(struct message, at);
     if (!m->left) return 0;
@@ -507,7 +548,7 @@ static uint32_t show_message(kr_ctx *c, uint32_t at, uint32_t font, int32_t time
     uint32_t cursor = at + TEXT + (uint32_t)(int32_t)(int16_t)(m->typed / 4), line = at + TEXT;
     uint8_t hidden[2] = {byte_at(cursor), byte_at(cursor + 1u)};
     struct font *f = EDIT(struct font, font);
-    if (!(m->flags & STAYS)) {
+    if (!(m->flags & NO_FADING)) {
         int32_t left = m->left;
         m->left = (int16_t)(left - time > 0 ? left - time : 0);
         f->set_red = f->set_green = f->set_blue = 255;
@@ -524,7 +565,7 @@ static uint32_t show_message(kr_ctx *c, uint32_t at, uint32_t font, int32_t time
             *EDIT(uint8_t, cursor) = sign;
             *EDIT(uint8_t, cursor + 1u) = 0;
         }
-        draw_text_at(c, font, line, middle, y);
+        swd_draw_text_at(c, font, line, middle, y);
         *EDIT(uint8_t, end) = NEW_LINE;
         if (last) goto shown;
         line = end + 1u;
@@ -534,11 +575,11 @@ static uint32_t show_message(kr_ctx *c, uint32_t at, uint32_t font, int32_t time
     if (m->flags & CENTRED) x -= (int32_t)width_ahead(c, f, line) / 2;
     *EDIT(uint8_t, cursor) = sign;
     *EDIT(uint8_t, cursor + 1u) = 0;
-    draw_text_at(c, font, line, x, y);
+    swd_draw_text_at(c, font, line, x, y);
 shown:
     *EDIT(uint8_t, cursor) = hidden[0];
     *EDIT(uint8_t, cursor + 1u) = hidden[1];
     m->typed = (int16_t)(972 > m->typed + time ? m->typed + time : 972);
     return 1;
 }
-PORT(8c057700) { c->r[0] = show_message(c, c->r[4], c->r[5], (int32_t)c->r[7]); }
+PORT(8c057700) { c->r[0] = swd_show_message(c, c->r[4], c->r[5], (int32_t)c->r[7]); }

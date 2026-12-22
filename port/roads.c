@@ -7,6 +7,7 @@
  * SPDX-License-Identifier: Apache-2.0 (with the project's AI Attribution Addendum)
  */
 #include "swd_port.h"
+#include "curves.h"
 #include "terrain.h"
 
 #include <math.h>
@@ -22,12 +23,7 @@ struct road {
 };
 _Static_assert(offsetof(struct road, pairs) == 32 && sizeof(struct road_point) == 16, "a road");
 
-/* Where roads meet, as far as it is needed here */
-struct crossing { vector place; uint8_t unknown[16]; uint32_t model; };
-
 #define ROADS            0x8C21C5E4u                /* the first of a list */
-#define CROSSINGS        0x8C21C5DCu                /* uint32_t *[]: struct crossing */
-#define CROSSING_COUNT   0x8C21C5D8u
 #define ROAD             0x8C1B78C0u                /* struct description */
 #define SHADES           0x8C1F96C0u                /* 32 bytes for each of the ground's: the first four are its colour */
 #define ACROSS           0x8C0E935Cu                /* float[2]: where the left and the right are on the texture */
@@ -213,7 +209,7 @@ PORT(8c090ac0) {
 /* 0x8C0911E0 */
 static void draw_crossing(kr_ctx *c, uint32_t crossing) {
     ENTER(0x8c0911e0u);
-    const struct crossing *x = VIEW(struct crossing, crossing);
+    const struct curve_end *x = VIEW(struct curve_end, crossing);
     if (!swd_visible(c, &x->place, *VIEW(float, x->model + 48u))) return;
     vector seen;
     swd_place(c, VIEW(matrix, VIEW_MATRIX), &x->place, &seen);
@@ -258,11 +254,11 @@ void swd_draw_roads(kr_ctx *c) {
         if (*VIEW(uint32_t, next)) SPEND(93);
     }
     swd_close_queue(place, queue);
-    int32_t count = *VIEW(int32_t, CROSSING_COUNT);
+    int32_t count = *VIEW(int32_t, END_COUNT);
     for (int32_t i = 0; i < count; i++) {
         if (i) SPEND(13);
-        uint32_t crossing = *VIEW(uint32_t, *VIEW(uint32_t, CROSSINGS) + 4u * (uint32_t)i);
-        if (VIEW(struct crossing, crossing)->model) draw_crossing(c, crossing);
+        uint32_t crossing = *VIEW(uint32_t, *VIEW(uint32_t, ENDS) + 4u * (uint32_t)i);
+        if (VIEW(struct curve_end, crossing)->model) draw_crossing(c, crossing);
     }
 }
 PORT(8c091440) { swd_draw_roads(c); }
@@ -297,3 +293,79 @@ static void lay_roads_near(kr_ctx *c, float x, float z, float radius) {
     }
 }
 PORT(8c091700) { lay_roads_near(c, kr_f(c, 4), kr_f(c, 5), kr_f(c, 6)); }
+
+/* 0x8C08F6E0 */
+void swd_lay_roads(kr_ctx *c, float x, float z, float radius) {
+    ENTER(0x8c08f6e0u);
+    lay_roads_near(c, x, z, radius);
+}
+PORT(8c08f6e0) { swd_lay_roads(c, kr_f(c, 4), kr_f(c, 5), kr_f(c, 6)); }
+
+/* ---- with an arena ---------------------------------------------------------------------------------------------- */
+
+#define ROADS_AT   0x8C21C5E0u                      /* uint32_t: memory with room for 36 bytes a road, which nobody uses */
+#define ROAD_COUNT 0x8C21C5F0u                      /* int32_t */
+
+/* 0x8C091280: makes room for so many roads, and so many places where curves end */
+PORT(8c091280) {
+    ENTER(0x8c091280u);
+    uint32_t roads = c->r[4], ends = c->r[5];
+    struct { uint32_t first, none, last; } *list = kr_port_edit(ROADS, 12);
+    list->first = ROADS + 4u;
+    list->none = 0;
+    list->last = ROADS;
+    *EDIT(uint32_t, ROAD_COUNT) = roads;
+    *EDIT(uint32_t, ROADS_AT) = swd_allocate_cleared(c, roads, 36);
+    *EDIT(uint32_t, END_COUNT) = ends;
+    *EDIT(uint32_t, ENDS) = swd_allocate_cleared(c, ends, 4);
+}
+
+/* 0x8C0907E0 */
+static void free_road(kr_ctx *c, uint32_t road) {
+    ENTER(0x8c0907e0u);
+    swd_free(c, road);
+}
+PORT(8c0907e0) { free_road(c, c->r[4]); }
+
+/* 0x8C0912E0: with those of its curves whose other end is gone already */
+static void free_end(kr_ctx *c, uint32_t end) {
+    ENTER(0x8c0912e0u);
+    const struct curve_end *e = VIEW(struct curve_end, end);
+    for (uint32_t i = 0; i < e->count;) {
+        uint32_t curve = *VIEW(uint32_t, end + (uint32_t)sizeof *e + 4u * i);
+        struct curve *v = EDIT(struct curve, curve);
+        int comes = v->to == end;
+        if (!(comes ? v->from : v->to)) swd_free(c, curve);
+        else if (comes) v->to = 0;
+        else v->from = 0;
+        if (++i < e->count) SPEND(35);
+    }
+    if (e->model) {
+        swd_free(c, *VIEW(uint32_t, e->model + 20u));
+        swd_free_model(c, e->model);
+    }
+    swd_free(c, end);
+}
+PORT(8c0912e0) { free_end(c, c->r[4]); }
+
+/* 0x8C091380 */
+PORT(8c091380) {
+    ENTER(0x8c091380u);
+    while (*VIEW(uint32_t, ROADS + 8u) != ROADS) {
+        uint32_t road = *VIEW(uint32_t, ROADS);
+        const struct road *r = VIEW(struct road, road);
+        *EDIT(uint32_t, r->next + 4u) = r->previous;
+        *EDIT(uint32_t, r->previous) = r->next;
+        free_road(c, road);
+        if (*VIEW(uint32_t, ROADS + 8u) != ROADS) SPEND(9);
+    }
+    for (int32_t i = 0; i < *VIEW(int32_t, END_COUNT);) {
+        free_end(c, *VIEW(uint32_t, *VIEW(uint32_t, ENDS) + 4u * (uint32_t)i));
+        if (++i < *VIEW(int32_t, END_COUNT)) SPEND(8);
+    }
+    uint32_t ends = *VIEW(uint32_t, ENDS);
+    if (ends) swd_free(c, ends);
+    for (int32_t i = *VIEW(int32_t, ROAD_COUNT); i > 1; i--) SPEND(2);          /* It goes through all roads and does nothing. */
+    uint32_t roads = *VIEW(uint32_t, ROADS_AT);
+    if (roads) swd_free(c, roads);
+}
