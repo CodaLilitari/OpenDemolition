@@ -30,6 +30,8 @@ Use arrows to move and Enter to confirm. Highlight a number to type a replacemen
 
 The [game-specific menu hooks](../native/swd_online.c) use the disc's own label renderer. They leave the original menu in place during a match, in classic mode and in the isolated offline agent driver. The menu starts a direct UDP session. The [command line](#playing) also supports advanced options.
 
+**Different versions.** v0.3.0 and later play each other. What only one side has is left out for the match: the newest controller reading of v0.4.0, and since 22 December the [port](port.md#what-has-been-checked).
+
 **Rollback.** Since v0.4.0 both pages have a **Rollback** row, on to begin with, and the input delay starts at two frames instead of four. [Rollback](#rollback) hides the rest of the line, so the game answers sooner and does not stop to wait. It is each player's own choice: with it, you can also play someone on v0.3.x, whose game goes on waiting for every frame. If the picture hesitates, the host can raise the input delay to three or four: each frame of it saves both PCs a frame's work every time a guess was wrong. Rollback can also be turned off. The delay then goes back to four, unless you have set your own.
 
 ## Playing

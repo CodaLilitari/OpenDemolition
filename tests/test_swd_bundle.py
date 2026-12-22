@@ -29,9 +29,12 @@ class BundleTests(unittest.TestCase):
             work = Path(tmp)
             tag = "v0.3.0"
             game, kit = work / "game.tar", work / "kit.tar"
+            code = sorted(path.name for path in (ROOT / "port").glob("*.c"))
+            self.assertGreater(len(code), 1)
             make_tar(game, {"VERSION.txt": tag.encode(),
                             "tools/swd_bundle_play.py": (ROOT / "tools/swd_bundle_play.py").read_bytes(),
-                            "native/player.csv": (ROOT / "native/player.csv").read_bytes()})
+                            "native/player.csv": (ROOT / "native/player.csv").read_bytes(),
+                            **{f"port/{name}": b"" for name in ("notes.h", *code)}})
             probe = b"def main(args):\n    print(*args, sep='\\n')\n"
             make_tar(kit, {"tools/play.py": probe})
             root = work / f"OpenDemolition-{tag}-source"
@@ -50,11 +53,15 @@ class BundleTests(unittest.TestCase):
                       "Star Wars: Demolition (Dreamcast US V1.001)", "--gui"]
             menu, pad = ([flag for pair in (("--overrides", f"{name}-us-v1.001.csv"), ("--native", f"swd_{name}.c"))
                           for flag in (pair[0], str(root / "native" / pair[1]))] for name in ("online", "pad"))
+            port = ["--overrides", str(root / "native/port-us-v1.001.csv")]
+            port += [arg for name in code for arg in ("--native", str(root / "port" / name))]
             lenient = ["--allow-warnings"]
-            self.assertEqual(invoke(legacy), legacy + menu + pad + lenient)                       # v0.2.0
-            self.assertEqual(invoke(legacy + menu), legacy + menu + pad + lenient)                # v0.3.0
-            self.assertEqual(invoke(legacy + menu + lenient), legacy + menu + lenient + pad)      # v0.3.1
-            self.assertEqual(invoke(legacy + menu + pad + lenient), legacy + menu + pad + lenient)    # this one
+            self.assertEqual(invoke(legacy), legacy + menu + pad + port + lenient)                  # v0.2.0
+            self.assertEqual(invoke(legacy + menu), legacy + menu + pad + port + lenient)           # v0.3.0
+            self.assertEqual(invoke(legacy + menu + lenient), legacy + menu + lenient + pad + port)     # v0.3.1
+            self.assertEqual(invoke(legacy + menu + pad + lenient), legacy + menu + pad + lenient + port)   # v0.4.0
+            whole = legacy + menu + pad + port + lenient                                                # this one
+            self.assertEqual(invoke(whole), whole)
             for own in (["--native=custom.c"], ["--native", "custom.c"], menu + ["--native", "custom.c"]):
                 self.assertEqual(invoke(legacy + own), legacy + own + lenient)
             self.assertEqual(invoke(["game.bin"]), ["game.bin"])

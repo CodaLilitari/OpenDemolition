@@ -2,9 +2,9 @@
 
 An installed release updates by running its own installer against the new ZIP's
 toolkit, and asks only for what it knew of: v0.2.0's names none of our native code,
-v0.3.0's and v0.3.1's the Online menu alone, and neither v0.2.0's nor v0.3.0's asks
-for a build that goes on past compiler warnings. This adds the rest of what this
-release's native/player.csv lists.
+v0.3.0's and v0.3.1's the Online menu alone, v0.4.0's nothing in port/, and neither
+v0.2.0's nor v0.3.0's asks for a build that goes on past compiler warnings. This adds
+the rest of what this release's native/player.csv lists, and the port (docs/port.md).
 Keep Katana's original script beside this one, unchanged, as katana_play.py.
 """
 
@@ -22,14 +22,17 @@ def build_args(args, root):
     if not any(args[i:i + len(installer)] == installer for i in range(len(args))):
         return args
     with (root / "native/player.csv").open(encoding="ascii", newline="") as listing:
-        ours = [(flag, row[column]) for row in csv.DictReader(listing) for flag, column in zip(FLAGS, ("table", "code"))]
+        ours = [(flag, root / "native" / row[column]) for row in csv.DictReader(listing)
+                for flag, column in zip(FLAGS, ("table", "code"))]
+    ours += [("--overrides", root / "native/port-us-v1.001.csv")]
+    ours += [("--native", path) for path in sorted((root / "port").glob("*.c"))]
     given = [Path(args[i + 1]).name for i, a in enumerate(args[:-1]) if a in FLAGS]
     given += [Path(a.split("=", 1)[1]).name for a in args if a.split("=", 1)[0] in FLAGS and "=" in a]
     # Someone's own choice of native code stays as it is.
-    if set(given) <= {name for _, name in ours}:
-        for flag, name in ours:
-            if name not in given:
-                args.extend([flag, str(root / "native" / name)])
+    if set(given) <= {path.name for _, path in ours}:
+        for flag, path in ours:
+            if path.name not in given:
+                args.extend([flag, str(path)])
     if "--allow-warnings" not in args:
         args.append("--allow-warnings")
     return args

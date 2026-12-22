@@ -164,6 +164,17 @@ def _native(source):
             args.extend([flag, path])
     if not args:
         raise InstallError("native/player.csv is empty. Restore the complete OpenDemolition source bundle.")
+    # The port: routines of the game that are in C (docs/port.md). It cannot be in the list, because the
+    # installers up to v0.4.0's read that too when they update, and take only files that are directly in
+    # native/. For them swd_bundle_play.py adds the port. A source from before v0.5.0 has none.
+    table, code = source / "native/port-us-v1.001.csv", sorted((source / "port").glob("*.c"))
+    if table.is_file() != bool(code):
+        raise InstallError("Missing native/port-us-v1.001.csv or the files of port/. "
+                           "Restore the complete OpenDemolition source bundle.")
+    if code:
+        args.extend(["--overrides", table])
+        for path in code:
+            args.extend(["--native", path])
     return args
 
 

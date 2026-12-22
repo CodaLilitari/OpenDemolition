@@ -1,4 +1,4 @@
-"""Compile the game's own native code the way the player is built: optimised, warnings as errors.
+"""Compile our own code for the game the way the player is built: optimised, warnings as errors.
 
 v0.3.0 could not be built with GCC 10 or later on Linux. GCC warned about text that might be
 cut in native/swd_online.c, a warning it only gives at -O2, and the menu tests compile without
@@ -36,8 +36,8 @@ def compilers():
 @unittest.skipUnless((INCLUDE / "kr/kr.h").is_file() and compilers(), "needs a C compiler and Katana's headers")
 class NativeBuild(unittest.TestCase):
     def test_every_native_file_compiles_without_a_warning(self):
-        sources = sorted((ROOT / "native").glob("*.c"))
-        self.assertIn("swd_online.c", [path.name for path in sources])
+        sources = sorted((ROOT / "native").glob("*.c")) + sorted((ROOT / "port").glob("*.c"))
+        self.assertLessEqual({"swd_online.c", "terrain.c"}, {path.name for path in sources})
         with tempfile.TemporaryDirectory() as tmp:
             for cc in compilers():
                 for source in sources:

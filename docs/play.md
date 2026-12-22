@@ -77,7 +77,7 @@ git -C katana-recomp archive --output=../../release/katana.tar HEAD
 python -B tools/swd_bundle.py ../release/game.tar ../release/katana.tar ../release/OpenDemolition-v0.4.0-source.zip
 ```
 
-The ZIP must match `VERSION.txt`. An installed release updates by calling the new bundle's `katana-recomp/tools/play.py` with its own older arguments. The ZIP places [a compatibility script](../tools/swd_bundle_play.py) there and preserves the original toolkit script as `katana_play.py` beside it. For the installers' calls only, the script adds what they leave out: whatever [`native/player.csv`](../native/player.csv) lists that they did not know of, and `--allow-warnings` for v0.2.0 and v0.3.0. That list says which of our own code goes into a player; add a table and its C file there to ship them. [Tests](../tests/test_swd_bundle.py) cover each installer. GitHub's automatic source archives omit the toolkit.
+The ZIP must match `VERSION.txt`. An installed release updates by calling the new bundle's `katana-recomp/tools/play.py` with its own older arguments. The ZIP places [a compatibility script](../tools/swd_bundle_play.py) there and preserves the original toolkit script as `katana_play.py` beside it. For the installers' calls only, the script adds what they leave out: whatever [`native/player.csv`](../native/player.csv) lists that they did not know of, and `--allow-warnings` for v0.2.0 and v0.3.0. That list says which of our own code goes into a player; add a table and its C file there to ship them. The [port](port.md) is not in the list, because installers up to v0.4.0's refuse files outside `native/` there; the script and the installer add `native/port-us-v1.001.csv` and `port/*.c` themselves. [Tests](../tests/test_swd_bundle.py) cover each installer. GitHub's automatic source archives omit the toolkit.
 
 Tag the release commit, make the GitHub release as a draft with the ZIP and a `SHA256SUMS.txt`, compare the digest GitHub reports with your own, and only then publish it as the latest release. The updater reads the latest stable release and nothing else, so it never sees one without its ZIP.
 
@@ -85,7 +85,7 @@ For offline automation, see [agent controls and MCP](agent.md).
 
 ## Build and run
 
-These developer commands build the baseline player without the game-specific Online menu. Use [one-time setup](#one-time-setup) for the release player.
+These developer commands build the baseline player without the game-specific Online menu and without the [port](port.md#working-on-it). Use [one-time setup](#one-time-setup) for the release player.
 
 You need the boot file and tracks from [Build once](startup.md#build-once), Python 3.10+, GCC or Clang, and [SDL3](https://github.com/libsdl-org/SDL/releases) development files (see [Katana's notes for each platform](https://github.com/CodaLilitari/katana-recomp/blob/main/docs/play.md#build-and-run)).
 

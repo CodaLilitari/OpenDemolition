@@ -16,7 +16,8 @@ import swd_install as setup  # noqa: E402
 
 
 NATIVE = Path(__file__).resolve().parents[1] / "native"
-NATIVE_FILES = ("online-us-v1.001.csv", "swd_online.c", "pad-us-v1.001.csv", "swd_pad.c")
+NATIVE_FILES = ("online-us-v1.001.csv", "swd_online.c", "pad-us-v1.001.csv", "swd_pad.c", "port-us-v1.001.csv")
+PORT_FILES = ("ground.c", "sky.c")
 
 
 # Test images contain only the synthetic boot bytes. The tools are separate
@@ -47,8 +48,9 @@ assert Path(value('--cc')).is_absolute()
 assert value('--name') == 'OpenDemolition'
 native = Path(__file__).resolve().parents[2] / 'native'
 given = {f: [Path(args[i + 1]) for i, a in enumerate(args) if a == f] for f in ('--overrides', '--native')}
-assert given['--overrides'] == [native / f'{name}-us-v1.001.csv' for name in ('online', 'pad')]
-assert given['--native'] == [native / f'swd_{name}.c' for name in ('online', 'pad')]
+names, port = ('online', 'pad'), sorted((native.parent / 'port').glob('*.c'))
+assert given['--overrides'] == [native / f'{name}-us-v1.001.csv' for name in names + ('port',) * bool(port)]
+assert given['--native'] == [native / f'swd_{name}.c' for name in names] + port
 assert all(path.is_file() for paths in given.values() for path in paths)
 assert '--scale' not in args and '--fullscreen' not in args
 assert args.count('--allow-warnings') == 1
@@ -80,11 +82,13 @@ class Install(unittest.TestCase):
             path = self.sdk / name
             path.parent.mkdir(parents=True, exist_ok=True)
             path.touch()
-        for path in (self.tools, self.root / "data", self.root / "play", self.root / "native"):
+        for path in (self.tools, self.root / "data", self.root / "play", self.root / "native", self.root / "port"):
             path.mkdir(parents=True)
         shutil.copyfile(NATIVE / "player.csv", self.root / "native/player.csv")
         for name in NATIVE_FILES:
             (self.root / "native" / name).touch()
+        for name in (*PORT_FILES, "swd_port.h"):
+            (self.root / "port" / name).touch()
         (self.root / "play/controls.txt").write_text("standard controls", encoding="utf-8")
         boot = {"sha256": hashlib.sha256(self.image.read_bytes()).hexdigest()}
         (self.root / "data/known-files.json").write_text(
@@ -169,6 +173,15 @@ class Install(unittest.TestCase):
                 self.assertFalse(setup.player_path(self.folder).exists())
                 self.assertFalse((self.folder / setup.VERSION).exists())
                 path.write_bytes(kept)
+
+    def test_a_port_is_whole_or_not_there(self):
+        table, folder = self.root / "native/port-us-v1.001.csv", self.root / "port"
+        for name in PORT_FILES:
+            (folder / name).unlink()
+        with self.assertRaisesRegex(setup.InstallError, "files of port/"):
+            self.install()
+        table.unlink()                      # as in a release from before v0.5.0
+        self.assertEqual(self.install().read_bytes(), b"local player")
 
     def test_native_list_must_name_files_beside_it(self):
         listing = self.root / "native/player.csv"

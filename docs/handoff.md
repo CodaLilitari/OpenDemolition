@@ -17,6 +17,14 @@ Andrei wants a port, not "a glorified emulation". The two public Dreamcast recom
 
 ## Where things stand
 
+**The port has begun (Red, 22 December).** Andrei said to start on 22 December. [port.md](port.md) is the page to read: what is C, how to go on, what has been checked. The tools are Katana's, so OpenMKGold can use them too ([its page](https://github.com/CodaLilitari/katana-recomp/blob/main/docs/port.md)). In short:
+
+- **17 of 1,120 routines are C**, the whole ground of an arena. All 3,703,609 calls compared are right, and every frame of the 21 runs is the same.
+- **It is in every player built from this source**, but not in a release yet. A match between this source and v0.4.0 runs the recompiled routines on both sides, so nobody has to update.
+- **After any change in `port/`** run `python3 -B tools/swd_port.py table`. `tests/test_port.py` fails if that was forgotten.
+- **The port must not go into `native/player.csv`**: an installed v0.4.0 could not update any more ([play.md](play.md#updates)).
+- **The order:** the other 27 routines that talk to the graphics chip themselves, then upwards.
+
 **Released as source: v0.1.0, v0.2.0 and v0.3.0 (Coda, 19 December), v0.3.1 (Red, 21 December) and v0.4.0 (Red, 22 December)**, on [GitHub](https://github.com/CodaLilitari/OpenDemolition/releases). A player downloads the source and the toolkit; a [setup window](play.md#one-time-setup) checks their own US V1.001 image, builds the player on their computer and keeps it there. So nothing that is published holds the game's data or its recompiled code, which was Red's worry about shipping an executable. v0.2.0 brought the setup window, optional updates and an [offline driver for agents](agent.md); v0.3.0 brought [Online](online.md#in-game-online-menu) on the main menu, for hosting and joining. v0.3.1 builds with GCC on Linux, which v0.3.0 did not, and changes nothing else for a player. It carries Katana 9391728, whose other changes since v0.3.0 (optional network features, and a game's menu kept open during a match) this game does not use, so the two versions play each other. v0.4.0 has [rollback](online.md#rollback) in the Online menu, gives the game the [newest controller reading](controls.md#the-game-acts-on-old-readings) and keeps a steadier beat. It carries Katana 757c494 and plays v0.3.x. **On 18 December Andrei set the end state**: a [true port](roadmap.md#end-state-a-true-port), with the recompiled game code itself replaced by readable native source.
 
 **Red checked v0.3.0 (21 December, Linux).** The published ZIP matches its checksum and, line endings aside, the repository at its tag. All 21 reference cases are the same byte for byte on Katana 8bf9602. A player built from the ZIP reached a battle in all eight arenas, and online it stayed in step with a build made by another compiler, in lockstep and with rollback ([online.md](online.md#what-has-been-tested)). What was wrong:
@@ -40,7 +48,7 @@ The logs of all three runs are on Andrei's PC in `Downloads\OpenDemolition-play\
 
 Red's cloud session can push branches, but GitHub tags and releases are refused there. For v0.3.1 and v0.4.0 the release commit went to a branch, and Andrei had Red publish it from GitHub's website in his Chrome, which made the tag; main was then moved up to it. The browser tool uploads 3.8 MB at a time, so the ZIP goes up in two pieces that are joined in the page. Compare the SHA-256 there and in the saved draft before publishing.
 
-**Next, as Red sees it:**
+**Next, besides the port, as Red sees it:**
 
 1. The native file and save libraries in the setup window's build. Players with and without them would fall out of step. The newest reading got a [feature bit](../native/swd_features.h), which both must offer; a whole library cannot be switched off for a match so easily, and may need a revision (`kr_overlay_register_net_features`), which keeps the two builds apart.
 2. The lobby and relay, so that nobody shares an address or forwards a port.
