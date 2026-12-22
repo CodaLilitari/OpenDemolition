@@ -91,17 +91,6 @@ void swd_free(kr_ctx *c, uint32_t memory) {
     CALL(0x8C0BDC40u);
 }
 
-void swd_open(kr_ctx *c, uint32_t name) {
-    c->r[4] = name;
-    CALL(0x8C0BCAA0u);
-}
-void swd_read(kr_ctx *c, uint32_t to, uint32_t bytes) {
-    c->r[4] = to;
-    c->r[5] = bytes;
-    CALL(0x8C0BCCA0u);
-}
-void swd_close(kr_ctx *c) { CALL(0x8C0BCB80u); }
-
 uint32_t swd_timer(kr_ctx *c) {
     ENTER(0x8c02d09eu);
     return ~kr_read32(c, TIMER);

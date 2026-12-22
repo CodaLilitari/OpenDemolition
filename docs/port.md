@@ -2,7 +2,7 @@
 
 Started 22 December 2026. This page is about replacing the recompiled game with code of our own, the [true port](roadmap.md#end-state-a-true-port) Andrei set as the goal. How a routine in C fits into the recompiled game, what it has to respect and how it is checked is the same for every game, and [Katana's page](https://github.com/CodaLilitari/katana-recomp/blob/main/docs/port.md) has it. This one has what is Demolition's own.
 
-Luxoflux's code is 1,120 routines, 439,388 bytes. Another 339 (34,868 bytes) are in the program too, but nothing leads to them. So far **335 routines, 76,168 bytes (17.3%), are C** in [`port/`](../port). `python3 -B tools/swd_port.py coverage` counts again.
+Luxoflux's code is 1,120 routines, 439,388 bytes. Another 339 (34,868 bytes) are in the program too, but nothing leads to them. So far **331 routines, 75,176 bytes (17.1%), are C** in [`port/`](../port). `python3 -B tools/swd_port.py coverage` counts again.
 
 | File | What it does | Routines |
 | --- | --- | ---: |
@@ -16,7 +16,7 @@ Luxoflux's code is 1,120 routines, 439,388 bytes. Another 339 (34,868 bytes) are
 | [`collision.c`](../port/collision.c) | What bumps into what, where, and what one can stand on | 18 |
 | [`ways.c`](../port/ways.c) | How something finds its way over the map | 15 |
 | [`damage.c`](../port/damage.c) | Strength, and what takes it away | 4 |
-| [`files.c`](../port/files.c) | Reading kits from the game's files | 7 |
+| [`files.c`](../port/files.c) | Numbers in the game's files | 3 |
 | [`scene.c`](../port/scene.c) | Which things are in a view, how near they are, skins, shadows, the layers of a view | 15 |
 | [`models.c`](../port/models.c) | Drawing a model: its points, the light on them, plain, textured and shiny parts, and what comes too near the eye | 34 |
 | [`late.c`](../port/late.c) | The store for what can be seen through, sorted by nearness | 4 |
@@ -26,7 +26,7 @@ Luxoflux's code is 1,120 routines, 439,388 bytes. Another 339 (34,868 bytes) are
 | [`graphics.c`](../port/graphics.c) | The camera, the lights, describing polygons, sending strips of them through the store queues | 9 |
 | [`library.c`](../port/library.c) | What the port calls in the libraries the game was linked with |  |
 
-It is on in every player that is built from this source, and nothing about the game changes. It is faster: a frame played again takes 1.7 to 1.8 ms with it and 2.4 to 2.5 ms without, measured in turns on the cloud workspace during a battle on Tatooine.
+It is on in every player that is built from this source, and nothing about the game changes. It is faster: a frame played again takes 1.7 to 1.9 ms with it and 2.5 to 2.6 ms without, measured in turns on the cloud workspace during a battle on Tatooine.
 
 ## What the game's code is like
 
@@ -91,17 +91,24 @@ The setup window's player has the port. By hand, add it to the [build command](p
 
 The [clean-room rules](../AGENTS.md#clean-room-no-gpl-code) hold here too. Decompiled code does not come into this repository: a routine is written anew from what it does, in our own words and order wherever the result allows it.
 
+### What may not be C yet
+
+**Whatever waits for something while frames go by.** Online a player goes back a few frames when a guess was wrong, and nothing can go back into the middle of a C function ([why](https://github.com/CodaLilitari/katana-recomp/blob/main/docs/port.md#what-the-c-has-to-respect)). `runs` fails if a routine does that, and names it. So these stay recompiled:
+
+- **Reading files** (`0x8C079480`, `0x8C079560`, `0x8C0795C0`, `0x8C079720`: chunks and kits) and everything that loads an arena or a menu with them. The four were C for an hour on 22 December, passed every comparison, and ended the first online match after eight seconds. They are in [commit 76431af](https://github.com/CodaLilitari/OpenDemolition/blob/76431af/port/files.c) and can come back when the native file library reads without waiting ([files.md](files.md)).
+- **Menus and the main loop.** For these the game will have to run on a stack of its own that a checkpoint can keep. That is work in Katana, and nothing before it depends on it.
+
 ## What has been checked
 
 22 December 2026, on Linux with GCC 13.3, in the [21 reference runs](startup.md):
 
 | | Result |
 | --- | --- |
-| Calls compared with the original | 20,990,044 in 292 of the 335 routines, 0 differences |
+| Calls compared with the original | 20,990,044 in 288 of the 331 routines and in four that have [gone again](#what-may-not-be-c-yet), 0 differences |
 | Of those, with an interrupt or a timer in between | 3,241,264 |
 | Calls that took another time | 0 |
 | Memory written without marking its page | 0 |
-| All 21 runs with the C and without | Every frame the same, at the same cycle, and the same sent to the graphics chip. While an arena loads, up to 183 frames have [another stack in use](https://github.com/CodaLilitari/katana-recomp/blob/main/docs/port.md#the-tools), as they must: C is waiting there. |
+| All 21 runs with the C and without | Every frame the same, at the same cycle, and the same sent to the graphics chip. |
 
 **No run reaches the other 43, so they have not been compared.** Most are small, and near relatives of one that has been:
 
@@ -116,11 +123,11 @@ The [clean-room rules](../AGENTS.md#clean-room-no-gpl-code) hold here too. Decom
 | `flat.c` | `8C0BDEC0`, `8C0BE180` (two ways to draw a rectangle) |
 | Others | `8C058B00` (gives the ground back when an arena is left; `tests/test_port_ground.c` runs it on a made-up arena), `8C0565E0` (an upright line in a text), `8C08D060` (gives a shadow back), `8C0791E0` (the method of what nothing happens to) |
 
-Online, in matches of 4,900 frames set up in the Online menu, with rollback, over a line that delays and loses packets. This was with the first 17 routines:
+Online, in matches of 4,900 frames set up in the Online menu, with rollback, over a line that delays and loses packets, on one PC:
 
 | Host | Guest | The C ran | Result |
 | --- | --- | --- | --- |
-| this source | this source | on both | The two games are the same at every frame (170 ms each way, give or take 80, 5% lost). |
+| this source | this source | on both | The two games are the same at every frame (170 ms each way, give or take 80, 5% lost, and nothing at all for 300 ms every four seconds). |
 | this source | v0.4.0 | on neither | Both have the game that v0.4.0 has in lockstep, at every frame (80 ms, give or take 25, 2% lost). |
 | v0.4.0 | this source | on neither | The same |
 

@@ -27,9 +27,4 @@ uint32_t swd_timer_between(kr_ctx *c, uint32_t before, uint32_t after);
 uint32_t swd_allocate(kr_ctx *c, uint32_t bytes);
 uint32_t swd_allocate_cleared(kr_ctx *c, uint32_t bytes);
 
-/* One file at a time. All of these take addresses. */
-void swd_open(kr_ctx *c, uint32_t name);
-void swd_read(kr_ctx *c, uint32_t to, uint32_t bytes);
-void swd_close(kr_ctx *c);
-
 #endif
