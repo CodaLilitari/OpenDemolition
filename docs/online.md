@@ -30,6 +30,8 @@ Use arrows to move and Enter to confirm. Highlight a number to type a replacemen
 
 The [game-specific menu hooks](../native/swd_online.c) use the disc's own label renderer. They leave the original menu in place during a match, in classic mode and in the isolated offline agent driver. The menu starts a direct UDP session with input delay. The [command line](#playing) also supports advanced options.
 
+**Rollback in the menu, for v0.4.0 (not released yet).** In the repository both pages have a **Rollback** row, on to begin with, and the input delay starts at two frames instead of four. [Rollback](#rollback) hides the rest of the line, so the game answers sooner and does not stop to wait. It is each player's own choice: with it, you can also play someone on v0.3.x, whose game goes on waiting for every frame. If the picture hesitates on a slow PC, turn it off. The delay then goes back to four, unless you have set your own.
+
 ## Playing
 
 The following terminal commands are an alternative to the in-game menus. Skip them if you chose **Host Game** or **Join Game** above.
@@ -62,7 +64,20 @@ Two Linux players used the in-game Host Game and Join Game options on an isolate
 
 Two Windows players built with v0.2.0 ran 4,760 frames over local UDP with four frames of input delay. All 4,759 recorded state fingerprints matched. Both players drew the same split-screen battle at render request 3,800 and wrote no VMU saves. These checks used one computer. A match between separate PCs remains unverified.
 
-On 21 December v0.3.1 (GCC 13.3) and the released v0.3.0 (Clang 18) played each other on one Linux computer, each hosting once. Both matches were set up in the Online menu, with the host's address entered digit by digit, and then followed the [two-player route](#what-has-been-checked) below. The two players had the same fingerprint at all 4,899 frames. With `--rollback 8` on both and every packet held back 60 to 80 ms, the host rolled back 2 times and the guest 18, and every frame ended as in lockstep. The same keys pressed in both versions gave the same 29 pictures of the menu's pages, byte for byte. The Online menu does not offer rollback yet; the [command line](#rollback) does.
+On 21 December v0.3.1 (GCC 13.3) and the released v0.3.0 (Clang 18) played each other on one Linux computer, each hosting once. Both matches were set up in the Online menu, with the host's address entered digit by digit, and then followed the [two-player route](#what-has-been-checked) below. The two players had the same fingerprint at all 4,899 frames. With `--rollback 8` on both and every packet held back 60 to 80 ms, the host rolled back 2 times and the guest 18, and every frame ended as in lockstep. The same keys pressed in both versions gave the same 29 pictures of the menu's pages, byte for byte. The Online menu of v0.3.x does not offer rollback; the [command line](#rollback) does.
+
+**Rollback from the menu** was checked the same day, for v0.4.0, on the same computer with GCC 13.3. Every match was set up in the Online menu and followed the same route. A small program between the two players held every packet back and lost some:
+
+| Host, guest | The line, each way | Packets lost | Rollbacks (host, guest) | Most frames played again at once |
+| --- | --- | --- | --- | ---: |
+| v0.4.0, v0.4.0 | about 1 frame | 0.5% | 10, 13 | 9 |
+| v0.4.0, v0.4.0 | 3 to 4 frames | 2% | 4, 14 | 9 |
+| v0.4.0, v0.4.0 | 7 to 10 frames | 5%, and all of them for 300 ms every 4 seconds | 12, 24 | 9 |
+| v0.4.0, v0.3.1 | 3 to 4 frames | 2% | 12, waits instead | 8 |
+| v0.3.1, v0.4.0 | 3 to 4 frames | 2% | waits instead, 23 | 9 |
+| v0.4.0 with rollback turned off, both | 3 to 4 frames | 2% | none | |
+
+In all six the two players had the same fingerprint at every frame, the same as lockstep with that delay, and drew the same two frames of the battle byte for byte. A frame took about 25 ms here, with two games and their graphics on two processor cores. At 60 frames a second the three lines are about 20, 60 and 140 ms each way. In a seventh match, timed without writing fingerprints, a frame played again took 3 to 5 ms and the longest stall to catch up was 50 ms. A desktop PC should need a good deal less; `last-run.log` says how long yours took. Nobody has played this between two PCs yet.
 
 Earlier Linux and Windows tests also compared game state with simulated latency. See [rollback](#rollback) and [the Katana network protocol](https://github.com/CodaLilitari/katana-recomp/blob/main/docs/online.md) for details.
 

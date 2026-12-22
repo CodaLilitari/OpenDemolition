@@ -33,7 +33,7 @@ Utilisez la même version et les mêmes options. Les essais en [écran partagé]
 Le joueur 1 (l’hôte) communique en privé son IPv4 locale si vous êtes sur le même réseau ou son IPv4 publique si vous jouez par Internet. Dans ce dernier cas, l’hôte devra peut-être rediriger le port UDP `7845` du routeur vers son PC. `127.0.0.1` désigne votre propre ordinateur.
 
 1. Dans le menu principal, les deux joueurs choisissent [**Online**](screenshots/online-main.png), juste sous **Multi Player Games**.
-2. **Le joueur 1** choisit [**Host Game**](screenshots/online-host.png), laisse **Port** à `7845` et **Input Delay** à `4`, puis valide avec **Host Game**. Le jeu redémarre. L’écran peut rester noir jusqu’à la connexion du joueur 2.
+2. **Le joueur 1** choisit [**Host Game**](screenshots/online-host.png), laisse les réglages tels quels, puis valide avec **Host Game**. Le jeu redémarre. L’écran peut rester noir jusqu’à la connexion du joueur 2.
 3. **Le joueur 2** choisit [**Join Game**](screenshots/online-join.png), saisit uniquement l’adresse IPv4 de l’hôte dans **Host IP** et `7845` dans **Port**, puis valide avec **Join Game**.
 
 Naviguez avec les flèches et validez avec **Entrée**. À la manette, **A** active la saisie. Choisissez le chiffre avec gauche ou droite, puis modifiez-le avec haut ou bas. **A** valide, **B** annule.

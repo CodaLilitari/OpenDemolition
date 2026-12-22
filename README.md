@@ -35,7 +35,7 @@ Select **Online** on the main menu, just below **Multi Player Games**. Each play
 | ![Online selected between Multi Player Games and Tournament Chart](docs/screenshots/online-main.png) | ![Online submenu with Host Game, Join Game and Back](docs/screenshots/online-menu.png) |
 
 1. **Player 1** shares their IPv4 address privately. On the same network, use the host's local IPv4 address. On Windows, `ipconfig` lists it under the active adapter. For different networks, see [connecting over the internet](docs/online.md#connecting-over-the-internet).
-2. **Player 1** selects **Online → Host Game**. Leave **Port** at `7845` and **Input Delay** at `4`, then select **Host Game** to wait for Player 2.
+2. **Player 1** selects **Online → Host Game**. Keep the settings as they are, then select **Host Game** to wait for Player 2.
 3. **Player 2** selects **Online → Join Game**. Type the host's IPv4 address in **Host IP**. Enter the port separately. On a controller, press A to edit digits, move left or right, change digits with up or down and press A to accept. Choose **Join Game**.
 4. The game restarts to connect. Player 1 chooses **Yes** to continue without saving, then **2 PLAYER GAMES → Battle Versus**. Each player picks a driver. Both PCs show the same split screen.
 

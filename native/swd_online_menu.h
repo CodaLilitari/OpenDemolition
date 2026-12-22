@@ -11,13 +11,19 @@
 #include <string.h>
 
 enum page { MAIN, ONLINE, HOST_GAME, JOIN_GAME };
-enum field { HOST, JOIN, BACK, ADDRESS, PORT, DELAY, START };
+enum field { HOST, JOIN, BACK, ADDRESS, PORT, DELAY, ROLLBACK, START };
+
+/* The usual settings. With rollback a frame waits for no one: up to ROLLBACK_FRAMES of the
+ * other player's input are guessed and played again if the guess was wrong, so a short
+ * delay is enough. Without it the delay alone has to cover the line. */
+enum { ROLLBACK_FRAMES = 8, ROLLBACK_DELAY = 2, LOCKSTEP_DELAY = 4 };
 
 typedef struct {
     enum page page;
     int row;
     char address[16], port[6];
     unsigned delay;
+    int rollback;
     int replace, editing, digit, rejected;
     char digits[16];
     const char *error;
@@ -25,10 +31,10 @@ typedef struct {
 } swd_menu;
 
 static enum field item(const swd_menu *m) {
-    static const enum field pages[][4] = {
+    static const enum field pages[][5] = {
         [ONLINE]    = {HOST, JOIN, BACK},
-        [HOST_GAME] = {PORT, DELAY, START, BACK},
-        [JOIN_GAME] = {ADDRESS, PORT, START, BACK}
+        [HOST_GAME] = {PORT, DELAY, ROLLBACK, START, BACK},
+        [JOIN_GAME] = {ADDRESS, PORT, ROLLBACK, START, BACK}
     };
     return pages[m->page][m->row];
 }
@@ -40,6 +46,19 @@ static void focus(swd_menu *m, enum page page, int row) {
     m->replace = 1;
     m->rejected = 0;
     m->error = NULL;
+}
+
+/* An accepted entry leads to the next one that must be filled in, or to the action. The
+ * optional rows are reached with up and down. */
+static void accepted(swd_menu *m) {
+    focus(m, m->page, item(m) == ADDRESS ? 1 : 3);
+}
+
+/* The usual delay follows the choice. One the player has set stays. */
+static void switch_rollback(swd_menu *m) {
+    int usual = m->delay == (m->rollback ? ROLLBACK_DELAY : LOCKSTEP_DELAY);
+    m->rollback = !m->rollback;
+    if (usual) m->delay = m->rollback ? ROLLBACK_DELAY : LOCKSTEP_DELAY;
 }
 
 /* Always hand the resolver four decimal octets. In particular, 010 from
@@ -98,7 +117,7 @@ static void digit_key(swd_menu *m, unsigned key) {
             if (!n || n > 65535) { m->error = "PORT 1 TO 65535"; return; }
             snprintf(m->port, sizeof m->port, "%u", n);
         }
-        focus(m, m->page, m->row + 1);
+        accepted(m);
         return;
     }
     m->error = NULL;
@@ -157,7 +176,8 @@ static int start_session(swd_menu *m) {
         request.mode = KR_ONLINE_JOIN;
         snprintf(request.addr, sizeof request.addr, "%s:%u", host, port);
     }
-    /* Start both players from power-on. Lockstep uses the host's delay. */
+    if (m->rollback) request.rollback = ROLLBACK_FRAMES;
+    /* Start both players from power-on. Both use the host's delay; each has its own rollback. */
     kr_overlay_launch_online(&request);
     return 1;
 }
@@ -165,7 +185,7 @@ static int start_session(swd_menu *m) {
 static void menu_key(swd_menu *m, unsigned key, int pad) {
     if (m->page == MAIN) return;
     enum field field = item(m);
-    int count = m->page == ONLINE ? 3 : 4;
+    int count = m->page == ONLINE ? 3 : 5;
     int numeric = field == ADDRESS || field == PORT;
     int direction = key == KR_OVK_LEFT || key == KR_OVK_UP ? -1 : 1;
     m->sound = key == KR_OVK_CONFIRM ? 7 : key == KR_OVK_BACK ? 1 : 0;
@@ -186,14 +206,16 @@ static void menu_key(swd_menu *m, unsigned key, int pad) {
         if (numeric) edit_digits(m);
         if (field == DELAY && ((direction < 0 && m->delay > 1) || (direction > 0 && m->delay < 30)))
             m->delay = (unsigned)((int)m->delay + direction);
+        if (field == ROLLBACK) switch_rollback(m);
     } else if (key == KR_OVK_CONFIRM) {
-        if (field == HOST) focus(m, HOST_GAME, 2);
+        if (field == HOST) focus(m, HOST_GAME, 3);
         else if (field == JOIN) focus(m, JOIN_GAME, 0);
         else if (field == START) start_session(m);
+        else if (field == ROLLBACK) switch_rollback(m);
         else if (numeric && pad) edit_digits(m);
         else if (field == ADDRESS && !ipv4(m->address, NULL, 0)) m->error = "CHECK IP ADDRESS";
         else if (field == PORT && !port_number(m->port)) m->error = "PORT 1 TO 65535";
-        else focus(m, m->page, m->row + 1);
+        else accepted(m);
     }
 }
 

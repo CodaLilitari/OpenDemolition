@@ -34,7 +34,7 @@ Usem a mesma versão e as mesmas opções. Os testes em [tela dividida](screensh
 P1 compartilha o endereço em particular. Na mesma rede, usem o IPv4 local de P1. Pela internet, usem o IPv4 público de P1. Nesse caso, talvez P1 precise encaminhar a porta UDP `7845` do roteador para o próprio computador. `127.0.0.1` aponta para a própria máquina.
 
 1. No menu principal, os dois escolhem [**Online**](screenshots/online-main.png), logo abaixo de **Multi Player Games**.
-2. **P1** escolhe [**Host Game**](screenshots/online-host.png), mantém **Port** em `7845` e **Input Delay** em `4` e confirma em **Host Game**. O jogo reinicia. A tela pode ficar preta até P2 entrar.
+2. **P1** escolhe [**Host Game**](screenshots/online-host.png), mantém as opções como estão e confirma em **Host Game**. O jogo reinicia. A tela pode ficar preta até P2 entrar.
 3. **P2** escolhe [**Join Game**](screenshots/online-join.png), digita apenas o IPv4 de P1 em **Host IP**, informa `7845` em **Port** e confirma em **Join Game**.
 
 Navegue com as setas e confirme com **Enter**. No controle, aperte **A** para editar. Escolha o dígito com esquerda ou direita e altere o valor com cima ou baixo. **A** confirma e **B** cancela.

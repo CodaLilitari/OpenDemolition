@@ -90,7 +90,7 @@
 - [x] Rollback (Katana 6d02665): the two-player route over 60 to 130 ms of line each way, up to 12 rollbacks, the same game as lockstep at every frame ([online.md](online.md#rollback))
 - [x] Keeping time with the other PC (Katana 25e6ae2): the longest rollback 3 frames instead of 7 on a 60 to 70 ms line
 - [x] Hosting and joining from the game's own [Online menu](online.md#in-game-online-menu) (v0.3.0), in lockstep
-- [ ] Rollback from that menu
+- [x] Rollback from that menu, on for both players to begin with, over lines that also lose packets, and against v0.3.1 (21 December, for v0.4.0)
 - [ ] A match between two PCs over the internet, with Andrei
 - [ ] Each player sees their own viewport full screen instead of a split screen
 - [ ] A lobby and relay: OpenMKGold has the server and Katana the player's side of the relay; this game's menu has neither yet

@@ -13,7 +13,7 @@ void kr_overlay_launch_online(const kr_online_launch_req *req) {
 }
 
 static swd_menu open_menu(void) {
-    swd_menu m = { .port = "7845", .delay = 4 };
+    swd_menu m = { .port = "7845", .delay = ROLLBACK_DELAY, .rollback = 1 };
     focus(&m, ONLINE, 0);
     launches = 0;
     return m;
@@ -38,27 +38,85 @@ static void host(void) {
     assert(m.page == HOST_GAME && item(&m) == START && !launches);
     menu_key(&m, KR_OVK_CONFIRM, 0);
     assert(launches == 1 && sent.mode == KR_ONLINE_HOST && sent.port == 7845);
-    assert(sent.delay == 4 && !sent.rollback && !sent.addr[0]);
+    assert(sent.delay == 2 && sent.rollback == 8 && !sent.addr[0]);
 
     m = open_menu();
     menu_key(&m, KR_OVK_CONFIRM, 1);
     menu_key(&m, KR_OVK_UP, 1);
+    menu_key(&m, KR_OVK_UP, 1);
+    assert(item(&m) == DELAY);
     for (int i = 0; i < 32; ++i) menu_key(&m, KR_OVK_LEFT, 1);
     assert(m.delay == 1);
     for (int i = 0; i < 32; ++i) menu_key(&m, KR_OVK_RIGHT, 1);
     assert(m.delay == 30);
     menu_key(&m, KR_OVK_UP, 1);
     type_number(&m, "65536");
-    menu_key(&m, KR_OVK_DOWN, 1);
-    menu_key(&m, KR_OVK_DOWN, 1);
+    for (int i = 0; i < 3; ++i) menu_key(&m, KR_OVK_DOWN, 1);
+    assert(item(&m) == START);
     menu_key(&m, KR_OVK_CONFIRM, 1);
     assert(!launches && m.error && item(&m) == PORT);
     menu_key(&m, KR_OVK_BACKSPACE, 0);
     type_number(&m, "5");
     menu_key(&m, KR_OVK_CONFIRM, 0);
-    menu_key(&m, KR_OVK_CONFIRM, 0);
+    assert(item(&m) == START && !launches);
     menu_key(&m, KR_OVK_CONFIRM, 0);
     assert(launches == 1 && sent.mode == KR_ONLINE_HOST && sent.port == 65535 && sent.delay == 30);
+    assert(sent.rollback == 8);
+}
+
+/* Both pages: on to begin with, switched by left, right, Enter and A, and never by going past. */
+static void rollback_row(enum page page, int pad) {
+    swd_menu m = open_menu();
+    int join = page == JOIN_GAME;
+    if (join) menu_key(&m, KR_OVK_DOWN, pad);
+    menu_key(&m, KR_OVK_CONFIRM, pad);
+    if (join) type_number(&m, "10.0.0.8");
+    while (item(&m) != ROLLBACK) menu_key(&m, KR_OVK_DOWN, pad);
+    assert(m.page == page && m.row == 2 && m.rollback && m.delay == 2);
+    unsigned keys[] = {KR_OVK_LEFT, KR_OVK_RIGHT, KR_OVK_CONFIRM, KR_OVK_RIGHT, KR_OVK_LEFT};
+    for (int i = 0; i < 5; ++i) {                      /* ends off */
+        menu_key(&m, keys[i], pad);
+        assert(m.rollback == i % 2 && item(&m) == ROLLBACK && !m.editing && !m.error);
+        assert(m.delay == (m.rollback ? 2u : 4u));     /* the usual delay follows */
+    }
+}
+
+static void rollback_launch(void) {
+    for (int join = 0; join < 2; ++join)
+        for (int off = 0; off < 2; ++off) {
+            swd_menu m = open_menu();
+            if (join) menu_key(&m, KR_OVK_DOWN, 0);
+            menu_key(&m, KR_OVK_CONFIRM, 0);
+            if (join) {
+                type_number(&m, "10.0.0.8");
+                menu_key(&m, KR_OVK_CONFIRM, 0);
+                menu_key(&m, KR_OVK_CONFIRM, 0);
+            }
+            assert(item(&m) == START && !launches);     /* nobody has to pass the choice */
+            menu_key(&m, KR_OVK_UP, 0);
+            if (off) menu_key(&m, KR_OVK_CONFIRM, 0);
+            menu_key(&m, KR_OVK_DOWN, 0);
+            menu_key(&m, KR_OVK_CONFIRM, 0);
+            assert(launches == 1 && sent.rollback == (off ? 0u : 8u));
+            assert(sent.mode == (join ? KR_ONLINE_JOIN : KR_ONLINE_HOST));
+            assert(sent.delay == (join ? 0u : off ? 4u : 2u));   /* a guest gets the host's */
+        }
+}
+
+/* A delay the player chose stays, whichever way rollback is switched. */
+static void own_delay(void) {
+    swd_menu m = open_menu();
+    menu_key(&m, KR_OVK_CONFIRM, 0);
+    while (item(&m) != DELAY) menu_key(&m, KR_OVK_UP, 0);
+    menu_key(&m, KR_OVK_RIGHT, 0);
+    assert(m.delay == 3);
+    menu_key(&m, KR_OVK_CONFIRM, 0);
+    assert(item(&m) == START);
+    menu_key(&m, KR_OVK_UP, 0);
+    menu_key(&m, KR_OVK_LEFT, 0);
+    assert(!m.rollback && m.delay == 3);
+    menu_key(&m, KR_OVK_LEFT, 0);
+    assert(m.rollback && m.delay == 3);
 }
 
 static void join_keyboard(void) {
@@ -69,8 +127,8 @@ static void join_keyboard(void) {
     type_number(&m, "10.0.0.256");
     menu_key(&m, KR_OVK_CONFIRM, 0);
     assert(m.error && item(&m) == ADDRESS);
-    menu_key(&m, KR_OVK_TAB, 0);
-    menu_key(&m, KR_OVK_TAB, 0);
+    for (int i = 0; i < 3; ++i) menu_key(&m, KR_OVK_TAB, 0);
+    assert(item(&m) == START);
     menu_key(&m, KR_OVK_CONFIRM, 0);
     assert(!launches && m.error && item(&m) == ADDRESS);
     type_number(&m, "010.000.008.001");
@@ -84,7 +142,7 @@ static void join_keyboard(void) {
     assert(item(&m) == START && !launches);
     menu_key(&m, KR_OVK_CONFIRM, 0);
     assert(launches == 1 && sent.mode == KR_ONLINE_JOIN && !strcmp(sent.addr, "10.0.8.1:7845"));
-    assert(!sent.delay && !sent.rollback);
+    assert(!sent.delay && sent.rollback == 8);
 }
 
 /* Never launch a valid-looking prefix, even if the player skips straight
@@ -95,22 +153,20 @@ static void reject_text(enum page page, const char *text) {
     if (join) menu_key(&m, KR_OVK_DOWN, 0);
     menu_key(&m, KR_OVK_CONFIRM, 0);
     if (!join) {
-        menu_key(&m, KR_OVK_DOWN, 0);
+        menu_key(&m, KR_OVK_DOWN, 0);           /* back, then round to the port */
         menu_key(&m, KR_OVK_DOWN, 0);
     }
     assert(m.page == page && item(&m) == (join ? ADDRESS : PORT));
     type_number(&m, text);
     assert(m.error);
     type_number(&m, join ? "10.0.0.1" : "7845");
-    menu_key(&m, KR_OVK_DOWN, 0);
-    menu_key(&m, KR_OVK_DOWN, 0);
+    for (int i = 0; i < 3; ++i) menu_key(&m, KR_OVK_DOWN, 0);
     assert(item(&m) == START);
     menu_key(&m, KR_OVK_CONFIRM, 0);
     assert(!launches && m.error && item(&m) == (join ? ADDRESS : PORT));
     menu_key(&m, KR_OVK_DELETE, 0);
     type_number(&m, join ? "10.0.0.8" : "8080");
-    menu_key(&m, KR_OVK_DOWN, 0);
-    menu_key(&m, KR_OVK_DOWN, 0);
+    for (int i = 0; i < 3; ++i) menu_key(&m, KR_OVK_DOWN, 0);
     menu_key(&m, KR_OVK_CONFIRM, 0);
     assert(launches == 1);
     if (join) assert(sent.mode == KR_ONLINE_JOIN && !strcmp(sent.addr, "10.0.0.8:7845"));
@@ -154,6 +210,12 @@ static void join_controller(void) {
 int main(void) {
     check_numbers();
     host();
+    for (int pad = 0; pad < 2; ++pad) {
+        rollback_row(HOST_GAME, pad);
+        rollback_row(JOIN_GAME, pad);
+    }
+    rollback_launch();
+    own_delay();
     join_keyboard();
     join_controller();
     reject_text(HOST_GAME, "100000");

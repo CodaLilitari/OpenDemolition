@@ -22,7 +22,7 @@ void kr_overlay_register(void (*draw)(void), int (*callback)(const kr_overlay_ev
     active = modal_fn;
 }
 void kr_overlay_launch_online(const kr_online_launch_req *req) {
-    assert(req->mode == KR_ONLINE_HOST && req->port == 7845 && req->delay == 4);
+    assert(req->mode == KR_ONLINE_HOST && req->port == 7845 && req->delay == 2 && req->rollback == 8);
     triggers++;
 }
 void f_8c069020(kr_ctx *c) { (void)c; ++original_calls; }
@@ -41,6 +41,11 @@ static void input(unsigned buttons) {
     cpu.r[5] = 0;
     kr_write32(&cpu, 0x8c1e9504u, buttons << 16);
     swd_main(&cpu);
+}
+static void type(const char *text) {
+    kr_overlay_event ev = { .type = KR_EV_TEXT };
+    snprintf(ev.text, sizeof ev.text, "%s", text);
+    assert(dispatch(&ev));
 }
 static void press(unsigned key) {
     kr_overlay_event ev = { .type = KR_EV_PAD_BTN, .key = key };
@@ -80,6 +85,15 @@ int main(int argc, char **argv) {
     assert(menu.page == JOIN_GAME);
     press(KR_OVK_BACK); press(KR_OVK_UP); press(KR_OVK_CONFIRM);
     assert(menu.page == HOST_GAME && !triggers);
+    press(KR_OVK_UP);
+    assert(item(&menu) == ROLLBACK && menu.rollback);
+    type("9");                                /* a digit is no entry on this row */
+    assert(!strcmp(menu.port, "7845") && menu.rollback && menu.delay == 2);
+    type("j");                                /* the keyboard's A */
+    assert(!menu.rollback && menu.delay == 4);
+    type(" ");
+    assert(menu.rollback && menu.delay == 2 && !triggers);
+    press(KR_OVK_DOWN);
     press(KR_OVK_CONFIRM);
     assert(triggers == 1);
     press(KR_OVK_BACK); press(KR_OVK_BACK);

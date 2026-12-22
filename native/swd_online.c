@@ -15,7 +15,7 @@ enum { SELECTED = 0x2a8, FIRST = 0x2ac, LAST = 0x2b0, TITLE = 0x2b4, POPUP = 0x2
 static const uint32_t TITLE_RETURN = 0x8c06981au, DIM_RETURN = 0x8c06988cu, LIT_RETURN = 0x8c069936u;
 enum { DIM = 0x403030, LIT = 0x808080, TIP = 0x605454 };
 
-static swd_menu menu = { .port = "7845", .delay = 4, .sound = -1 };
+static swd_menu menu = { .port = "7845", .delay = ROLLBACK_DELAY, .rollback = 1, .sound = -1 };
 /* The guest keeps its original row numbers. The extra stop between row 3
  * and row 4 is local UI state and is never present during network play. */
 static int on_online;
@@ -148,8 +148,9 @@ static void draw_page(kr_ctx *c) {
     snprintf(delay, sizeof delay, "INPUT DELAY   %u", m->delay);
     int host = m->page == HOST_GAME;
     const char *lines[] = {host ? port : ip, host ? delay : port,
+                           m->rollback ? "ROLLBACK   ON" : "ROLLBACK   OFF",
                            host ? "HOST GAME" : "JOIN GAME", "BACK"};
-    for (int i = 0; i < 4; ++i) label(c, lines[i], 50 + 18*i + (i >= 2 ? 6 : 0),
+    for (int i = 0; i < 5; ++i) label(c, lines[i], 46 + 16*i + (i >= 3 ? 6 : 0),
                                       m->row == i ? LIT : DIM);
     if (m->editing) {
         hint = "LEFT RIGHT   MOVE";
@@ -160,12 +161,15 @@ static void draw_page(kr_ctx *c) {
     } else if (current == DELAY) {
         hint = "LEFT RIGHT   CHANGE DELAY";
         detail = "IN FRAMES";
+    } else if (current == ROLLBACK) {
+        hint = m->rollback ? "KEEPS THE GAME SMOOTH" : "WAITS FOR THE OTHER PLAYER";
+        detail = m->rollback ? "LEFT RIGHT   TURN OFF" : "LEFT RIGHT   TURN ON";
     } else if (current == START) {
         hint = host ? "SHARE YOUR IP AND PORT" : "CONNECT TO PLAYER 1";
         detail = host ? "WAIT FOR PLAYER 2" : "HOST STARTS FIRST";
     }
-    label(c, m->error ? m->error : hint, 132, m->error ? LIT : TIP);
-    label(c, detail, 148, TIP);
+    label(c, m->error ? m->error : hint, 138, m->error ? LIT : TIP);
+    label(c, detail, 154, TIP);
 }
 
 /* Intercept only the three text calls in the main list's draw pass. The
