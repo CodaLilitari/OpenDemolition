@@ -59,12 +59,13 @@
 - [x] Play straight from the CHD or GDI image, checked against the build's boot file ([play.md](play.md#from-the-image), Katana 7dbe099)
 - [x] Releases for Windows and Linux that build the player from the player's own disc ([v0.1.0 to v0.3.1](https://github.com/CodaLilitari/OpenDemolition/releases), 19 to 21 December)
 - [x] A release that builds with GCC on Linux, the usual compiler there (v0.3.1)
-- [ ] The native file and save libraries and the newest controller reading in the player that setup builds; today it has the Online menu only
+- [x] The newest controller reading in the player that setup builds, with no press lost, and agreed between two players online (21 December, for v0.4.0)
+- [ ] The native file and save libraries in the player that setup builds
 
 ## Phase 3: quality of life
 
 - [x] [Keyboard, mouse and gamepad](controls.md): a layout for this game (`play/controls.txt`), rebinding by file, every gamepad connected, the mouse steering with the game's steering curve undone; staged keys and mouse reach the game exactly as a controller script does. Nobody has played with it yet
-- [x] Measure what each control does, how the game steers, and how old the controller readings are that it acts on ([controls.md](controls.md#steering)); `SWD_FRESH_INPUT` gives it the newest
+- [x] Measure what each control does, how the game steers, and how old the controller readings are that it acts on ([controls.md](controls.md#steering))
 - [ ] Hands on it: whether the layout and the mouse's settings feel right, on Windows, with a real gamepad
 - [x] [Two players](controls.md#two-players), split screen: a second controller in port B (Katana 2af2a47), the keyboard and a gamepad, checked end to end on Tatooine
 - [ ] Three and four players (MULTI PLAYER GAMES, untried), vibration

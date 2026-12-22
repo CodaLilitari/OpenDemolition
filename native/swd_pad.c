@@ -9,33 +9,76 @@
  * level. On the baseline's timing the Desert level is played on readings four blanks
  * old, 67 ms (docs/controls.md).
  *
- * native/pad-us-v1.001.csv puts this at the reader. Without SWD_FRESH_INPUT it runs the
- * game's own code. With it set the game is given the newest snapshot every time, so what
- * a player does reaches the game on the next pass whatever loading took. That is a
- * change to how the game behaves, which is why it has to be asked for.
+ * native/pad-us-v1.001.csv puts this at the reader. A player is given the newest snapshot
+ * every time, so what they do reaches the game on the next pass whatever loading took. A
+ * pass that took longer than a blank skips the snapshots before it; a button pressed and
+ * let go within those, or a trigger pulled and let go, is handed on with the newest, so
+ * that no press is lost. The game works out for itself what was pressed since its last pass.
+ *
+ * That changes how the game behaves, so it is left out where the game must be the
+ * original's: the headless checks (unless SWD_FRESH_INPUT is set, and not to 0), classic
+ * mode, and an online match with a player who does not have it (swd_features.h).
+ * SWD_FRESH_INPUT=0 leaves it out of a player too, and out of what it offers online.
  *
  * SPDX-License-Identifier: Apache-2.0 (with the project's AI Attribution Addendum)
  */
 #include "kr/kr.h"
+#include "kr/kr_overlay.h"
+#include "swd_features.h"
 
 #include <stdlib.h>
+#include <string.h>
 
 #define RING     0x8C1B6464u         /* eight snapshots of 0xD0 bytes: four ports of 52 */
+#define SNAPSHOT 0xD0u
+#define PORT     52u
+#define HELD     8u                  /* in a port: the buttons held, a bit each */
+#define TRIGGERS 24u                 /* the right and the left trigger, 16 bits each */
 #define READ_AT  0x8C0E4C8Cu         /* the snapshot the game takes next */
 #define WRITE_AT 0x8C0E4C90u         /* where the next one will be written */
 
 void f_8c04d820(kr_ctx *c);          /* the game's own reader */
 
+/* 1 or 0 if SWD_FRESH_INPUT says so, -1 if it does not. */
+static int asked(void) {
+    const char *set = getenv("SWD_FRESH_INPUT");
+    return set ? strcmp(set, "0") != 0 : -1;
+}
+
+static uint8_t offered(void) { return asked() != 0 ? SWD_NEWEST_READING : 0; }
+
+/* Before the game starts, and before a connection is made. */
+__attribute__((constructor)) static void offer(void) { kr_overlay_register_net_features(0, offered); }
+
+static int newest_wanted(void) {
+    if (kr_overlay_is_online()) return (kr_overlay_net_features() & SWD_NEWEST_READING) != 0;
+    if (asked() >= 0) return asked();
+    return kr_overlay_is_player() && !kr_overlay_classic_mode();
+}
+
 void swd_pad_read(kr_ctx *c) {
     static int fresh = -1;
-    if (fresh < 0) fresh = getenv("SWD_FRESH_INPUT") != NULL;
+    if (fresh < 0) fresh = newest_wanted();
     if (!fresh) {
         f_8c04d820(c);
         return;
     }
+    uint32_t last = kr_read32(c, READ_AT) & 7u, newest = (kr_read32(c, WRITE_AT) - 1u) & 7u;
+    for (uint32_t i = (last + 1u) & 7u; last != newest && i != newest; i = (i + 1u) & 7u) {
+        for (uint32_t port = 0; port < 4u * PORT; port += PORT) {
+            uint32_t seen = RING + last * SNAPSHOT + port, skipped = RING + i * SNAPSHOT + port,
+                     given = RING + newest * SNAPSHOT + port;
+            uint32_t missed = kr_read32(c, skipped + HELD) & ~kr_read32(c, seen + HELD);
+            kr_write32(c, given + HELD, kr_read32(c, given + HELD) | missed);
+            for (uint32_t t = TRIGGERS; t < TRIGGERS + 4u; t += 2u) {
+                uint16_t pulled = kr_read16(c, skipped + t);
+                if (pulled > kr_read16(c, seen + t) && pulled > kr_read16(c, given + t))
+                    kr_write16(c, given + t, pulled);
+            }
+        }
+    }
     /* The one caller, 0x8C04D8C0, uses only the address returned in R0. The read index is
      * left on the snapshot taken, where the game's own code leaves it once it has caught up. */
-    uint32_t newest = (kr_read32(c, WRITE_AT) - 1u) & 7u;
     kr_write32(c, READ_AT, newest);
-    c->r[0] = RING + newest * 0xD0u;
+    c->r[0] = RING + newest * SNAPSHOT;
 }

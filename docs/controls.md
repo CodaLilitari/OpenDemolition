@@ -75,21 +75,26 @@ Four of those 8 frames are not the car. They are the age of the controller readi
 | --- | --- | --- | --- |
 | Baseline | 4 blanks old | 8 frames | 20 frames |
 | Native file library | 1 old | 5 frames | 17 frames |
-| Native file library, `SWD_FRESH_INPUT=1` | the newest | 4 frames | 16 frames |
+| Native file library and `native/swd_pad.c` | the newest | 4 frames | 16 frames |
 
-**`SWD_FRESH_INPUT=1` gives the game the newest reading every time.** [`native/swd_pad.c`](../native/swd_pad.c) stands in for the reader when [`native/pad-us-v1.001.csv`](../native/pad-us-v1.001.csv) is among a build's tables. Without the variable it runs the game's own code: the 21 startup cases gave the same summaries, to the byte, as the build without the table. With it, what a player does reaches the game on the next pass, however long loading took. That changes how the game behaves, on purpose, so it has to be asked for. The price is small: a reading written between two passes of a slow frame is skipped, where the ring would have kept it for later.
+**In v0.3.x** the player runs the game's own reader. Logged at every pass over five seconds of battle (300 passes up to frame 4,200, each arena by its scripted route, on Linux on 21 December), the readings it acted on were
 
-**The player the setup window builds does not do this yet.** It runs the game's own reader. Its ring, read out of save states in battle (v0.3.0 on Linux, 21 December, each arena by its scripted route), was behind the newest reading by
+| Arena | Age of the readings |
+| --- | --- |
+| Desert (Tatooine) | 4 blanks, 67 ms, at every pass |
+| Hoth | 2 blanks, 1 at a tenth of the passes |
+| Death Star | 2 blanks |
+| Mos Eisley | 1 blank, 2 at a quarter of the passes |
+| Yavin 4, Cloud City | 1 blank, now and then 2 |
+| Naboo, Dagobah | 1 blank |
 
-| Arena | Frame 4,000 | Frame 4,200 | Frame 4,600 |
-| --- | ---: | ---: | ---: |
-| Desert (Tatooine) | 3 | 3 | 3 |
-| Mos Eisley | 0 | 1 | 0 |
-| Hoth | 1 | 0 | 0 |
-| Death Star, Yavin 4 | | 1 | |
-| Naboo, Dagobah, Cloud City | | 0 | |
+Another route through the menus, or another choice there, can leave another number. (The table in v0.3.1's copy of this page gave one less everywhere. It was read out of save states, and the index kept there is the reading the game takes next.)
 
-Another route through the menus, or another choice there, can leave another number. The same player with `native/pad-us-v1.001.csv` and `SWD_FRESH_INPUT=1` had the newest reading in all eight arenas at frame 4,200.
+**From v0.4.0 the player gives the game the newest reading at every pass** (in the repository; not released yet). [`native/swd_pad.c`](../native/swd_pad.c) stands in for the reader, through [`native/pad-us-v1.001.csv`](../native/pad-us-v1.001.csv), and what a player does reaches the game on its next pass, however long loading took. Logged the same way, every reading was the newest in all eight arenas.
+
+- **No press is lost.** Now and then a pass takes longer than a blank: 85 times in those eight runs, most of them in menus and while loading, up to seven blanks at once. The readings before the newest are then skipped. A button pressed and let go within them, or a trigger pulled and let go, is handed on with the newest, and is let go on the pass after. [`tests/test_pad_reader.c`](../tests/test_pad_reader.c) holds the reader against a model of the game's own ring: of 650,000 presses at random, 95,000 were over before the game looked, and every one arrived once.
+- **Online, both players need it.** Two games that act on different readings fall out of step, so it is something the two players [agree on](../native/swd_features.h) as they connect. Two players on v0.4.0 use it. Against v0.3.x both use the game's own reader.
+- **Where the original is wanted.** The headless checks run the game's own reader, so that the references stay the original's; `SWD_FRESH_INPUT=1` gives them the newest. Classic mode (`--classic`) runs the game's own too, and `SWD_FRESH_INPUT=0` does so for any player.
 
 Whether a console played this way cannot be told from here. The code is the game's own and the arithmetic does not depend on our runtime, but how many blanks pass during a load on real hardware decides the number, and that we have not measured.
 

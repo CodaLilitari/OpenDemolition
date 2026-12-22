@@ -79,6 +79,8 @@ On 21 December v0.3.1 (GCC 13.3) and the released v0.3.0 (Clang 18) played each 
 
 In all six the two players had the same fingerprint at every frame, the same as lockstep with that delay, and drew the same two frames of the battle byte for byte. A frame took about 25 ms here, with two games and their graphics on two processor cores. At 60 frames a second the three lines are about 20, 60 and 140 ms each way. In a seventh match, timed without writing fingerprints, a frame played again took 3 to 5 ms and the longest stall to catch up was 50 ms. A desktop PC should need a good deal less; `last-run.log` says how long yours took. Nobody has played this between two PCs yet.
 
+**With the [newest controller reading](controls.md#the-game-acts-on-old-readings)** in the build, four of these were played again. Two v0.4.0 players agreed on it as they connected, over the ordinary and the bad line, and every frame was the same as in lockstep with that reading. Against v0.3.1, hosting and joining, the two agreed not to use it, and every frame was the same as in the game without it. `last-run.log` shows what was agreed: `features local=01 shared=01` or `shared=00`.
+
 Earlier Linux and Windows tests also compared game state with simulated latency. See [rollback](#rollback) and [the Katana network protocol](https://github.com/CodaLilitari/katana-recomp/blob/main/docs/online.md) for details.
 
 ## Advanced settings
@@ -88,7 +90,7 @@ Earlier Linux and Windows tests also compared game state with simulated latency.
 The historical test build below used two optional native hooks. Both players need the same hooks and settings. Player one hosts with
 
 ```sh
-SWD_INSTANT_FILES=1 SWD_FRESH_INPUT=1 PATH_TO/kr_play ../dc-work/boot/1ST_READ.BIN --disc ../dc-work/tracks \
+SWD_INSTANT_FILES=1 PATH_TO/kr_play ../dc-work/boot/1ST_READ.BIN --disc ../dc-work/tracks \
     --cdda ../dc-work/cdda --bindings play/controls.txt --host 7845 --input-delay 4
 ```
 
@@ -97,7 +99,7 @@ Player two runs the same with `--join HOST_ADDRESS:7845` in place of `--host 784
 ### Connection and game settings
 
 - The host chooses the input delay. At 60 frames per second, four frames are about 67 ms. The guest receives the setting automatically.
-- Match the game options, including `SWD_INSTANT_FILES` and `SWD_FRESH_INPUT` on custom builds. The network code compares the two game states every 30 frames.
+- Match the game options, including `SWD_INSTANT_FILES` on custom builds. The [newest controller reading](controls.md#the-game-acts-on-old-readings) needs no matching: the two players agree on it as they connect. The network code compares the two game states every 30 frames.
 - **Saves are offline only.** The player ignores the launcher's saved `--memory` option during online play. Leave `options.txt` in place. Explicit `--memory` and `--load-state` flags are rejected online. F9 is disabled. F5 still saves a state.
 - **Each player's own:** the window and its scale, full screen, the controls and their bindings, texture packs, the music files, sound on or off. None of these reaches the game. The frames the game reads back are drawn again on the CPU from the game's own video memory, the same at any scale and with any pack ([Katana's renderer notes](https://github.com/CodaLilitari/katana-recomp/blob/main/docs/play.md#the-gpu-renderer)), and the game sees only the disc drive's state, not the music. Checked on Linux with the drive into the Desert, 4,699 frames: the same fingerprints with and without the music files, and the same game fingerprint at every frame in real time with sound playing (SDL's dummy device, music included) as faster than real time with none. Only the host's fingerprint differs there, which holds what the mixer has played and is never compared online.
 

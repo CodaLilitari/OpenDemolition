@@ -1,12 +1,13 @@
 """Build a local OpenDemolition player from the owner's US V1.001 image.
 
-Uses the selected source bundle's pinned Katana tools and native Online menu.
+Uses the selected source bundle's pinned Katana tools and its own native code.
 The generated player contains translated game code and must stay local.
 
 SPDX-License-Identifier: Apache-2.0 (with the project's AI Attribution Addendum)
 """
 
 from collections.abc import Callable
+import csv
 import hashlib
 import json
 import os
@@ -143,15 +144,34 @@ def _run(args, work, log, timeout, problem):
         raise InstallError(f"{problem} See {log.name}.")
 
 
+def _native(source):
+    """Arguments for our own code in the player: tables of the game's functions, and what stands in for them.
+
+    The list belongs to the source being built. A launcher that updates to a newer release
+    builds that release's list, whatever its own release had.
+    """
+    args = []
+    try:
+        with (source / "native/player.csv").open(encoding="ascii", newline="") as listing:
+            rows = [(row["table"], row["code"]) for row in csv.DictReader(listing)]
+    except (OSError, KeyError, UnicodeDecodeError) as exc:
+        raise InstallError("Cannot read native/player.csv. Restore the complete OpenDemolition source bundle.") from exc
+    for names in rows:
+        for flag, name in zip(("--overrides", "--native"), names):
+            path = source / "native" / (name or "")
+            if path.parent != source / "native" or not path.is_file():
+                raise InstallError(f"Missing native/{name}. Restore the complete OpenDemolition source bundle.")
+            args.extend([flag, path])
+    if not args:
+        raise InstallError("native/player.csv is empty. Restore the complete OpenDemolition source bundle.")
+    return args
+
+
 def _build(source, boot, work, log, sdl, cc):
-    overrides = source / "native/online-us-v1.001.csv"
-    online = source / "native/swd_online.c"
-    for path in (overrides, online):
-        if not path.is_file():
-            raise InstallError(f"Missing native/{path.name}. Restore the complete OpenDemolition source bundle.")
+    native = _native(source)
     compiler, sdk = _toolchain(sdl, cc)
     args = [source / "katana-recomp/tools/play.py", boot, "--scratch", work, "--cc", compiler,
-            "--overrides", overrides, "--native", online, "--name", "OpenDemolition",
+            *native, "--name", "OpenDemolition",
             "--disc-name", "Star Wars: Demolition (Dreamcast US V1.001)",
             "--allow-warnings"]      # a warning from a compiler we have not tried is no reason to stop
     if sdk:

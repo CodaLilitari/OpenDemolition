@@ -15,6 +15,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
 import swd_install as setup  # noqa: E402
 
 
+NATIVE = Path(__file__).resolve().parents[1] / "native"
+NATIVE_FILES = ("online-us-v1.001.csv", "swd_online.c", "pad-us-v1.001.csv", "swd_pad.c")
+
+
 # Test images contain only the synthetic boot bytes. The tools are separate
 # processes so arguments, working directories and log output are exercised.
 EXTRACT = """
@@ -42,10 +46,10 @@ assert Path(value('--scratch')) == Path.cwd()
 assert Path(value('--cc')).is_absolute()
 assert value('--name') == 'OpenDemolition'
 native = Path(__file__).resolve().parents[2] / 'native'
-for flag, name in [('--overrides', 'online-us-v1.001.csv'), ('--native', 'swd_online.c')]:
-    assert args.count(flag) == 1
-    assert Path(value(flag)) == native / name
-    assert (native / name).is_file()
+given = {f: [Path(args[i + 1]) for i, a in enumerate(args) if a == f] for f in ('--overrides', '--native')}
+assert given['--overrides'] == [native / f'{name}-us-v1.001.csv' for name in ('online', 'pad')]
+assert given['--native'] == [native / f'swd_{name}.c' for name in ('online', 'pad')]
+assert all(path.is_file() for paths in given.values() for path in paths)
 assert '--scale' not in args and '--fullscreen' not in args
 assert args.count('--allow-warnings') == 1
 if '--sdl' in args:
@@ -78,8 +82,9 @@ class Install(unittest.TestCase):
             path.touch()
         for path in (self.tools, self.root / "data", self.root / "play", self.root / "native"):
             path.mkdir(parents=True)
-        (self.root / "native/online-us-v1.001.csv").touch()
-        (self.root / "native/swd_online.c").touch()
+        shutil.copyfile(NATIVE / "player.csv", self.root / "native/player.csv")
+        for name in NATIVE_FILES:
+            (self.root / "native" / name).touch()
         (self.root / "play/controls.txt").write_text("standard controls", encoding="utf-8")
         boot = {"sha256": hashlib.sha256(self.image.read_bytes()).hexdigest()}
         (self.root / "data/known-files.json").write_text(
@@ -152,17 +157,40 @@ class Install(unittest.TestCase):
         self.assertEqual((self.folder / "controls.txt").read_text(), "updated controls")
         self.assertEqual(setup.ROOT, self.root)
 
-    def test_missing_online_sources_stop_fresh_build(self):
-        for name in ("online-us-v1.001.csv", "swd_online.c"):
+    def test_missing_native_sources_stop_fresh_build(self):
+        for name in ("player.csv", *NATIVE_FILES):
             with self.subTest(name=name), mock.patch.object(setup, "_toolchain") as toolchain:
                 path = self.root / "native" / name
+                kept = path.read_bytes()
                 path.unlink()
                 with self.assertRaisesRegex(setup.InstallError, name):
                     self.install()
                 toolchain.assert_not_called()
                 self.assertFalse(setup.player_path(self.folder).exists())
                 self.assertFalse((self.folder / setup.VERSION).exists())
-                path.touch()
+                path.write_bytes(kept)
+
+    def test_native_list_must_name_files_beside_it(self):
+        listing = self.root / "native/player.csv"
+        (self.root / "outside.c").touch()
+        for text in ("", "table,code\n", "table\nonline-us-v1.001.csv\n", "table,code\nonline-us-v1.001.csv,\n",
+                     "table,code\nonline-us-v1.001.csv,../outside.c\n", "table,code\nonline-us-v1.001.csv,swd_gone.c\n"):
+            with self.subTest(text=text):
+                listing.write_text(text, encoding="ascii")
+                with self.assertRaises(setup.InstallError):
+                    self.install()
+                self.assertFalse(setup.player_path(self.folder).exists())
+
+    def test_release_being_built_decides_its_native_code(self):
+        source = shutil.copytree(self.root, self.base / "newer release")
+        for name in ("later-us-v1.001.csv", "swd_later.c"):
+            (source / "native" / name).touch()
+        with (source / "native/player.csv").open("a", encoding="ascii") as listing:
+            listing.write("later-us-v1.001.csv,swd_later.c\n")
+        play = source / "katana-recomp/tools/play.py"
+        play.write_text(PLAY.replace("('online', 'pad')", "('online', 'pad', 'later')"), encoding="utf-8")
+        player = setup.install(self.image, self.folder, self.sdk, sys.executable, source=source)
+        self.assertEqual(player.read_bytes(), b"local player")
 
     def test_update_keeps_both_source_trees_free_of_generated_files(self):
         source = shutil.copytree(self.root, self.base / "verified update")
