@@ -99,6 +99,16 @@ A triangle counts before culling, clipping or depth rejection. Textured samples 
 
 `cloudcity` now drops two strips in its final request, not five. Measured on Linux with GCC 13.3 only; the three-compiler agreement above was for the earlier references.
 
+### The final frames after 23 December
+
+The runs moved again when Katana's system bus got the revision of the console's last chip ([startup.md](startup.md#the-references-changed-on-23-december-2026)). 20 of the 21 final images are still the same picture. `cloudcity` draws six more frames in the same time, so it ends on another one:
+
+| Script | Request | Triangles | Textured samples | Pixels written | Nonblack pixels | RGB SHA-256 prefix |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| `cloudcity` | 3,799 | 12,357 | 623,432 | 306,081 | 306,005 | `f7c15114d1cd` |
+
+It drops four strips in that request.
+
 ### The `logos` reference changed on 14 December
 
 The `logos` image pinned on 12 December (`f3b652417793`) was wrong: every coded block of the movie frame was flat green. All three builds agreed on it because they shared the cause. [Katana 37f8f3a](https://github.com/CodaLilitari/katana-recomp/commit/37f8f3a) corrected the word order of the SH-4's 64-bit `FMOV` (a pair of singles with `FRn` at the lower address), which Sofdec's inverse DCT relies on when it loads its matrix, and the three logo movies now show the LucasArts, Activision and Luxoflux logos. The other 20 images and all 21 [startup summaries](startup.md#compare-a-full-report) are unchanged by the fix. The new `logos` digest was first produced on Linux with GCC 13.3. Coda confirmed it on 14 December with a fresh Windows build (x86-64 Clang 20.1.8, OpenDemolition `90ed9a2`, Katana `3c77a81`): `check_preview.py --suite all` passed there for all 21 cases.

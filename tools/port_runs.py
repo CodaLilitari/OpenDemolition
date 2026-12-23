@@ -52,12 +52,16 @@ def together(players, mode=0, arena=0, seed=1, first=4800, last=9800):
     """two players in the mode so many lines down in their list, or more, who only have one. The others' changes have a
     port's letter in front."""
     menu = [(1000 + 40 * i, DOWN) for i in range(1 if players == 2 else 2)] + [(1100, A)]
-    menu += [(1340 + 40 * i, DOWN) for i in range(mode)] + [(1560, A), (1900, A)]
-    menu += [(2100 + 30 * i, RIGHT) for i in range(arena)] + [(2300, A)]
+    menu += [(1340 + 40 * i, DOWN) for i in range(mode)] + [(1560, A)]
+    if players == 2:                                # They choose the kind of match first, so their arenas come later.
+        menu += [(1900, A)] + [(2100 + 30 * i, RIGHT) for i in range(arena)] + [(2300, A)]
+    else:
+        menu += [(1780 + 30 * i, RIGHT) for i in range(arena)] + [(2100, A)]
     menu += [(frame, A) for frame in (2700, 3200, 3600, 4300, 4700)]
     script = [MENU, *presses(*menu), *drive(seed, first, last)]
     for i, port in enumerate("BCD"[:players - 1], 1):
-        others = ["5:0000", *presses((2700 + 100 * i, A)), *drive(seed + i, first, last)]
+        bets = ((3300, RIGHT), (3400, A)) if mode == 3 else ()       # High Stakes
+        others = ["5:0000", *presses((2700 + 100 * i, A), *bets), *drive(seed + i, first, last)]
         script += [port + change for change in others]
     return ",".join(script)
 
@@ -73,11 +77,12 @@ def of_port_b(changes):
 def until_they_end():
     """What comes after a match, and while it is paused"""
     return {
+        # Nobody seems to have pressed anything for four minutes, so the screen goes dark.
         # The music and the effects are set; he does not want to end the match, and then he does. From the title he goes on to the menus,
         # where he is not asked about memory units again.
         "quits": (8000, and_then(one_player(0, arena=1, craft=3, last=0), presses(
             (5000, START), (5060, UP), (5100, RIGHT), (5300, LEFT), (5500, DOWN), (5540, LEFT), (5580, A), (5620, A), (5660, A), (5700, LEFT),
-            (5740, A), (7300, START)))),
+            (5740, A), (7300, START))), "4400 8c0e5544 = 3840;"),
         # Two of them, one after the other
         "splits": (6600, and_then(together(2, 0, arena=4, seed=660, last=4800), presses(
             (5000, START), (5060, UP), (5100, RIGHT), (5140, RIGHT), (5180, LEFT), (5220, START)),
@@ -86,6 +91,11 @@ def until_they_end():
         "stakes2": (9800, and_then(one_player(2, arena=1, craft=1, last=0), presses((6400, A), (6500, LEFT), (6540, LEFT)),
                                    ["6600:0080", "6700:0000"], presses((6740, A)))),
         "stakes3": (7500, and_then(one_player(2, arena=0, craft=2, last=0), presses((6400, Y))), "4700 8c080720([8c20c150]);"),
+        # Two of them bet on it before and after: the second one's vehicle is wrecked. A line is put into the text of the results.
+        "stakes4": (8400, and_then(together(2, 3, arena=1, seed=720, last=5000), presses(
+            (6400, A), (6500, RIGHT), (6540, LEFT), (6580, RIGHT), (6700, A), (7400, A)),
+            of_port_b(presses((6520, RIGHT), (6720, A)))),
+            "4700 8c080720([8c20c154]); 5400 8c1e8810 = 20200214;"),
         # His vehicle is wrecked, he does not want another try, and then the main menu has the last match once more, with X.
         "replays": (9000, and_then(one_player(0, arena=1, craft=3, last=0), presses((6400, Y), (7100, X))), "4700 8c080720([8c20c150]);"),
     }
@@ -102,7 +112,7 @@ def with_vehicles(arena, seed, vehicles, more=()):
 
 
 def with_calls(battle):
-    return with_vehicles(battle.arena, battle.seed, battle.numbers, battle.calls)
+    return battle.frames, *with_vehicles(battle.arena, battle.seed, battle.numbers, battle.calls)[1:]
 
 
 def runs():
@@ -124,7 +134,7 @@ def runs():
         "hunt6": (9800, together(2, 4, arena=6, seed=620)),
         **{f"hunt{k}": (9800, together(2, 4, arena=k, seed=620+k)) for k in (0,1,2,3,4,5,7)},
         "three3": (9800, together(3, arena=3, seed=630)),
-        "stakes4": (9800, together(2, 3, arena=1, seed=720)),
+        **{f"four{k}": (9800, together(4, arena=k, seed=640 + k)) for k in (0, 5, 7)},
         "tournament2": (9800, together(2, 2, arena=1, seed=730)),
         # Hunts last three minutes. After them it says how good one was, and with A begins the next one.
         "droids": (17600, and_then(one_player(3, arena=1, craft=2, seed=700, last=15400), presses((16000, A), (16400, A)))),

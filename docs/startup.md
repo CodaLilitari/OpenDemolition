@@ -134,6 +134,18 @@ The other tools (`check_preview.py`, `check_response.py`, `check_play.py`) still
 
 Two complete runs of all 21 cases on Linux with GCC 13.3 gave identical reports before the new digests were recorded, and `check_preview.py --suite all` and `check_response.py` pass against the new files. **No other compiler or platform has run them yet**, so the cross-platform claims below describe the earlier references until Coda's Windows run is in.
 
+## The references changed on 23 December 2026
+
+Katana's system bus now says that it is the one of the console's last chip ([why](https://github.com/CodaLilitari/katana-recomp/blob/main/docs/maple.md#the-fourth-controller)). The game reads that, looks for a fourth controller, and Kamui sets up its rendering a little differently. So every recorded run moved, most by a few cycles:
+
+- **Summaries:** all 21 digests are new. The stop cycles moved by 0 to 179, in `logos` by 954. What else differs is how often the position of a stream is read (`0x8C0D0CE6`, 70 times instead of 68 in all but `logos`) and how many store-queue blocks go to each window. The checks of what the game does pass as before.
+- **One run draws more frames in the same time:** `cloudcity` makes 774 frame calls and 3,799 render requests where it made 768 and 3,793.
+- **Frames:** the final image of the 20 others is the same picture, byte for byte ([preview.md](preview.md#the-final-frames-after-23-december)).
+- **The response reference** was measured again, and its 16 digests are new.
+- **Saves** are the same unit, byte for byte (`tools/check_saves.py`).
+
+Two complete runs of all 21 cases on Linux with GCC 13.3 gave identical reports before the new digests were recorded. A runner from before the change still matches the old references. **No other compiler or platform has run the new ones yet.**
+
 ## Fresh clone results
 
 On 12 December 2026 we built [OpenDemolition 5694326](https://github.com/CodaLilitari/OpenDemolition/commit/56943262f413b9c44da4086ae96661cc9a2c7c2a)

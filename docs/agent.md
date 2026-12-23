@@ -46,9 +46,22 @@ The arena names are `tatooine`, `hoth`, `naboo`, `deathstar`, `dagobah`, `moseis
 {"sequence":[{"frames":6,"p1":["start"]},{"frames":24},{"frames":6,"p1":["a"]}]}
 ```
 
+## Two fixed tests
+
+`test` begins one of two tests of the selected build and answers at once. `result` says how it stands or what came out of it, and `stop` ends it. They play by themselves for one to four minutes, in windows that everybody can see. The numbers below are all that can be chosen: there is no way to run anything else with them.
+
+| `kind` | What it does | What can be set |
+| --- | --- | --- |
+| `match` | Two to four players of this build play each other on this computer, over a made-up line. Every frame of their games is compared. | `players`, the line's `delay_ms` and `jitter_ms`, `input_delay` and `rollback` in frames, and `fast` to play without keeping time |
+| `speed` | One player drives, and the game goes back `back` frames after each one and plays them again. The worst line would ask that of this computer ([what it means](https://github.com/CodaLilitari/katana-recomp/blob/main/docs/online.md#is-this-pc-quick-enough)). It looks as the installed game is set to look. | `back` |
+
+`{"kind":"match","delay_ms":60,"jitter_ms":10}` answers with `the_same_game`, or the first frame at which two games differ. `said` has what each player's log says about the match, late pictures and the display.
+
+The players are copies in a temporary folder, with the installed one's settings for `speed`. The installed game, its log and its saves are not touched.
+
 ## Isolation and direct access
 
-The adapter opens no network listener and does not attach to an existing session. It starts one muted player with an explicit disc, temporary working directory and no inherited `KR_*` or `SWD_*` variables. Katana skips `options.txt`, ordinary controller input and the normal player log in agent mode. VMUs and netplay are disabled. Screenshots go to the connected client. Disconnecting closes the child and removes its working directory.
+The adapter does not attach to an existing session, and only a `match` listens for others, on 127.0.0.1. `start` begins one muted player with an explicit disc, temporary working directory and no inherited `KR_*` or `SWD_*` variables. Katana skips `options.txt`, ordinary controller input and the normal player log in agent mode. VMUs and netplay are disabled. Screenshots go to the connected client. Disconnecting closes the child and removes its working directory.
 
 For a direct harness, use [Katana's stdio driver](https://github.com/CodaLilitari/katana-recomp/blob/b5047eaa88b27c0a8d1f27ee75d96c2c8ebed8f9/docs/play.md) in a fresh, disposable working directory. Clear `KR_*` and `SWD_*` first, especially `KR_MAPLE_MEMORY` and `KR_STATE_HASHES`. Pass absolute paths.
 

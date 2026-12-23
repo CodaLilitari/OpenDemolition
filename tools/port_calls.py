@@ -34,6 +34,7 @@ class Battle:
     def __init__(self, arena, seed, *vehicles, start=4990):
         self.arena, self.seed, self.numbers, self.start = arena, seed, vehicles, start
         self.calls, self.places, self.free, self.only_if = [], {}, 0x8C00C000, ""
+        self.frames = 9800                                          # how long it is played
         self.vehicles = [self.find(start, METHODS[number]) for number in vehicles]
 
     def do(self, frame, *texts):
@@ -407,6 +408,13 @@ def arena(number):
         for later in (10, 20, 140):
             b.touch(4150 + later, vent, b.shot(4150 + later), other_bounds="0")
         b.tell(4400, vent, HURT, "2000")
+        # A generator is shot at twice within a second. Its field turns round, and for three seconds it throws whoever comes.
+        generator, box = b.find_in_tree(4120, 0x8C09DA00), b.room()
+        b.do(4120, f"{box:x} = 00020001")
+        for frame in (4200, 4230):
+            b.touch(frame, generator, b.shot(frame), bounds=f"{box:x}", other_bounds="0")
+        for frame in (4260, 4270):
+            b.touch(frame, generator, b.vehicles[1], zone)
     return b
 
 
@@ -591,6 +599,58 @@ def by_hand():
     return b
 
 
-BATTLES = {"by_hand": by_hand, "pawns": pawns, "weapons0": lambda: weapons(DESERT, False), "weapons3": lambda: weapons(DEATH_STAR, True)}
+def odds():
+    """what nothing on the disc leads to, and what only comes with a fault: called as the game would"""
+    b = Battle(DESERT, 520, BOBA_FETT, SNOWSPEEDER, SWOOP, STAP, RANCOR, start=4090)
+    player, kit = b.vehicles[0], f"[{b.vehicles[0]}+84]"
+
+    def call(frame, address, *arguments):
+        b.do(frame, f"{address:x}({','.join(arguments)})")
+
+    def words(frame, *given):
+        at = b.room(len(given))
+        b.do(frame, *(f"{at + 4 * i:x} = {word:x}" for i, word in enumerate(given)))
+        return f"{at:x}"
+
+    call(700, 0x8C061800, "8c0dbbec", "0")                          # a text over the title's picture, while the menus are open
+    call(4100, 0x8C05E580)                                          # A memory unit has been put in or pulled out, somewhere.
+    call(4100, 0x8C0B89E0)
+    call(4100, 0x8C0B9360, "0")
+    call(4100, 0x8C060640, words(4100, *range(1, 9)))
+    call(4100, 0x8C0C0B80, "0", "5")                                # an error of the drive that is none
+    call(4101, 0x8C04EA40)                                          # Kamui's and the films' errors
+    call(4101, 0x8C0BE480)
+    for droids in (0, 10, 20, 30):
+        call(4102, 0x8C051A80, f"0{droids:x}")
+
+    # Where roads meet there could be a model.
+    model = b.keep(4110, f"8c073a20({kit},1)")
+    b.do(4110, *(f"[[8c21c5dc]+{4 * i:x}]+1c = {model}" for i in range(0x5D)))
+
+    # Kinds of chunks that no arena's file has: a picture for what shines, how much things can take, and lamps
+    call(4120, 0x8C06B5C0, words(4120, 0x5A534D49, 12, 1, 128, 128), "14")
+    strengths = words(4120, 0x64000000, 0xC8000000)
+    call(4120, 0x8C06BDC0, b.vehicles[1], strengths, "4")
+    call(4121, 0x8C06BDC0, b.vehicles[4], strengths, "8")
+    call(4122, 0x8C06BE80, f"{b.room(47):x}", words(4120, *range(0x01020304, 0x01020309)))
+
+    # Three objects that turn, and one that does not say in which leaf of the tree it stands
+    for frame, method in ((4130, 0x8C0BC1E0), (4131, 0x8C0BC240), (4132, 0x8C0BC2A0)):
+        thing = b.keep(frame, f"{MAKE:x}({kit},1,c0,8)")
+        b.do(frame, f"{thing} = {method:x}", *(f"{thing}+{place + axis:x} = [{player}+{place + axis:x}]" for place in (0x50, 0x74)
+                                              for axis in (0, 4, 8)))
+        b.do(frame, f"8c077b00({thing})")
+    node = b.room(8)
+    b.do(4300, f"{node + 8:x} = {thing}")
+    call(4300, 0x8C06B360, "[8c20c1d0]", f"{node:x}")
+
+    call(4400, 0x8C06F9E0, "8c0d0000")                              # Where each kind of ground is in the picture: nonsense
+    call(4401, 0x8C04DC60)                                          # The libraries end, and the console has it again.
+    call(4401, 0x8C02C268)
+    b.frames = 5400
+    return b
+
+
+BATTLES = {"odds": odds, "by_hand": by_hand, "pawns": pawns, "weapons0": lambda: weapons(DESERT, False), "weapons3": lambda: weapons(DEATH_STAR, True)}
 BATTLES |= {"specials1": landspeeder_to_swoop, "specials2": podracer_to_rancor, "specials3": those_to_win}
 BATTLES |= {f"arena{number}": lambda number=number: arena(number) for number in range(len(THINGS))}

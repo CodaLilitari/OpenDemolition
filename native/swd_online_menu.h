@@ -11,18 +11,19 @@
 #include <string.h>
 
 enum page { MAIN, ONLINE, HOST_GAME, JOIN_GAME };
-enum field { HOST, JOIN, BACK, ADDRESS, PORT, DELAY, ROLLBACK, START };
+enum field { HOST, JOIN, BACK, ADDRESS, PLAYERS, PORT, DELAY, ROLLBACK, START };
 
 /* The usual settings. With rollback a frame waits for no one: up to ROLLBACK_FRAMES of the
  * other player's input are guessed and played again if the guess was wrong, so a short
  * delay is enough. Without it the delay alone has to cover the line. */
 enum { ROLLBACK_FRAMES = 8, ROLLBACK_DELAY = 2, LOCKSTEP_DELAY = 4 };
+enum { FEWEST = 2, MOST = 4 };                          /* players, the host among them */
 
 typedef struct {
     enum page page;
     int row;
     char address[16], port[6];
-    unsigned delay;
+    unsigned players, delay;
     int rollback;
     int replace, editing, digit, rejected;
     char digits[16];
@@ -31,12 +32,19 @@ typedef struct {
 } swd_menu;
 
 static enum field item(const swd_menu *m) {
-    static const enum field pages[][5] = {
+    static const enum field pages[][6] = {
         [ONLINE]    = {HOST, JOIN, BACK},
-        [HOST_GAME] = {PORT, DELAY, ROLLBACK, START, BACK},
+        [HOST_GAME] = {PLAYERS, PORT, DELAY, ROLLBACK, START, BACK},
         [JOIN_GAME] = {ADDRESS, PORT, ROLLBACK, START, BACK}
     };
     return pages[m->page][m->row];
+}
+
+static int row_of(const swd_menu *m, enum page page, enum field field) {
+    swd_menu at = *m;
+    at.page = page;
+    for (at.row = 0; item(&at) != field; ++at.row) {}
+    return at.row;
 }
 
 static void focus(swd_menu *m, enum page page, int row) {
@@ -51,7 +59,7 @@ static void focus(swd_menu *m, enum page page, int row) {
 /* An accepted entry leads to the next one that must be filled in, or to the action. The
  * optional rows are reached with up and down. */
 static void accepted(swd_menu *m) {
-    focus(m, m->page, item(m) == ADDRESS ? 1 : 3);
+    focus(m, m->page, row_of(m, m->page, item(m) == ADDRESS ? PORT : START));
 }
 
 /* The usual delay follows the choice. One the player has set stays. */
@@ -158,7 +166,7 @@ static int start_session(swd_menu *m) {
     kr_online_launch_req request = {0};
     unsigned port = port_number(m->port);
     if (!port) {
-        focus(m, m->page, m->page == JOIN_GAME ? 1 : 0);
+        focus(m, m->page, row_of(m, m->page, PORT));
         m->error = "PORT 1 TO 65535";
         return 0;
     }
@@ -166,6 +174,7 @@ static int start_session(swd_menu *m) {
         request.mode = KR_ONLINE_HOST;
         request.port = (unsigned short)port;
         request.delay = m->delay;
+        request.players = m->players;
     } else {
         char host[16];
         if (!ipv4(m->address, host, 0)) {
@@ -177,7 +186,7 @@ static int start_session(swd_menu *m) {
         snprintf(request.addr, sizeof request.addr, "%s:%u", host, port);
     }
     if (m->rollback) request.rollback = ROLLBACK_FRAMES;
-    /* Start both players from power-on. Both use the host's delay; each has its own rollback. */
+    /* Everybody starts from power-on and uses the host's delay; each has its own rollback. */
     kr_overlay_launch_online(&request);
     return 1;
 }
@@ -185,7 +194,7 @@ static int start_session(swd_menu *m) {
 static void menu_key(swd_menu *m, unsigned key, int pad) {
     if (m->page == MAIN) return;
     enum field field = item(m);
-    int count = m->page == ONLINE ? 3 : 5;
+    int count = m->page == ONLINE ? 3 : m->page == HOST_GAME ? 6 : 5;
     int numeric = field == ADDRESS || field == PORT;
     int direction = key == KR_OVK_LEFT || key == KR_OVK_UP ? -1 : 1;
     m->sound = key == KR_OVK_CONFIRM ? 7 : key == KR_OVK_BACK ? 1 : 0;
@@ -204,11 +213,13 @@ static void menu_key(swd_menu *m, unsigned key, int pad) {
         m->error = NULL;
     } else if (key == KR_OVK_LEFT || key == KR_OVK_RIGHT) {
         if (numeric) edit_digits(m);
+        if (field == PLAYERS && (direction < 0 ? m->players > FEWEST : m->players < MOST))
+            m->players = (unsigned)((int)m->players + direction);
         if (field == DELAY && ((direction < 0 && m->delay > 1) || (direction > 0 && m->delay < 30)))
             m->delay = (unsigned)((int)m->delay + direction);
         if (field == ROLLBACK) switch_rollback(m);
     } else if (key == KR_OVK_CONFIRM) {
-        if (field == HOST) focus(m, HOST_GAME, 3);
+        if (field == HOST) focus(m, HOST_GAME, row_of(m, HOST_GAME, START));
         else if (field == JOIN) focus(m, JOIN_GAME, 0);
         else if (field == START) start_session(m);
         else if (field == ROLLBACK) switch_rollback(m);

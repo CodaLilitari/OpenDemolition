@@ -7,10 +7,10 @@ Each picture is the frame the play build draws for one render request of a scrip
 run: the startup cases' controller script (tools/check_startup.py), the arena picked as
 in tools/arena_checks.py, then driving from frame 4000 (Up held, one swing right and
 one left, the laser in pulses). The two-player picture has a script of its own
-(TWO_PLAYERS below). Virtual time makes a run repeatable, so the same build
-and script give the same scene at the same request; the pixels also depend on the
-OpenGL driver. docs/screenshots/README.md says which build and driver made the
-committed ones.
+(TWO_PLAYERS below), and the one of four players has one from tools/port_runs.py.
+Virtual time makes a run repeatable, so the same build and script give the same scene
+at the same request; the pixels also depend on the OpenGL driver.
+docs/screenshots/README.md says which build and driver made the committed ones.
 
 Writes NAME.ppm for each shot, and NAME.jpg as well when Pillow is installed
 (`pip install pillow`). `--around N` also saves the requests N and 2N either side, as
@@ -32,7 +32,7 @@ else:
     import check_play
     import check_startup as check
 
-FRAMES = 4700           # long enough for the latest request below in every arena
+FRAMES = 4900           # long enough for the latest request below in every arena
 
 # Name, case (an arena of tools/arena_checks.py; "frames" is Desert), render request, what it shows.
 SHOTS = (
@@ -45,6 +45,7 @@ SHOTS = (
     ("yavin4", "yavin4", 3300, "Yavin 4"),
     ("cloud-city", "cloudcity", 3200, "Cloud City"),
     ("two-players", "two-players", 3872, "Two players: Boba Fett flies for player two while player one waits"),
+    ("four-players", "four-players", 3601, "Four players on Hoth"),
 )
 
 # The two-player route, with a port letter on each of player two's changes (Katana 2af2a47
@@ -82,6 +83,9 @@ def script(case):
     """The case's controller script, then driving. Needs Katana's stick-and-trigger field (d7e9cde or later)."""
     if case == "two-players":
         return TWO_PLAYERS
+    if case == "four-players":
+        import port_runs
+        return port_runs.together(4, arena=1, seed=640)
     base = dict(arena_checks.arena_scripts(check.LEVEL))[case]
     return ",".join([base, *driving()])
 

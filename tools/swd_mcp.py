@@ -13,6 +13,7 @@ import json
 import os
 from pathlib import Path
 import re
+import shutil
 import struct
 import subprocess
 import sys
@@ -54,7 +55,28 @@ TOOLS = [
                                                            "minItems": 1, "maxItems": 128})},
     {"name": "screenshot", "description": "Read the current frame as a PNG and return its state.",
      "inputSchema": params()},
-    {"name": "stop", "description": "Close the player and discard temporary files.",
+    {"name": "test", "description": "Begin one of two fixed tests of the selected build and return at once. "
+     "They play by themselves in windows of their own, without sound, and take one to four minutes. "
+     "match: two to four players of this build play each other on this computer over a made-up line, and "
+     "every frame of their games is compared. speed: one player drives, and the game goes back after every "
+     "frame and plays the last ones again, which is what the worst line would ask of this computer. "
+     "Read the outcome with result.",
+     "inputSchema": params(
+         kind={"type": "string", "enum": ["match", "speed"]},
+         players={"type": "integer", "minimum": 2, "maximum": 4, "default": 2, "description": "match: how many"},
+         delay_ms={"type": "integer", "minimum": 0, "maximum": 300, "default": 40,
+                   "description": "match: how long the line is, each way"},
+         jitter_ms={"type": "integer", "minimum": 0, "maximum": 100, "default": 10,
+                    "description": "match: and how much longer at most"},
+         input_delay={"type": "integer", "minimum": 1, "maximum": 10, "default": 2, "description": "match: in frames"},
+         rollback={"type": "integer", "minimum": 0, "maximum": 12, "default": 8,
+                   "description": "match: at most so many frames ahead of the others, 0 to wait for them"},
+         back={"type": "integer", "minimum": 0, "maximum": 12, "default": 5,
+               "description": "speed: how many frames it plays again each time"},
+         fast={"type": "boolean", "default": False, "description": "match: as fast as it goes, so nothing about the time"})},
+    {"name": "result", "description": "What came out of the test, or that it is still going on.",
+     "inputSchema": params()},
+    {"name": "stop", "description": "Close the player or the test's players and discard temporary files.",
      "inputSchema": params()},
 ]
 
@@ -124,12 +146,163 @@ def ppm_png(ppm):
             + chunk(b"IDAT", zlib.compress(rows, 3)) + chunk(b"IEND", b""))
 
 
+KEYS = {8: "Enter", 4: "J", 2: "K", 1024: "U", 512: "I", 16: "W", 32: "S", 64: "A", 128: "D"}
+
+
+def staged(script, port):
+    """What a script (tools/port_runs.py) has for one port, as keys and a gamepad (KR_PLAY_INPUT)"""
+    text, held, before, pad = [], 0, (128, 0, 0), False
+    for change in script.split(","):
+        if (change[0] if change[0].isalpha() else "A") != port:
+            continue
+        frame, buttons, *more = change.lstrip("ABCD").split(":")
+        axes = bytes.fromhex(more[0]) if more else (128, 128, 0, 0)
+        now, buttons = (axes[0], axes[2], axes[3]), int(buttons, 16)
+        if now != before and not pad:
+            text.append(f"{frame}:p+")
+            pad = True
+        text += [f"{frame}:{'+' if buttons & bit else '-'}{key}" for bit, key in KEYS.items() if (held ^ buttons) & bit]
+        if now[0] != before[0]:
+            text.append(f"{frame}:a0={max(-32768, min(32767, (now[0] - 128) * 257))}")
+        text += [f"{frame}:a{axis}={value * 128}" for axis, value, was in zip((4, 5), now[1:], before[1:]) if value != was]
+        held, before = buttons, now
+    return ",".join(text)
+
+
+class Test:
+    """Players of this build that play by themselves, in a folder of their own. The numbers are all that can be chosen."""
+    SECONDS = 600                               # and no longer, whatever happens
+    LOOKS = ("--scale", "--msaa", "--wide", "--fullscreen", "--no-vsync", "--textures", "--no-port")
+
+    def __init__(self, game, disc, kind, numbers):
+        import port_runs
+        self.game, self.disc, self.kind, self.began = game, disc, kind, time.monotonic()
+        self.temp = tempfile.TemporaryDirectory(prefix="swd-test-")
+        self.names, self.players, self.numbers = "ABCD"[:numbers["players"] if kind == "match" else 1], [], numbers
+        try:
+            if kind == "speed":
+                # From power-on as fast as it goes, and from the beginning of the match on at its own pace
+                script, self.frames = port_runs.one_player(0, seed=700, first=4800, last=7800), 7800
+                keys = f"1:+Tab,{staged(script, 'A')},4800:-Tab"
+                keys = ",".join(sorted(keys.split(","), key=lambda change: int(change.split(":")[0])))
+                self.play("A", keys, *self.looks(), *(["--rollback-check", str(numbers["back"])] if numbers["back"] else []))
+                return
+            script, self.frames = {2: port_runs.together(2, 0, seed=700, last=6600), 3: port_runs.together(3, seed=701, last=6600),
+                                   4: port_runs.together(4, seed=702, last=6600)}[numbers["players"]], 6600
+            how = ["--scale", "1", *(["--unthrottled"] if numbers["fast"] else []),
+                   *(["--rollback", str(numbers["rollback"])] if numbers["rollback"] else [])]
+            self.play("A", staged(script, "A"), *how, "--host", "127.0.0.1:0", "--online-players", str(numbers["players"]),
+                      "--input-delay", str(numbers["input_delay"]))
+            port = self.host_port()
+            for name in self.names[1:]:
+                self.play(name, staged(script, name), *how, "--join", f"127.0.0.1:{port}")
+        except BaseException:
+            self.stop()
+            raise
+
+    def looks(self):
+        """How the installed game is set to look, from its options.txt"""
+        options, chosen = self.game.with_name("options.txt"), []
+        lines = options.read_text(encoding="utf-8", errors="replace").splitlines() if options.is_file() else []
+        for name, _, value in (line.strip().partition(" ") for line in lines):
+            if name in self.LOOKS:
+                value = value.strip()
+                chosen += [name, str(self.game.parent / value) if name == "--textures" else value] if value else [name]
+        return chosen
+
+    def own_copy(self, folder):
+        """The program reads its options and writes its log beside itself, so it is not played where it is installed."""
+        for library in self.game.parent.glob("*.dll"):
+            shutil.copy2(library, folder / library.name)
+        return shutil.copy2(self.game, folder / self.game.name)
+
+    def play(self, name, keys, *options):
+        folder = Path(self.temp.name) / name
+        folder.mkdir()
+        exe = self.own_copy(folder)
+        shutil.copy2(Path(__file__).resolve().parents[1] / "play/controls.txt", folder / "controls.txt")
+        (folder / "options.txt").write_text("--bindings controls.txt\n", encoding="utf-8")
+        env = {k: v for k, v in os.environ.items() if not k.upper().startswith(("KR_", "SWD_"))}
+        env.update(KR_PLAY_NO_BOXES="1", KR_PLAY_INPUT=keys, KR_STATE_HASHES=str(folder / "frames.txt"))
+        if self.kind == "match" and self.numbers["delay_ms"] + self.numbers["jitter_ms"]:
+            env["KR_NET_LAG"] = f"{self.numbers['delay_ms']}:{self.numbers['jitter_ms']}"
+        self.players.append(subprocess.Popen(
+            [exe, self.disc, "--mute", "--frames", str(self.frames), *options], cwd=folder, env=env, stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)))
+
+    def log(self, name):
+        path = Path(self.temp.name) / name / "last-run.log"
+        return path.read_text(encoding="utf-8", errors="replace") if path.is_file() else ""
+
+    def host_port(self):
+        while True:
+            over = self.players[0].poll() is not None or time.monotonic() - self.began > 30
+            found = re.search(r"on UDP port (\d+)", self.log("A"))
+            if found:
+                return int(found[1])
+            if over:
+                raise RuntimeError("the host did not start: " + self.log("A")[-400:])
+            time.sleep(0.05)
+
+    def result(self):
+        seconds = round(time.monotonic() - self.began)
+        out = {"test": self.kind, "seconds": seconds}
+        if any(p.poll() is None for p in self.players):
+            if seconds < self.SECONDS:
+                return {**out, "running": True}
+            out["stopped"] = "it took too long"
+            for p in self.players:
+                p.kill()
+        out["running"] = False
+        out["exit"] = [p.wait() for p in self.players]
+        if self.kind == "match":
+            games = []
+            for name in self.names:
+                path = Path(self.temp.name) / name / "frames.txt"
+                games.append(path.read_text().splitlines() if path.is_file() else [])
+            shortest = min(map(len, games))
+            differ = next((i for i, lines in enumerate(zip(*games)) if len(set(lines)) > 1), None)
+            out["frames"] = [len(lines) for lines in games]
+            out["the_same_game"] = differ is None and shortest > self.frames - 120      # Whoever is done first ends it for the others.
+            if differ is not None:
+                out["first_difference_at_frame"] = differ + 1
+        said = re.compile(r"katana-recomp: (.*(?:online: |rollback check|held to 60|display|out of step|OpenGL ).*)")
+        out["said"] = {name: [line[:400] for line in said.findall(self.log(name))] for name in self.names}
+        return out
+
+    def stop(self):
+        for p in self.players:
+            if p.poll() is None:
+                p.kill()
+            p.wait()
+        self.temp.cleanup()
+
+
+def numbers_of(args):
+    """All of a test's numbers, those that were not given as the tool's description says"""
+    spec = next(t["inputSchema"] for t in TOOLS if t["name"] == "test")["properties"]
+    if args.get("kind") not in spec["kind"]["enum"]:
+        raise ValueError("kind is match or speed")
+    numbers = {}
+    for name, what in spec.items():
+        if name == "kind":
+            continue
+        value = numbers[name] = args.get(name, what["default"])
+        right = type(value) is bool if what["type"] == "boolean" else type(value) is int and what["minimum"] <= value <= what["maximum"]
+        if not right:
+            raise ValueError(f"{name}: " + ("true or false" if what["type"] == "boolean" else f"{what['minimum']} to {what['maximum']}"))
+    return numbers
+
+
 class Player:
     def __init__(self, game, disc):
         self.game, self.disc = game, disc
-        self.proc = self.temp = None
+        self.proc = self.temp = self.test = None
 
     def stop(self):
+        test, self.test = self.test, None
+        if test:
+            test.stop()
         proc, self.proc = self.proc, None
         try:
             if proc:
@@ -180,10 +353,20 @@ class Player:
         if name == "stop":
             self.stop()
             return {"stopped": True}, None
+        if name == "result":
+            if not self.test:
+                raise ValueError("call test first")
+            return self.test.result(), None
+        if name in ("test", "start") and (self.proc or self.test and self.test.result()["running"]):
+            raise ValueError("game already running, call stop first")
+        if name == "test":
+            numbers = numbers_of(args)
+            self.stop()                         # and what is left of the last one
+            self.test = Test(self.game, self.disc, args["kind"], numbers)
+            return self.test.result(), None
         if name == "start":
-            if self.proc:
-                raise ValueError("game already running, call stop first")
             steps = arena_commands(args["arena"]) if "arena" in args else ["state"]
+            self.stop()                         # what is left of a test
             self.temp = tempfile.TemporaryDirectory(prefix="swd-offline-")
             env = {k: v for k, v in os.environ.items() if not k.upper().startswith(("KR_", "SWD_"))}
             self.proc = subprocess.Popen(
@@ -225,7 +408,7 @@ def dispatch(player, msg):
         if name not in [t["name"] for t in TOOLS]:
             out["error"] = {"code": -32602, "message": "unknown tool"}
         else:
-            starting = name == "start" and player.proc is None
+            starting = name == "start" and not (player.proc or player.test)
             try:
                 state, png = player.call(name, p.get("arguments", {}))
                 content = [{"type": "text", "text": json.dumps(state)}]

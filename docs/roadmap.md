@@ -68,7 +68,8 @@
 - [x] Measure what each control does, how the game steers, and how old the controller readings are that it acts on ([controls.md](controls.md#steering))
 - [ ] Hands on it: whether the layout and the mouse's settings feel right, on Windows, with a real gamepad
 - [x] [Two players](controls.md#two-players), split screen: a second controller in port B (Katana 2af2a47), the keyboard and a gamepad, checked end to end on Tatooine
-- [ ] Three and four players (MULTI PLAYER GAMES, untried), vibration
+- [x] [Three and four players](controls.md#three-and-four-players) (MULTI PLAYER GAMES), on one screen and [online](online.md#in-game-online-menu): the fourth controller answers, all views are drawn, and the Online menu asks for how many (23 December)
+- [ ] Vibration
 - [ ] Widescreen with the HUD placed correctly, high resolution, frame pacing
 - [ ] Shorter loading (the game is notorious for long loads on the console)
 

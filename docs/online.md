@@ -2,7 +2,7 @@
 
 [Host and join in the game](../README.md#play-online) · [Español](README.es.md) · [Português do Brasil](README.pt-BR.md) · [Français](README.fr.md)
 
-Two players see the same split screen. Each computer runs the game from its own US V1.001 image and sends controller input to the other. OpenDemolition supports direct connections from v0.3.0 on. There is no public room browser.
+Two to four players see the same split screen. Each computer runs the game from its own US V1.001 image and sends controller input to the others. OpenDemolition supports direct connections from v0.3.0 on. There is no public room browser.
 
 ![The Windows host's split screen on Tatooine, with Boba Fett on the right](screenshots/online-windows.jpg)
 
@@ -29,6 +29,12 @@ Use arrows to move and Enter to confirm. Highlight a number to type a replacemen
 ![A local two-player session started from the Online menu on two Linux players](screenshots/online-match.png)
 
 The [game-specific menu hooks](../native/swd_online.c) use the disc's own label renderer. They leave the original menu in place during a match, in classic mode and in the isolated offline agent driver. The menu starts a direct UDP session. The [command line](#playing) also supports advanced options.
+
+**Three and four players.** The host sets **PLAYERS** to 3 or 4 with Left and Right. The others join as above, in any order, and are player 2, 3 and 4 as they come in. Whoever is early sees for how many the game still waits. When the last one is in, it begins for everybody. Then Player 1 chooses **MULTI PLAYER GAMES**. Everyone needs the same version, newer than v0.4.0. The host sends each player's controls on to the others, so only the host needs an open port.
+
+| The host's page, from the next release on | Four players on Hoth |
+| --- | --- |
+| ![Host Game with a row for the number of players](screenshots/online-players.png) | ![Four views of a battle on Hoth](screenshots/four-players.jpg) |
 
 **Different versions.** v0.3.0 and later play each other. What only one side has is left out for the match: the newest controller reading of v0.4.0, and since 22 December the [port](port.md#what-has-been-checked).
 
@@ -107,6 +113,17 @@ With the timing before, the 100 to 130 ms match had 479 and 465 late pictures, 4
 The same match, as fast as it goes, gave both players the same fingerprint at all 4,900 frames. Linux had the PC's at 4,526 of 4,899. The other 373 are one stretch in a menu, where a key came up two frames early on the PC, most likely because the window lost the focus. With the key let go as early on Linux, those are the same too.
 
 **Is your PC quick enough?** Open a terminal in the [player folder](#playing), start `.\OpenDemolition.exe --rollback-check 5` (`./OpenDemolition` on Linux) and drive alone for a minute. It plays the last five frames again after every one, and `last-run.log` says how many frames came late. On that PC it was 5 of 599. With eight frames it was 85.
+
+**Three and four players** were tried for the first time on 23 December, in the source for the next release: windows on one Linux computer (GCC 13.3, two processor cores), with controller scripts that steer and fire all the time. Each packet was held back for a different time:
+
+| Players | How it was set up | The line, each way | Frames | Frames played again by each | Result |
+| ---: | --- | --- | ---: | --- | --- |
+| 4 | commands, rollback of 8, delay of 2 | 60 to 80 ms | 5,700 | 109 to 154 | The same fingerprint for all four at every frame, and the same as in lockstep |
+| 4 | commands, lockstep, delay of 2 | none | 5,699 | none | The same for all four |
+| 3 | commands, rollback of 8, delay of 2 | 60 to 80 ms | 5,700 | 86 to 187 | The same for all three |
+| 3 | the Online menu, PLAYERS on 3 | 40 to 55 ms | 4,900 | 0 to 80 | The same for all three |
+
+Everybody drew the same pictures. The players joined some seconds apart. Four games with four views each are a lot for one computer, so this says nothing about how smooth such a match is.
 
 Earlier Linux and Windows tests also compared game state with simulated latency. See [rollback](#rollback) and [the Katana network protocol](https://github.com/CodaLilitari/katana-recomp/blob/main/docs/online.md) for details.
 
@@ -191,7 +208,6 @@ Both PCs now guess a little rather than one a lot, so a guess that was wrong cos
 ## Not yet
 
 - **A match between two PCs**, over the internet: the next check, with Andrei.
-- **Three and four players**: Katana takes up to four, but MULTI PLAYER GAMES has never been tried, online or off.
 - **Each player's view full screen** instead of the split screen, which is the game's own drawing.
 - **A relay and a lobby**, so that nobody needs an address or a forwarded port. OpenMKGold has [a server for both](https://github.com/CodaLilitari/OpenMKGold/blob/main/tools/lobby_server.py), and Katana the player's side of the relay (`--relay`, `--room`). This game has not been played through it.
 - **An input delay that suits itself to the line.** Today the host picks it, and two frames suit most lines.

@@ -132,6 +132,11 @@ def walks():
                                of_port("B", walk(2850, (0, LEFT), (180, A), (60, RIGHT), (60, A), (700, A))),
                                of_port("C", walk(2850, (0, LEFT), (200, RIGHT), (60, A), (720, A))),
                                of_port("D", walk(2850, (0, LEFT), (300, RIGHT), (60, RIGHT), (700, LEFT), (100, RIGHT))))),
+        # Four again: first one goes back, then three decide, and the fourth has six seconds and does nothing.
+        "menu9": (5000, script(walk(1000, (0, DOWN), (40, DOWN), (60, A), (500, A)), walk(2300, (0, A)), walk(2850, (0, B), (400, A), (600, A)),
+                               of_port("B", walk(3870, (0, RIGHT), (40, A))),
+                               of_port("C", walk(3880, (0, LEFT), (60, A), (60, RIGHT), (30, RIGHT), (30, A))),
+                               of_port("D", walk(4130, (0, RIGHT))))),
         # Two in a tournament on the same side.
         "menu8": (4600, script(walk(1000, (0, DOWN), (100, A), *times(2, 60, DOWN), (200, A), (340, A)), walk(2300, (0, A)),
                                walk(2800, (0, LEFT), (40, LEFT), (60, A), (40, RIGHT), (20, RIGHT), (40, A), (700, A)),

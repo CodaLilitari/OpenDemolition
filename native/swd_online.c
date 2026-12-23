@@ -16,7 +16,7 @@ enum { SELECTED = 0x2a8, FIRST = 0x2ac, LAST = 0x2b0, TITLE = 0x2b4, POPUP = 0x2
 static const uint32_t TITLE_RETURN = 0x8c06981au, DIM_RETURN = 0x8c06988cu, LIT_RETURN = 0x8c069936u;
 enum { DIM = 0x403030, LIT = 0x808080, TIP = 0x605454 };
 
-static swd_menu menu = { .port = "7845", .delay = ROLLBACK_DELAY, .rollback = 1, .sound = -1 };
+static swd_menu menu = { .port = "7845", .players = FEWEST, .delay = ROLLBACK_DELAY, .rollback = 1, .sound = -1 };
 /* The guest keeps its original row numbers. The extra stop between row 3
  * and row 4 is local UI state and is never present during network play. */
 static int on_online;
@@ -130,10 +130,10 @@ static void draw_page(kr_ctx *c) {
         static const char *const choices[] = {"HOST GAME", "JOIN GAME", "BACK"};
         for (int i = 0; i < 3; ++i) label(c, choices[i], 58 + 20*i, m->row == i ? LIT : DIM);
         if (m->row == 0) label(c, "PLAYER 1   CREATE A GAME", 138, TIP);
-        if (m->row == 1) label(c, "PLAYER 2   ENTER HOST IP", 138, TIP);
+        if (m->row == 1) label(c, "PLAYERS 2 TO 4   ENTER HOST IP", 138, TIP);
         return;
     }
-    char ip[36], port[30], delay[30], edit[20];
+    char ip[36], port[30], delay[30], players[24], wait[30], edit[20];
     const char *hint = "", *detail = "";
     enum field current = item(m);
     if (m->editing) {
@@ -147,18 +147,24 @@ static void draw_page(kr_ctx *c) {
     snprintf(port, sizeof port, "PORT   %.22s", (m->editing && current == PORT) ? edit :
              m->port[0] ? m->port : "ENTER PORT");
     snprintf(delay, sizeof delay, "INPUT DELAY   %u", m->delay);
+    snprintf(players, sizeof players, "PLAYERS   %u", m->players);
+    snprintf(wait, sizeof wait, m->players > 2 ? "WAIT FOR PLAYERS 2 TO %u" : "WAIT FOR PLAYER %u", m->players);
     int host = m->page == HOST_GAME;
-    const char *lines[] = {host ? port : ip, host ? delay : port,
-                           m->rollback ? "ROLLBACK   ON" : "ROLLBACK   OFF",
-                           host ? "HOST GAME" : "JOIN GAME", "BACK"};
-    for (int i = 0; i < 5; ++i) label(c, lines[i], 46 + 16*i + (i >= 3 ? 6 : 0),
-                                      m->row == i ? LIT : DIM);
+    const char *const rollback = m->rollback ? "ROLLBACK   ON" : "ROLLBACK   OFF";
+    const char *const hosting[] = {players, port, delay, rollback, "HOST GAME", "BACK"};
+    const char *const joining[] = {ip, port, rollback, "JOIN GAME", "BACK"};
+    unsigned top = host ? 42 : 46, apart = host ? 14 : 16;
+    for (int i = 0, start = host ? 4 : 3; i < start + 2; ++i)
+        label(c, (host ? hosting : joining)[i], top + apart * (unsigned)i + (i >= start ? 6 : 0), m->row == i ? LIT : DIM);
     if (m->editing) {
         hint = "LEFT RIGHT   MOVE";
         detail = "UP DOWN   CHANGE DIGIT";
     } else if (current == ADDRESS || current == PORT) {
         hint = current == ADDRESS ? "TYPE HOST IP" : "TYPE THE HOST PORT";
         detail = "GAMEPAD A   EDIT DIGITS";
+    } else if (current == PLAYERS) {
+        hint = "LEFT RIGHT   2 TO 4 PLAYERS";
+        detail = m->players > 2 ? "ALL NEED THE SAME VERSION" : "";
     } else if (current == DELAY) {
         hint = "LEFT RIGHT   CHANGE DELAY";
         detail = "IN FRAMES";
@@ -167,7 +173,7 @@ static void draw_page(kr_ctx *c) {
         detail = m->rollback ? "LEFT RIGHT   TURN OFF" : "LEFT RIGHT   TURN ON";
     } else if (current == START) {
         hint = host ? "SHARE YOUR IP AND PORT" : "CONNECT TO PLAYER 1";
-        detail = host ? "WAIT FOR PLAYER 2" : "HOST STARTS FIRST";
+        detail = host ? wait : "HOST STARTS FIRST";
     }
     label(c, m->error ? m->error : hint, 138, m->error ? LIT : TIP);
     label(c, detail, 154, TIP);

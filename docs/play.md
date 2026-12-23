@@ -229,6 +229,6 @@ On 14 December 2026, with Katana [37f8f3a](https://github.com/CodaLilitari/katan
 - **The save after a match.** The game creates and loads its save through `--memory`, but no run has yet played a match and saved what it changed.
 - **Long Windows sessions.** The [v0.2.0 setup and arena checks](agent.md#verified-behavior) reached all eight arenas. Coda ran the MinGW build on Windows on 14 December (NVIDIA RTX 5070 Ti, driver 621.47, OpenGL 3.3): 600 paced frames, every render request drawn, and four captures within 8/255 of the CPU preview for 98.7% to 100% of pixels. A whole match, a controller and long sessions are untested there.
 - **Per-pixel sorting of translucent polygons**, modifier volumes and the other [renderer differences](https://github.com/CodaLilitari/katana-recomp/blob/main/docs/play.md#the-gpu-renderer).
-- **Three and four players** have not been tried, though Katana now gives the game four controllers; [two players](controls.md#two-players) have. Vibration and widescreen are not done either.
+- **Vibration and widescreen.** [Two](controls.md#two-players) to [four players](controls.md#three-and-four-players) are in, played by scripts only so far.
 - **Hands on the controls.** [Keyboard, mouse and gamepad](controls.md) reach the game as tested above, but nobody has played with them, and no real gamepad has been connected to any build.
 - **Play itself.** The checks stop a few seconds into each arena. Whether a whole match plays correctly is the next thing to find out by playing.

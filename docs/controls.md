@@ -135,9 +135,24 @@ To make **2 PLAYER GAMES** available locally, close the game and remove the `#` 
 | `players = 2` | the keyboard and mouse | every gamepad |
 | `players = 2` and `pads = A B` | the first gamepad, and the keyboard and mouse | the second gamepad |
 
-Check `last-run.log` in the player folder for each gamepad's assigned port, for example `gamepad 1, port B: …`. Gamepads are numbered in the order they are found, and one pulled out and plugged back in keeps its number. Katana's [input page](https://github.com/CodaLilitari/katana-recomp/blob/main/docs/input.md#two-to-four-players) has the rest, including three and four players.
+Check `last-run.log` in the player folder for each gamepad's assigned port, for example `gamepad 1, port B: …`. Gamepads are numbered in the order they are found, and one pulled out and plugged back in keeps its number. Katana's [input page](https://github.com/CodaLilitari/katana-recomp/blob/main/docs/input.md#two-to-four-players) has the rest.
 
 **Checked in the game, without a display, on 15 December 2026.** The route went through 2 PLAYER GAMES, Battle Versus on Tatooine and a contestant each, Wade Vox's X-34 Landspeeder for player one and Boba Fett's rocket pack for player two. In the battle, player two flew, steered right and then left, and fired, while player one sat still. It ran twice: once as a controller script that names port B, and once as live input, with key presses for player one and an SDL gamepad for player two through `players = 2`. The 31 frames saved from each run were the same, byte for byte, and in them only player two's half moves: across the Dune Sea, past the bones and into the huts. [The README's two-player picture](screenshots/README.md) is one of those frames.
+
+## Three and four players
+
+**MULTI PLAYER GAMES** has one kind of match, a battle of three or four players against each other. The game offers it when at least three controllers are plugged in. For that, `players = 3` or `players = 4` in `controls.txt` does what `players = 2` does for two:
+
+| In `controls.txt` | Player 1 | Player 2 | Player 3 | Player 4 |
+| --- | --- | --- | --- | --- |
+| `players = 4` | the keyboard and mouse | the first gamepad | the second | the third |
+| `players = 4` and `pads = A B C D` | the first gamepad, and the keyboard and mouse | the second gamepad | the third | the fourth |
+
+The screen is cut into four. With three players the last quarter has a picture with the game's name. The console draws such a match at 30 pictures a second and so does this. [Online](online.md#in-game-online-menu), a match for three or four is set up by its host with **PLAYERS**, and everybody sees all four views, as on one console.
+
+Builds up to v0.4.0 cannot do it: the game never asked for the fourth controller, and each picture showed one half of the screen only ([why](https://github.com/CodaLilitari/katana-recomp/blob/main/docs/maple.md#the-fourth-controller)).
+
+**Checked without a display on 23 December 2026**: whole matches of three and of four with a controller script, in four arenas, and a page of the menus on which one player goes back, three decide and the fourth lets his six seconds go by ([port.md](port.md#what-has-been-checked)). Nobody has played one with real gamepads.
 
 ## How it was checked
 
@@ -148,7 +163,6 @@ Check `last-run.log` in the player folder for each gamepad's assigned port, for 
 ## Not done
 
 - **A person playing it**, on Windows, with a real mouse and a real gamepad.
-- **Three and four players.** Katana gives the game four controllers, but no run has gone into MULTI PLAYER GAMES yet.
 - **Two people on one keyboard.** The keyboard plays one player; the second needs a gamepad.
 - **Vibration.** The model has no vibration pack.
 - **Steering that does not go through the stick.** The mouse here can only do what a stick can. Turning the car by the mouse directly would mean standing in for the game's own steering code, which is a different piece of work.

@@ -23,7 +23,8 @@ class Screenshots(unittest.TestCase):
         self.assertEqual({p.stem for p in FOLDER.glob("*.jpg")}, names | ELSEWHERE)
         self.assertEqual(set(p.suffix for p in FOLDER.iterdir()), {".jpg", ".md", ".png"})
         setup = {"setup.png", "setup-build.png", "setup-player.png"}
-        online = {"online-main.png", "online-menu.png", "online-host.png", "online-join.png", "online-match.png"}
+        online = {"online-main.png", "online-menu.png", "online-host.png", "online-join.png", "online-match.png",
+                  "online-players.png"}
         self.assertEqual({p.name for p in FOLDER.glob("*.png")}, setup | online)
         for doc in (FOLDER / "README.md", ROOT / "docs/online.md"):
             text = doc.read_text(encoding="utf-8")
@@ -43,7 +44,7 @@ class Screenshots(unittest.TestCase):
                             notes, re.M)
             self.assertIsNotNone(row, name)
             self.assertEqual((row[1], int(row[2].replace(",", ""))), (case, request), name)
-            self.assertIn(case, (*arena_checks.ARENAS, "two-players"))
+            self.assertIn(case, (*arena_checks.ARENAS, "two-players", "four-players"))
 
     def test_the_readme_shows_each_picture(self):
         readme = (ROOT / "README.md").read_text(encoding="utf-8")

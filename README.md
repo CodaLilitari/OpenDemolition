@@ -41,6 +41,8 @@ Select **Online** on the main menu, just below **Multi Player Games**. Each play
 
 **Rollback** is on for both players to begin with. The game goes on without waiting for the other PC and corrects itself when the other player did something it had not expected. If the picture hesitates when you play somebody far away, the host can raise **Input Delay** to 3 or 4.
 
+**Three or four players** will be able to play online in the next release. The host then chooses how many in **Host Game** ([more](docs/online.md#in-game-online-menu)).
+
 [Host and join screens](docs/online.md#in-game-online-menu) · [Connection help](docs/online.md#connection-help) · [Controls](docs/controls.md)
 
 ### Optional command-line play
@@ -64,7 +66,7 @@ Scripts have played whole matches from these menus between two windows on one PC
 
 ## Project status
 
-**A port, not an emulator — and not merely a recompilation.** Recompilation is the scaffolding, not the destination. The plan is to replace Sega's and CRI's libraries with native code at the [functions the game calls](docs/library-boundary.md), and then, function by function and subsystem by subsystem, to replace Luxoflux's recompiled game code itself with readable native source, verified against the recompiled build as the reference. The end state is a true port: no generated recompiled code and no console device models in the shipping build, only native code reading data from your own disc. Today's build is the baseline for that work: it still runs those libraries, recompiled, over models of the console's devices. The [roadmap](docs/roadmap.md#end-state-a-true-port) orders the way there.
+**A port, not an emulator — and not merely a recompilation.** Recompilation is the scaffolding, not the destination. The plan is to replace Sega's and CRI's libraries with native code at the [functions the game calls](docs/library-boundary.md), and then, function by function and subsystem by subsystem, to replace Luxoflux's recompiled game code itself with readable native source, verified against the recompiled build as the reference. The end state is a true port: no generated recompiled code and no console device models in the shipping build, only native code reading data from your own disc. The second part of that is done in the source here: all of the game's own code is [written by hand in C](docs/port.md). It still runs on those libraries, recompiled, over models of the console's devices. They are next. The [roadmap](docs/roadmap.md#end-state-a-true-port) orders the way there.
 
 **What can I play?** The current build supports menus, all eight arenas, sound, [keyboard, mouse and gamepad input](docs/controls.md) and [two-player split screen](docs/controls.md#two-players). Claude tested an earlier Windows build from the intro to a battle. The [offline test driver](docs/agent.md#verified-behavior) has since reached all eight arenas on Windows. A complete match remains unverified.
 
@@ -73,9 +75,9 @@ Scripts have played whole matches from these menus between two windows on one PC
 | [![Tatooine, with Boba Fett targeted](docs/screenshots/tatooine.jpg)](docs/screenshots/tatooine.jpg) | [![Hoth](docs/screenshots/hoth.jpg)](docs/screenshots/hoth.jpg) |
 | [![The Death Star, a TIE fighter overhead](docs/screenshots/death-star.jpg)](docs/screenshots/death-star.jpg) | [![Naboo](docs/screenshots/naboo.jpg)](docs/screenshots/naboo.jpg) |
 | [![Yavin 4](docs/screenshots/yavin4.jpg)](docs/screenshots/yavin4.jpg) | [![Cloud City](docs/screenshots/cloud-city.jpg)](docs/screenshots/cloud-city.jpg) |
-| [![Two players on Tatooine in a split screen](docs/screenshots/two-players.jpg)](docs/screenshots/two-players.jpg) | |
+| [![Two players on Tatooine in a split screen](docs/screenshots/two-players.jpg)](docs/screenshots/two-players.jpg) | [![Four players on Hoth](docs/screenshots/four-players.jpg)](docs/screenshots/four-players.jpg) |
 
-*Frames drawn by the play build: choosing an arena and a vehicle, then six of the eight arenas in the first ten seconds of a battle, driving, steering and firing under a controller script, and two players on Tatooine, player two flying while player one waits. Linux, OpenGL on Mesa's software renderer, at the console's own 640 × 480. [How they were made](docs/screenshots/README.md).*
+*Frames drawn by the play build: choosing an arena and a vehicle, then six of the eight arenas in the first ten seconds of a battle, driving, steering and firing under a controller script, two players on Tatooine, player two flying while player one waits, and four players on Hoth. Linux, OpenGL on Mesa's software renderer, at the console's own 640 × 480. [How they were made](docs/screenshots/README.md).*
 
 [Play it](docs/play.md) · [Controls](docs/controls.md) · [Library boundary](docs/library-boundary.md) · [Sound](docs/sound.md) · [Files](docs/files.md) · [Saves](docs/saves.md) · [Build and test](docs/startup.md) · [Preview frames](docs/preview.md) · [Input response](docs/motion.md#when-the-images-change) · [Arena results](docs/arenas.md) · [Graphics investigation](docs/graphics.md) · [Roadmap](docs/roadmap.md) · [Developer handoff](docs/handoff.md)
 
@@ -91,7 +93,8 @@ Scripts have played whole matches from these menus between two windows on one PC
 - **Texture packs.** `--dump-textures` writes the game's textures as PNG images; `--textures` draws your own, at any size, in their place ([play.md](docs/play.md#texture-packs)). `tools/dump_textures.py` dumps every arena from scripts, and Katana's upscale tool makes a pack from that with an image model: a first one, all 1,532 textures four times the size, exists on Andrei's PC. Packs are the game's art and never go in this repository.
 - **Save states, the first step to online play.** F5 saves the whole machine and F9 loads it back, at any moment of play. A run rewound, or loaded in a new process, goes on exactly as it went, frame for frame, and taking states changes nothing. The same build on Linux and Windows runs the game the same at every frame, to the last byte of the machine's state ([state.md](docs/state.md)).
 - **Online play with rollback.** The [Online menu](#play-online) connects two players directly. Both PCs run the full game and exchange controller inputs. A PC guesses the other player's until they arrive, and when a guess was wrong it goes back and plays those frames again, unseen. In [tests](docs/online.md#what-has-been-tested) on one PC with simulated lines, both players' games stayed the same at every frame.
-- **Not yet:** a match between two PCs, widescreen; three and four players are untried. The [roadmap](docs/roadmap.md) has the order.
+- **Three and four players**, in the source here and the next release: on [one screen](docs/controls.md#three-and-four-players), with a controller for each, or [online](docs/online.md#in-game-online-menu). Earlier versions never found the fourth controller and drew half of each picture. Scripts have played such matches, people have not yet.
+- **Not yet:** a match between two PCs, widescreen. The [roadmap](docs/roadmap.md) has the order.
 
 ## Goals
 

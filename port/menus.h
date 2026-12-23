@@ -1,4 +1,4 @@
-/* OpenDemolition's port: the menus (menus.c, and screens*.c for each of their pages).
+/* OpenDemolition's port: the menus (menus.c, and page_*.c for each of their pages).
  *
  * SPDX-License-Identifier: Apache-2.0 (with the project's AI Attribution Addendum)
  */
