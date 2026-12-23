@@ -165,8 +165,8 @@ void swd_describe_texture(kr_ctx *c, uint32_t description, uint32_t texture) {
     d->set |= 0x10000000u;
     d->always_2 = 2;
     swd_describe(c, description);
-    uint32_t kind = VIEW(struct texture, texture)->kind & 0x38000000u;
-    if (kind == 0x28000000u || kind == 0x30000000u) d->header.words[3] |= (uint32_t)d->palette << 21;       /* it has a palette */
+    uint32_t format = VIEW(struct texture, texture)->format & 0x38000000u;
+    if (format == 0x28000000u || format == 0x30000000u) d->header.words[3] |= (uint32_t)d->palette << 21;       /* it has a palette */
 }
 PORT(8c0b9a80) { swd_describe_texture(c, c->r[4], c->r[5]); }
 
@@ -249,22 +249,17 @@ PORT(8c0566c0) { c->r[0] = swd_pack(c, VIEW(argb, c->r[4])); }
 
 /* ---- fog --------------------------------------------------------------------------------------------------- */
 
-/* What Kamui has been told and hands on to the chip with the next frame: */
-#define TOLD         0x8C1B4094u                    /* 1: the colour, 2: the density, 4: the table */
-#define TOLD_TABLE   0x8C1B3E90u                    /* uint32_t[129], without the first */
-#define TOLD_COLOUR  0x8C1B409Cu
-#define TOLD_DENSITY 0x8C1B40A0u
-
+#define FOG_NEW 0x8C1B4094u                         /* which of the three is new, a bit for each; only the original asks */
 void swd_fog_colour(kr_ctx *c, uint32_t colour) {
     ENTER(0x8c0c63f8u);
-    *EDIT(uint32_t, TOLD_COLOUR) = colour;
-    *EDIT(uint32_t, TOLD) |= 1u;
+    *EDIT(uint32_t, FOG_COLOUR_NOW) = colour;
+    *EDIT(uint32_t, FOG_NEW) |= 1u;
 }
 
 void swd_fog_density(kr_ctx *c, uint32_t density) {
     ENTER(0x8c0c6388u);
-    *EDIT(uint32_t, TOLD_DENSITY) = density;
-    *EDIT(uint32_t, TOLD) |= 2u;
+    *EDIT(uint32_t, FOG_DENSITY_NOW) = density;
+    *EDIT(uint32_t, FOG_NEW) |= 2u;
 }
 
 /* The chip goes from each of 128 thicknesses to the next, so each entry has two: a byte for each. */
@@ -274,8 +269,8 @@ void swd_fog_table(kr_ctx *c, const float *thick) {
     for (uint32_t i = 128; i; i--) {
         if (i < 128) SPEND(18);
         uint32_t here = (uint32_t)whole(thick[i - 1u] * 255.0f) & 255u;
-        *EDIT(uint32_t, TOLD_TABLE + i * 4u) = here << 8 | next;
+        *EDIT(uint32_t, FOG_TABLE_NOW + (i - 1u) * 4u) = here << 8 | next;
         next = here;
     }
-    *EDIT(uint32_t, TOLD) |= 4u;
+    *EDIT(uint32_t, FOG_NEW) |= 4u;
 }

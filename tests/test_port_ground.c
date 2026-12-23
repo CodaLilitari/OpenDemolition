@@ -1,6 +1,6 @@
 /* The port's ground (port/terrain.c) on a made-up arena: one block on a plain slope. No disc, no window.
- * Link with port/library.c, port/graphics.c, Katana's runtime/src/kr_{core,dev,bios,disc,aica,mixer,maple,state}.c
- * and a stand-in for every recompiled routine the port has taken the place of (tests/test_port.py writes them).
+ * Link with the rest of the port, Katana's runtime and a stand-in for every recompiled routine that the port has taken the place
+ * of (tests/test_port.py does that and writes them). Memory comes from the port's own heap (port/memory.c).
  *
  * SPDX-License-Identifier: Apache-2.0 (with the project's AI Attribution Addendum)
  */
@@ -10,32 +10,22 @@
 #include <assert.h>
 #include <stdio.h>
 
-#define ALLOCATE 0x8C0C14A0u                        /* the library's. The game puts its own around it (port/library.c): */
-#define FREE     0x8C0C156Cu
-#define BEHIND   32u                                /* a block begins so far behind the library's, and says so before it */
-#define MEMORY   0x8C400000u                        /* where the made-up allocator puts the block */
+#define HEAP     0x8C600000u                        /* where the memory is that is given out, and how much */
+#define HEAP_BYTES 0x100000u
+#define BLOCK    0x5000u                            /* what a block of the ground takes, and what the heap adds to it */
+#define ADDED    64u
 #define FILE_AT  0x8C500000u
 #define PLAN_AT  0x8C510000u
 #define RESULT   0x8C520000u
 void kr_runtime_init(void);
 
-static uint32_t given_back[64];
-static unsigned frees;
-
-static void allocate(kr_ctx *c) {
-    assert(c->r[4] == 0x5000u + BEHIND);
-    c->r[0] = MEMORY - BEHIND;
-}
-static void give_back(kr_ctx *c) { given_back[frees++] = c->r[4] + BEHIND; }
-static uint32_t in_use(uint32_t block) {
-    uint8_t *tag = kr_port_edit(block - 2u, 2);
-    tag[0] = 123;
-    tag[1] = BEHIND;
-    return block;
+static uint32_t free_memory(kr_ctx *c) {
+    swd_note_memory(c);
+    return *VIEW(uint32_t, 0x8C1E87E8u);
 }
 
-const kr_fn_entry kr_fn_table[] = {{ALLOCATE, allocate}, {FREE, give_back}};
-const uint32_t kr_fn_count = 2;
+const kr_fn_entry kr_fn_table[] = {{0, 0}};
+const uint32_t kr_fn_count = 0;
 const kr_fn_entry kr_continuation_table[] = {{0, 0}};
 const uint32_t kr_continuation_count = 0;
 
@@ -58,12 +48,15 @@ static kr_ctx *with(float x, float z) {
 int main(void) {
     kr_runtime_init();
     kr_ctx *c = with(0, 0);
+    swd_start_memory(c, HEAP, HEAP_BYTES);
+    uint32_t all = free_memory(c);
 
     /* No arena: whatever was loaded goes back, and the ground is level everywhere. */
-    *EDIT(uint32_t, LOADED + 4u * 3) = in_use(0x8C600000u);
-    *EDIT(uint32_t, LOADED + 4u * 63) = in_use(0x8C610000u);
+    *EDIT(uint32_t, LOADED + 4u * 3) = swd_allocate(c, BLOCK);
+    *EDIT(uint32_t, LOADED + 4u * 63) = swd_allocate(c, BLOCK);
+    assert(free_memory(c) == all - 2u * (BLOCK + ADDED));
     port_8c058b40(c);
-    assert(frees == 2 && given_back[0] == 0x8C600000u && given_back[1] == 0x8C610000u);
+    assert(free_memory(c) == all);
     assert(*VIEW(uint32_t, LOADED) == FLAT_BLOCK && !*VIEW(uint32_t, LOADED + 4u * 3) && !*VIEW(uint32_t, LOADED + 4u * 63));
     port_8c058da0(c = with(700.3f, 57.9f));
     assert(kr_f(c, 0) == 1535.0f / 32.0f);
@@ -85,7 +78,8 @@ int main(void) {
         }
     c->r[4] = FILE_AT;
     port_8c06ffa0(c);
-    assert(*VIEW(uint32_t, LOADED + 4u) == MEMORY);
+    uint32_t block = *VIEW(uint32_t, LOADED + 4u);
+    assert(block >= HEAP && block + BLOCK <= HEAP + HEAP_BYTES && free_memory(c) == all - (BLOCK + ADDED));
     for (uint32_t place = 0; place < 32 * 32; place++) write_big_endian(PLAN_AT + 2u * place, place == 2u * 32u + 1u);
     c->r[4] = PLAN_AT;
     port_8c070100(c);                               /* the block lies at x 64 to 128, z 128 to 192 */
@@ -116,9 +110,8 @@ int main(void) {
     }
     puts("Height, slope, light and kind at 4,000 places");
 
-    frees = 0;
     port_8c058b00(c);
-    assert(frees == 1 && given_back[0] == MEMORY && !*VIEW(uint32_t, LOADED + 4u) && *VIEW(uint32_t, LOADED) == FLAT_BLOCK);
+    assert(free_memory(c) == all && !*VIEW(uint32_t, LOADED + 4u) && *VIEW(uint32_t, LOADED) == FLAT_BLOCK);
     puts("Leaving the arena gives the block back");
     return 0;
 }

@@ -127,22 +127,6 @@ PORT(8c0c0bc0) { begin_libraries(c, c->r[4], c->r[5], c->r[6]); }
 
 /* ---- and the game ------------------------------------------------------------------------------------------------------------- */
 
-struct settings {                                   /* what Kamui is started with */
-    uint32_t bytes, flags;
-    uint32_t pictures, picture_count;               /* where: two pointers, to what it notes about each of two pictures */
-    uint32_t unknown_10, texture_memory, texture_count, unknown_1c;
-    uint32_t textures;                              /* memory in which it keeps the list of them */
-    uint32_t strips, buffer_count;                  /* struct strips, and memory for the vertices, which is not looked at through the */
-    uint32_t buffer, buffer_bytes;                  /* cache: first they are written here, and the graphics chip gets them from there */
-    uint32_t pass_count;
-    struct pass {                                   /* A picture is drawn in two passes, the second over the first. */
-        uint32_t as_sent, unknown_04[2], unknown_0c;            /* 1 if what is seen through is not sorted */
-        float share[5];                             /* of the buffer for each of its five lists, in percent */
-        uint32_t unknown_24[5];
-    } pass[8];
-};
-_Static_assert(sizeof(struct settings) == 504 && offsetof(struct settings, pass) == 0x38, "Kamui's settings");
-
 #define FIRST_LIGHTS  0x8C0E4CE0u                   /* what they are to begin with: vector[4], argb[4], and an argb for the one */
 #define FIRST_COLOURS 0x8C0E4D10u                   /* that is always there */
 #define FIRST_ALWAYS  0x8C0E4D50u
@@ -154,7 +138,7 @@ _Static_assert(sizeof(struct settings) == 504 && offsetof(struct settings, pass)
 #define DISC_IS       0x8C332310u                   /* uint32_t: what the library says of the disc; nobody looks at it */
 
 static void begin_kamui(kr_ctx *c, uint32_t pointers) {
-    struct settings *s = EDIT(struct settings, SETTINGS);
+    struct picture_settings *s = EDIT(struct picture_settings, SETTINGS);
     s->bytes = sizeof *s;
     s->flags = 0x100031;
     uint32_t *picture = kr_port_edit(pointers, 8);
@@ -181,7 +165,7 @@ static void begin_kamui(kr_ctx *c, uint32_t pointers) {
     c->r[4] = SETTINGS;
     CALL(0x8C0C186Cu);
     kr_setf(c, 4, 0.0001f);
-    CALL(0x8C0C61FCu);                              /* what is behind everything is this near */
+    CALL(0x8C0C61FCu);                              /* the smallest triangles that are still drawn, among those that show one side */
 }
 
 /* 0x8C04E660: all of it, once */

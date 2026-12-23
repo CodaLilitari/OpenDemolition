@@ -7,11 +7,26 @@
 #include <string.h>
 
 /* A film was played in some three megabytes that the game gives to the library for films and takes back at the end. The C that stands
- * for the library (port/console_films.c) does not need them, so what is left there is cleared for both. */
+ * for the library (port/console_films.c) does not need them, so what is left there is cleared for both. So are its two textures, since its
+ * decoder rounds in another way. */
 enum { MAKE_FILM = 0x8C010B50, FREE_FILM = 0x8C010EF2 };
+#define FILM_TEXTURES 0x8C388828u                   /* for both: eight words each, the sixth how many bytes and the last where they are */
 static uint32_t at, bytes;
+static void clear_textures(kr_ctx *c) {
+    static const uint32_t nothing[2048];
+    for (uint32_t texture = FILM_TEXTURES; texture < FILM_TEXTURES + 64u; texture += 32u) {
+        uint32_t all = kr_read32(c, texture + 20u), to = kr_read32(c, texture + 28u);
+        for (uint32_t done = 0; done < all && all <= 4u << 20; done += (uint32_t)sizeof nothing)
+            kr_vram_put(to + done, nothing, (all - done < sizeof nothing ? all - done : (uint32_t)sizeof nothing) / 4u);
+    }
+}
 void check_before(kr_ctx *c, uint32_t routine) {
+    if (routine == FREE_FILM) {
+        clear_textures(c);
+        kr_capture_no_textures = 0;
+    }
     if (routine != MAKE_FILM) return;
+    kr_capture_no_textures = 1;
     at = kr_read32(c, c->r[4] + 20u);               /* the sixth and the seventh word of its settings */
     bytes = kr_read32(c, c->r[4] + 24u);
 }

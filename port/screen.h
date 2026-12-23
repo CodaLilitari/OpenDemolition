@@ -7,7 +7,22 @@
 
 #include "graphics.h"
 
-#define SETTINGS 0x8C1B6268u                        /* what Kamui was started with (start.c) */
+#define SETTINGS 0x8C1B6268u                        /* struct picture_settings (start.c) */
+struct picture_settings {                           /* for all pictures, from the start on */
+    uint32_t bytes, flags;
+    uint32_t pictures, picture_count;               /* where: two pointers, to what it notes about each of two pictures */
+    uint32_t unknown_10, texture_memory, texture_count, unknown_1c;
+    uint32_t textures;                              /* memory in which it keeps the list of them */
+    uint32_t strips, buffer_count;                  /* struct strips, and memory for the four lists that are not sent at once, which is */
+    uint32_t buffer, buffer_bytes;                  /* not looked at through the cache, as the chip read it itself */
+    uint32_t pass_count;
+    struct pass {                                   /* A picture is drawn in two passes, the second over the first. */
+        uint32_t as_sent, unknown_04[2], unknown_0c;            /* 1 if what is seen through is not sorted */
+        float share[5];                             /* of the buffer for each of its five lists, in percent */
+        uint32_t unknown_24[5];
+    } pass[8];
+};
+_Static_assert(sizeof(struct picture_settings) == 504 && offsetof(struct picture_settings, pass) == 0x38, "a picture's settings");
 void swd_set_border(kr_ctx *c, uint32_t colour);    /* around the picture on a television */
 void swd_let_stay(kr_ctx *c, uint32_t blanks);       /* each picture for so many vertical blanks at least */
 #define DRAWN_PART 0x8C1B8774u                      /* int16_t[4]: x, y, width and height of what a picture changes */

@@ -17,6 +17,16 @@ Andrei wants a port, not "a glorified emulation". The two public Dreamcast recom
 
 ## Where things stand
 
+**This is the branch `native`: the libraries in C (Red, 23 December).** `main` has the game's own code in C and is what a release would be made of. Here the libraries the game was linked with are replaced too. [libraries.md](libraries.md) is the page to read. Paused at Andrei's word on 23 December, in the evening:
+
+- **All 179 library routines the game calls are in C**: the C library and the heap, files, memory units, controllers, sound, films, and since that evening pictures and the console's own system. In six whole runs every frame and every picture is the same as the original's: 32,157 and 30,111 of them.
+- **Two runs still differ**, `films` in the colour behind the picture and `replays` by one blank after a long load ([how](libraries.md#how-it-is-compared)). Start there.
+- **No player has been built with it yet.** Everything so far ran without a window on Linux.
+- **The clock is another one** ([a clock that goes by frames](https://github.com/CodaLilitari/katana-recomp/blob/native/docs/port.md#the-libraries)), so nothing of this may play online with a released version. Keep it off `main` until it is right.
+- **After a change in `port/`** run `python3 -B tools/swd_port.py table`, then `runs` with `--define KR_FRAME_CLOCK` and `--cases` for the runs you want. `films`, `logos` and `select` together take little more than a minute on two processors.
+- **`KR_PICTURES_SHOW=N`** writes out picture N in both runs, which shows what differs at once. That is how the colour in `films` was found.
+- **Old and still there:** `native/files*`, `native/backup*`, `native/swd_files*.c` and `native/swd_backup.c` from before the port, which these make unnecessary, and the graphics library's waiting loops in `native/waits-us-v1.001.txt`, which the original's side of a comparison needs.
+
 **The game's own code is C (Red, 23 December).** Andrei said on 22 December to begin the true port. [port.md](port.md) is the page to read: which file has what, how it is checked, which faults of the original are kept. The tools are Katana's, so OpenMKGold can use them too ([its page](https://github.com/CodaLilitari/katana-recomp/blob/main/docs/port.md)). In short:
 
 - **All 1,114 routines that anything leads to are written by hand**, 1,113 of them in `port/`. What is still recompiled are the libraries the game was linked with: Kamui2, the sound, disc, controller and memory unit libraries, CRI's films, and the C library ([library-boundary.md](library-boundary.md)). More than 80 million calls came out as the original's do, and every frame of 101 runs ([what has been checked](port.md#what-has-been-checked), and what of it is still to be done again).

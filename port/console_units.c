@@ -45,3 +45,12 @@ PORT(8c02f29a) {
     kr_backup_finish();
     c->r[0] = 0;
 }
+
+/* ---- their screens --------------------------------------------------------------------------------------------------------------- */
+
+/* A memory unit is a file here. 0x8C02AE88: It has no screen, so nobody goes on to ask 0x8C02AF3C, which way up that is, or for 0x8C02ADD8, to
+ * show a picture there. 0x8C02B2EC: And it does not beep. */
+PORT(8c02ae88) { c->r[0] = 0; }
+PORT(8c02af3c) { c->r[0] = 0; }
+PORT(8c02add8) { c->r[0] = (uint32_t)-2; }
+PORT(8c02b2ec) { (void)c; }

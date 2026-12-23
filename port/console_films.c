@@ -21,6 +21,7 @@
  * the middle of one. */
 static struct kr_disc_file source;
 static kr_film *film;                               /* or NULL */
+static const struct kr_film_picture *next;          /* the one that comes next, if it has been looked at already */
 
 /* What else there is to know is where the library kept its own. */
 #define FILM     0x8C33A660u                        /* struct film: there is one at a time */
@@ -30,7 +31,7 @@ struct film {
     uint32_t routines;                              /* ROUTINES */
     uint32_t state;
     uint32_t turns;                                 /* how often the game's loop has gone round */
-    uint32_t began;                                 /* BLANKS, when the first picture was shown and the sound began */
+    uint32_t began;                                 /* at which blank, when the first picture was sent and the sound began */
     uint32_t shown;                                 /* how many pictures there have been, */
     uint32_t was_last;                              /* and whether there are no more */
     uint32_t filled;                                /* how many samples have been put into the ring */
@@ -97,8 +98,7 @@ PORT(8c01237e) {
 enum { SIDE = 512, LINE = 320, COLOURS = 0xB03 };   /* of a texture, whose lines are shorter; and its kind: a brightness for each pixel, and
                                                      * a colour for two */
 static void make_textures(kr_ctx *c) {
-    c->r[4] = LINE;
-    CALL(0x8C0D8B2Cu);                              /* Kamui tells the chip how long lines are. */
+    swd_texture_rows(LINE);
     for (uint32_t i = 0; i < 2; i++) {
         c->r[4] = TEXTURES + 32u * i;
         c->r[5] = c->r[6] = SIDE;
@@ -125,17 +125,19 @@ static void put_into_texture(const struct kr_film_picture *p, uint32_t at) {
     }
 }
 
-/* The picture that is due now, if it is another one than before */
+static int look_ahead(struct film *f) {
+    if (!next && !f->was_last) next = kr_film_next(film);
+    if (!next) f->was_last = 1;
+    return next != NULL;
+}
+
+/* The picture that is due now, if it is another one than before. Its time has to have begun a while ago: at 30 pictures a second the first
+ * one is shown for three blanks, and every other for two. But that there is none any more is known as soon as its time would begin. */
 static void show_next(struct film *f) {
     const struct kr_film_about *about = kr_film_about(film);
-    uint32_t due = (uint32_t)((uint64_t)(*VIEW(uint32_t, BLANKS) - f->began) * about->pictures / (60u * about->seconds));
-    const struct kr_film_picture *picture = NULL;
-    while (f->shown <= due && !f->was_last) {
-        const struct kr_film_picture *next = kr_film_next(film);
-        if (next) picture = next, f->shown++;
-        else f->was_last = 1;
-    }
-    if (picture) put_into_texture(picture, texture_of(f->shown - 1u));
+    uint64_t time = (uint64_t)(swd_count_blanks() - f->began) * about->pictures, each = 60u * about->seconds;
+    for (uint64_t due = time ? (time - 1u) / each : 0; f->shown <= due && look_ahead(f); next = NULL) put_into_texture(next, texture_of(f->shown++));
+    if (f->shown <= time / each) look_ahead(f);
 }
 
 /* One way across the rectangle: where it is on the screen, and which of the texture's pixels are there. A film of half the screen's
@@ -214,9 +216,6 @@ PORT(8c011f80) {
     struct film *f = EDIT(struct film, FILM);
     if (!film) return;
     if (++f->turns < 3) wait_for_blanks(c, 3u - f->turns);
-    if (f->turns < FIRST_TURN) return;
-    if (f->turns == FIRST_TURN) f->began = *VIEW(uint32_t, BLANKS);
-    show_next(f);
 }
 /* 0x8C01015C: while it is made. When the library had seen how large the film is, it made the textures again. */
 PORT(8c01015c) {
@@ -232,8 +231,11 @@ PORT(8c01015c) {
 }
 /* 0x8C011FDC: into it */
 PORT(8c011fdc) {
-    const struct film *f = VIEW(struct film, FILM);
-    if (film && f->shown) draw(c, f);
+    struct film *f = EDIT(struct film, FILM);
+    if (!film || f->turns < FIRST_TURN) return;
+    if (f->turns == FIRST_TURN) f->began = swd_count_blanks();
+    show_next(f);
+    draw(c, f);
 }
 
 /* 0x8C01129A: how it is. The library counted sound in sixteen samples at a time and wanted more than all of it to be heard, and the game
@@ -258,6 +260,7 @@ PORT(8c010ef2) {
     free_textures(c);
     kr_film_close(film);
     film = NULL;
+    next = NULL;
 }
 
 /* ---- the library ---------------------------------------------------------------------------------------------------------------------------- */

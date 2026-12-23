@@ -12,7 +12,6 @@ PORT_REVISION(SWD_PORT_REVISION)                    /* two players run it only i
 
 #define ERROR_NUMBER 0x8C1B40E8u                    /* the C library's errno */
 #define SEED         0x8C0EBD20u                    /* uint32_t: where the random numbers are */
-#define TIMER        0xFFD8000Cu                    /* the SH-4's first timer, which counts down */
 
 /* 0x8C0CD12C, around the one that does the work */
 float swd_floor(kr_ctx *c, float x) {
@@ -97,11 +96,14 @@ uint32_t swd_unsigned(kr_ctx *c, float f) {
 
 /* ---- time ------------------------------------------------------------------------------------------------- */
 
+/* 781,250 a second, since the console was switched on */
 uint32_t swd_timer(kr_ctx *c) {
     ENTER(0x8c02d09eu);
-    return ~kr_read32(c, TIMER);
+    return (uint32_t)(kr_cycles / (KR_CPU_HZ / 781250u));
 }
 uint32_t swd_timer_between(kr_ctx *c, uint32_t before, uint32_t after) {
     ENTER(0x8c02d0a8u);
     return after - before;
 }
+PORT(8c02d09e) { c->r[0] = swd_timer(c); }
+PORT(8c02d0a8) { c->r[0] = swd_timer_between(c, c->r[4], c->r[5]); }

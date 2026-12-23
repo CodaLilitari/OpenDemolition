@@ -81,7 +81,7 @@ void swd_describe_all(kr_ctx *c) {
     CALL(0x8C0C3A2Cu);                              /* Palettes have 32 bits for each colour. */
     swd_use_palettes(c);
     c->r[4] = 255;
-    CALL(0x8C0C4EA4u);                              /* What has holes has them where it is not entirely solid. */
+    CALL(0x8C0C4EA4u);                              /* for a kind of picture with alpha in it, which this game has not */
 
     static const uint32_t like_these[] = {
         TEXTURED_MATERIAL, PLAIN_MATERIAL, MIXED_MATERIAL, SHINY_MATERIAL, SHINE_ON_TOP, BLENDED_MATERIAL, ADDED_MATERIAL, THROUGH_MATERIAL,
@@ -163,6 +163,6 @@ void swd_describe_all(kr_ctx *c) {
     CHANGE(PLAIN_LATE, {DEPTH_TEST, ALWAYS}, {SHADING, FLAT}, {CULLING, EVERY_SIDE}, {FOG, NO_FOG}, {SOURCE, ALPHA}, {TARGET, INVERSE_ALPHA},
            {LIST, SEE_THROUGH});
     c->r[4] = 127;
-    CALL(0x8C0C6448u);                              /* Shadows leave half of the light. */
+    CALL(0x8C0C6448u);                              /* What has holes is there where it is more than half solid. */
 }
 PORT(8c04dd60) { swd_describe_all(c); }

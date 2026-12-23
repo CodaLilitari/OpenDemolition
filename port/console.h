@@ -11,11 +11,20 @@
 
 #include "swd_port.h"
 
-/* Has a routine called at an event, before those with a higher number. Returns what is needed to end that again. */
-enum { EACH_BLANK = 0x900, DRIVE_IS_DONE = 0xA40 };
+/* Has a routine called at each vertical blank, before those with a higher number. Returns what is needed to end that again. */
+enum { EACH_BLANK = 0x900 };
 enum { FIRST_OF_ALL = 0x38, FILES_COME = 0x50, THE_GAME_COMES = 0x58, LAST_OF_ALL = 0x60 };
 uint32_t swd_on_event(kr_ctx *c, uint32_t event, uint32_t routine, uint32_t order, uint32_t argument);
 void swd_on_event_no_more(kr_ctx *c, uint32_t which);
+
+/* console_picture.c: what it does at each blank, and when a picture is drawn; and how long the rows of a texture are that is no power of two wide */
+void swd_blank_for_pictures(void);
+uint32_t swd_count_blanks(void);                    /* since the start */
+void swd_picture_is_drawn(kr_ctx *c);
+void swd_texture_rows(uint32_t width);
+
+/* console_sound.c */
+void swd_look_for_ended_sounds(kr_ctx *c);
 
 /* console_pads.c, console_units.c */
 void swd_start_controllers(kr_ctx *c);

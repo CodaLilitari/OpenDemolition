@@ -57,7 +57,8 @@ class Ground(unittest.TestCase):
             sources = [ROOT / "tests/test_port_ground.c", stand_ins,
                        *(p for p in sorted((ROOT / "port").glob("*.c")) if p.name != "terrain.c"),
                        *(RUNTIME / f"kr_{part}.c" for part in
-                         ("core", "dev", "bios", "disc", "aica", "mixer", "maple", "state"))]
+                         ("core", "dev", "bios", "disc", "aica", "voice", "mixer", "maple", "state", "film", "picture")),
+                       *(RUNTIME.parent / "lib" / f"kr_{part}.c" for part in ("files", "backup", "mpeg"))]
             for cc in compilers():
                 with self.subTest(cc=cc):
                     exe = Path(tmp) / "ground"

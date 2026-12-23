@@ -444,7 +444,7 @@ PORT(8c0d61b4) {
 /* ---- once a frame --------------------------------------------------------------------------------------------------------- */
 
 /* 0x8C0D4042: a voice has come to where somebody waits for it. A sound is over then. */
-PORT(8c0d4042) {
+void swd_look_for_ended_sounds(kr_ctx *c) {
     struct kept *k = edit_kept();
     k->may_ask = 1;
     for (int voice; (voice = kr_voice_come()) >= 0;) {
@@ -454,12 +454,7 @@ PORT(8c0d4042) {
     }
 }
 
-/* 0x8C0C2720: the picture before is done, which the game waits for each frame. The library for pictures is still the console's
- * own, so this comes after what it does. */
-PORT(8c0c2720) {
-    f_8c0c2720(c);
-    CALL(0x8C0D4042u);
-}
+PORT(8c0d4042) { swd_look_for_ended_sounds(c); }
 
 /* ---- its beginning -------------------------------------------------------------------------------------------------------------- */
 

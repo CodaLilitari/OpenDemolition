@@ -922,9 +922,9 @@ void swd_set_glow(kr_ctx *c, uint32_t which, uint32_t texture) {
     enum { HAS_SMALLER_ONES = 1, IS_TWIDDLED = 4, IS_COMPRESSED = 8, HAS_STRIDE = 16 };
     const struct texture *t = VIEW(struct texture, texture);
     struct glow *g = EDIT(struct glow, GLOWS + 16u * which);
-    uint32_t flags = t->unknown_too[1];
+    uint32_t flags = t->looks;
     g->texture = texture;
-    g->header = (flags & HAS_SMALLER_ONES) << 31 | (flags & IS_COMPRESSED) << 27 | (t->kind & 0x38000000u) |
+    g->header = (flags & HAS_SMALLER_ONES) << 31 | (flags & IS_COMPRESSED) << 27 | (t->format & 0x38000000u) |
                 (~flags & IS_TWIDDLED) << 24 | (flags & HAS_STRIDE) << 21 | t->address >> 3;
     g->which = which;
 }

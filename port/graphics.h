@@ -72,8 +72,10 @@ struct header { uint32_t words[4]; };               /* of a polygon; four more w
 #define STRIPS 0x8C1B8640u
 struct strips {
     uint32_t places;                                /* where the next block of each list goes */
-    uint32_t header;                                /* the header Kamui made, */
+    uint32_t header;                                /* the header made last, */
     uint32_t made;                                  /* and for which list it is, and its size: two words */
+    uint32_t unused[3];
+    uint32_t pass;                                  /* what the settings say of the one that comes next (struct pass in screen.h) */
 };
 enum { SOLID = 0, SEE_THROUGH = 2, WITH_HOLES = 4 };         /* three of the lists */
 static inline uint32_t place_in(int list) { return VIEW(struct strips, STRIPS)->places + 4u * (uint32_t)list; }
@@ -140,7 +142,14 @@ void swd_send_made_header(kr_ctx *c, uint32_t strips);                  /* Kamui
 
 /* ---- textures and palettes (textures.c) ------------------------------------------------------------------- */
 
-struct texture { uint32_t unknown[2], kind; int32_t width, height; uint32_t unknown_too[2], address; };        /* Kamui's own */
+struct texture {                                    /* what is known about one (console_picture.c) */
+    uint32_t is, unknown;
+    uint32_t format;                                /* of its colours, as the chip wants to know it */
+    int32_t width, height;
+    uint32_t bytes;
+    uint32_t looks;                                 /* how it lies in memory, and how large it is for the chip */
+    uint32_t address;                               /* in the chip's memory; 0: there is none */
+};
 struct picture_in_file {
     uint32_t pixels, words, width, height, kind;
     uint32_t palette;                               /* which colour it begins with, if it has one */
@@ -177,6 +186,10 @@ void swd_blacken_palettes(kr_ctx *c);
 uint32_t swd_pack(kr_ctx *c, const argb *colour);                       /* as a vertex has it: a byte each */
 
 void swd_fill_behind(kr_ctx *c, const uint8_t *colour);                 /* what is behind everything: blue, green, red and alpha */
+/* The fog, from the next picture on: its colour and density, and how thick it is at 128 distances */
+#define FOG_COLOUR_NOW  0x8C1B409Cu
+#define FOG_DENSITY_NOW 0x8C1B40A0u
+#define FOG_TABLE_NOW   0x8C1B3E94u                     /* uint32_t[128] */
 void swd_make_fog(kr_ctx *c);                       /* from here on (sky.c) */
 void swd_fog_colour(kr_ctx *c, uint32_t colour);
 void swd_fog_density(kr_ctx *c, uint32_t density);                      /* in the graphics chip's own format */
