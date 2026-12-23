@@ -148,14 +148,9 @@ static void find_pictures(kr_ctx *c, uint32_t hidden, uint32_t shown) {
 PORT(8c057b20) { find_pictures(c, c->r[4], c->r[5]); }
 
 /* How often one has to double 1 to come to a number, as a float */
-static float natural_logarithm(kr_ctx *c, float x) {
-    kr_setf(c, 4, x);
-    CALL(0x8C0CD1CCu);
-    return kr_f(c, 0);
-}
 static float doublings(kr_ctx *c, float x) {
-    float logarithm = natural_logarithm(c, x);
-    return logarithm / natural_logarithm(c, 2.0f);
+    float logarithm = swd_logarithm(c, x);
+    return logarithm / swd_logarithm(c, 2.0f);
 }
 
 /* 0x8C057EC0 */

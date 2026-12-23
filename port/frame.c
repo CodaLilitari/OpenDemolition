@@ -146,7 +146,7 @@ void swd_wait_for_picture(kr_ctx *c) {
             uint32_t state = swd_picture_state(c);
             if (state == IS_DRAWN_ALREADY || state == IS_ON_SCREEN) break;
             if (*VIEW(uint32_t, BLANKS) - begun > 2u) break;
-            SPEND(10);
+            WAIT(10);
         }
     }
     *EDIT(int32_t, PICTURE) = -1;

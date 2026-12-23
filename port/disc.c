@@ -86,23 +86,10 @@ static int32_t begin_to_read(kr_ctx *c, uint32_t file, uint32_t sectors, uint32_
 
 /* ---- names ------------------------------------------------------------------------------------------------------------ */
 
-static void copy_text(kr_ctx *c, uint32_t to, uint32_t from) {
-    c->r[4] = to;
-    c->r[5] = from;
-    CALL(0x8C0CD518u);
-}
-static int is_same_text(kr_ctx *c, uint32_t a, uint32_t b) {
-    c->r[4] = a;
-    c->r[5] = b;
-    CALL(0x8C0CD504u);
-    return !c->r[0];
-}
 static void in_capitals(kr_ctx *c, uint32_t text) {
     if (!*VIEW(uint8_t, text)) return;
     for (;; text++) {
-        c->r[4] = (uint32_t)*VIEW(int8_t, text);
-        CALL(0x8C0CD8F0u);
-        *EDIT(uint8_t, text) = (uint8_t)c->r[0];
+        *EDIT(uint8_t, text) = swd_capital(c, *VIEW(uint8_t, text));
         if (!*VIEW(uint8_t, text + 1u)) return;
         SPEND(7);
     }
@@ -118,15 +105,12 @@ void swd_take_apart(kr_ctx *c, uint32_t path, uint32_t folder, uint32_t name) {
         if (end > path) SPEND(6);
     }
     if (end > path) {
-        copy_text(c, name, end + 1u);
-        c->r[4] = folder;
-        c->r[5] = path;
-        c->r[6] = end - path;
-        CALL(0x8C0CD57Cu);
+        swd_copy_text(c, name, end + 1u);
+        swd_copy_some_text(c, folder, path, end - path);
         *EDIT(uint8_t, folder + (end - path)) = 0;
         in_capitals(c, folder);
     } else {
-        copy_text(c, name, path);
+        swd_copy_text(c, name, path);
         *EDIT(uint8_t, folder) = 0;
     }
     in_capitals(c, name);
@@ -140,10 +124,10 @@ static uint32_t look_into(kr_ctx *c, uint32_t name) {
     uint32_t folder = FOLDERS;
     for (; folder < FOLDERS + *VIEW(uint32_t, FOLDER_COUNT) * (uint32_t)sizeof(struct folder); folder += sizeof(struct folder)) {
         SPEND(18);
-        if (is_same_text(c, name, folder)) return VIEW(struct folder, folder)->contents;
+        if (swd_same_text(c, name, folder)) return VIEW(struct folder, folder)->contents;
     }
     ++*EDIT(uint32_t, FOLDER_COUNT);
-    copy_text(c, folder, name);
+    swd_copy_text(c, folder, name);
     c->r[4] = folder + FOLDER_ROOM;
     c->r[5] = 128;                                  /* files */
     CALL(0x8C029000u);
@@ -199,8 +183,8 @@ uint32_t swd_load_sized(kr_ctx *c, uint32_t path, uint32_t size) {
         for (;;) {
             int32_t state = swd_disc_state(c, file);
             if (state == NOT_BUSY || state == IS_DONE) break;
-            if (go_on(c)) SPEND(14);
-            else SPEND(10);
+            if (go_on(c)) WAIT(14);
+            else WAIT(10);
         }
     }
     go_on(c);
@@ -272,8 +256,8 @@ static void next_sectors(kr_ctx *c, int32_t sectors) {
     begin_to_read(c, *VIEW(uint32_t, OPEN_FILE), (uint32_t)sectors, *VIEW(uint32_t, BUFFER));
     *EDIT(int32_t, SECTORS_LEFT) -= sectors;
     while (swd_disc_state(c, *VIEW(uint32_t, OPEN_FILE)) != IS_DONE) {
-        if (go_on(c)) SPEND(12);
-        else SPEND(8);
+        if (go_on(c)) WAIT(12);
+        else WAIT(8);
     }
 }
 

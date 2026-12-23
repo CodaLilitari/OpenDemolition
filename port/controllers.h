@@ -9,6 +9,19 @@
 
 #include <stddef.h>
 
+struct reading {                                    /* of one controller (console_pads.c) */
+    uint32_t kind, can;
+    uint32_t held, not_held, pressed, released;     /* The game uses none of the last three. */
+    uint16_t right, left;                           /* the triggers, 0 to 255 */
+    int16_t x, y;                                   /* the stick, -128 to 127; down is above 0, */
+    int16_t other_x, other_y;                       /* and another one, which none of them has */
+    uint32_t name, unused, held_before;
+    uint32_t about;                                 /* The first bit of what is there says that it is a controller. */
+};
+_Static_assert(sizeof(struct reading) == 52, "a reading");
+/* Six numbers for each of the four sockets: the controller, and what may be plugged into it */
+static inline uint32_t swd_reading_of(uint32_t number) { return 0x8C37AC70u + (uint32_t)sizeof(struct reading) * number; }
+
 struct pad {                                        /* what a player does */
     int16_t connected, moves_stay;                  /* and for how many frames `moves` still counts */
     uint32_t moves;                                 /* the last directions that were pressed, four bits for each */

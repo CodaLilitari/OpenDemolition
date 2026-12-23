@@ -28,10 +28,7 @@ static uint32_t find_module(kr_ctx *c, uint32_t table, uint32_t name) {
     ENTER(0x8c053ca0u);
     FRAME(20);
     for (uint32_t at = table; *VIEW(uint32_t, at);) {
-        c->r[4] = *VIEW(uint32_t, at);
-        c->r[5] = name;
-        CALL(0x8C0CD504u);                          /* strcmp */
-        if (!c->r[0]) return *VIEW(uint32_t, at + 4u);
+        if (swd_same_text(c, *VIEW(uint32_t, at), name)) return *VIEW(uint32_t, at + 4u);
         at += 8u;
         if (*VIEW(uint32_t, at)) SPEND(13);
     }

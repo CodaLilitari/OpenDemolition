@@ -88,12 +88,6 @@ static void forget_unit(kr_ctx *c, uint32_t unit) {
 }
 PORT(8c0b8c00) { forget_unit(c, c->r[4]); }
 
-/* Memory of the libraries' own */
-static void free_work_area(kr_ctx *c, uint32_t memory) {
-    c->r[4] = memory;
-    CALL(0x8C0C156Cu);
-}
-
 /* 0x8C0B8B40 */
 void swd_mount_unit(kr_ctx *c, uint32_t unit) {
     ENTER(0x8c0b8b40u);
@@ -103,9 +97,7 @@ void swd_mount_unit(kr_ctx *c, uint32_t unit) {
         kr_trapa(c, 0, 0x8C0B8B5Au);
         return;
     }
-    c->r[4] = u->work_bytes;
-    CALL(0x8C0C14A0u);
-    u->work_area = c->r[0];
+    u->work_area = swd_take_memory(c, u->work_bytes);
     c->r[4] = unit;
     c->r[5] = u->work_area;
     c->r[6] = u->work_bytes;
@@ -121,7 +113,7 @@ void swd_unmount_unit(kr_ctx *c, uint32_t unit) {
     if (!VIEW(struct unit, at)->work_area) return;
     c->r[4] = unit;
     CALL(0x8C02F4D6u);
-    free_work_area(c, VIEW(struct unit, at)->work_area);
+    swd_return_memory(c, VIEW(struct unit, at)->work_area);
     forget_unit(c, unit);
 }
 PORT(8c0b8ba0) { swd_unmount_unit(c, c->r[4]); }
@@ -219,7 +211,7 @@ PORT(8c0b91a0) {
         break;
     case UNIT_REMOVED:
     case UNIT_REMOVED_TOO:
-        if (u->work_area) free_work_area(c, u->work_area);
+        if (u->work_area) swd_return_memory(c, u->work_area);
         forget_unit(c, unit);
         u->is_there = 0;
         break;

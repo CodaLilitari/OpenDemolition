@@ -163,11 +163,6 @@ static void set_brightness(kr_ctx *c, uint32_t movie, float brightness) {
     kr_setf(c, 4, brightness);
     CALL(0x8C01233Cu);
 }
-static float logarithm(kr_ctx *c, float x) {
-    kr_setf(c, 4, x);
-    CALL(0x8C0CD21Cu);
-    return kr_f(c, 0);
-}
 
 #define VOLUME     0x8C2FDDF8u                      /* int32_t: a hundred for each decibel */
 #define FONT       0x8C2FDDE8u                      /* uint32_t: struct font */
@@ -178,8 +173,8 @@ static float logarithm(kr_ctx *c, float x) {
 static void play(kr_ctx *c, uint32_t name) {
     ENTER(0x8c0be700u);
     FRAME(72);
-    float loud = logarithm(c, (float)*VIEW(int16_t, FOR_MUSIC) * (1.0f / 16383.0f));
-    float ten = logarithm(c, 10.0f);
+    float loud = swd_logarithm(c, (float)*VIEW(int16_t, FOR_MUSIC) * (1.0f / 16383.0f));
+    float ten = swd_logarithm(c, 10.0f);
     *EDIT(int32_t, VOLUME) = whole(loud * 1000.0f / ten);
     *EDIT(uint32_t, NOT_CACHED) = 1;
     memset(kr_port_edit(PICTURES, 8), 0, 8);
@@ -190,9 +185,8 @@ static void play(kr_ctx *c, uint32_t name) {
                            .pictures = *VIEW(uint32_t, MOVIE_IS_LONG) ? 10 : 8};
     c->r[4] = settings;
     CALL(0x8C012A7Eu);
-    s->work_bytes = c->r[4] = c->r[0];
-    CALL(0x8C0C14A0u);
-    s->work_area = c->r[0];
+    s->work_bytes = c->r[0];
+    s->work_area = swd_take_memory(c, s->work_bytes);
     if (!s->work_area) kr_trapa(c, 0, 0x8C0BE7B4u);
     c->r[4] = settings;
     CALL(0x8C010B50u);
@@ -221,8 +215,7 @@ static void play(kr_ctx *c, uint32_t name) {
     tell(c, movie, STOPS, 0);
     tell(c, movie, SET_VOLUME, (uint32_t)-999);
     tell(c, movie, ENDS, 0);
-    c->r[4] = s->work_area;
-    CALL(0x8C0C156Cu);
+    swd_return_memory(c, s->work_area);
     *EDIT(uint32_t, NOT_CACHED) = 0;
 }
 PORT(8c0be700) { play(c, c->r[4]); }

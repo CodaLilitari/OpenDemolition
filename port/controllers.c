@@ -12,15 +12,6 @@
 
 /* ---- readings ---------------------------------------------------------------------------------------------------- */
 
-struct reading {                                    /* of one controller, as the library gives it */
-    uint32_t kind, can;
-    uint32_t held, not_held, pressed, released;     /* The last three are not used. */
-    uint16_t right, left;                           /* the triggers, 0 to 255 */
-    int16_t x, y;                                   /* the stick, -128 to 127; down is above 0 */
-    uint32_t unknown[4];
-    uint32_t about;                                 /* The first bit of what is there says that it is a controller. */
-};
-_Static_assert(sizeof(struct reading) == 52, "a reading");
 #define LEFT_IS_PULLED  0x20000u                    /* of `held`: the triggers as buttons */
 #define RIGHT_IS_PULLED 0x10000u
 #define READINGS     0x8C1B6464u                    /* struct reading[8][4] */
@@ -34,9 +25,7 @@ void swd_read_controllers(kr_ctx *c) {
     *next = (*next + 1u) & 7u;
     for (uint32_t port = 0; port < 4; port++, to += sizeof(struct reading)) {
         if (port) SPEND(54);
-        c->r[4] = 6u * port;                        /* and what is plugged into it has the next five numbers */
-        CALL(0x8C02B84Cu);
-        *EDIT(struct reading, to) = *VIEW(struct reading, c->r[0]);
+        *EDIT(struct reading, to) = *VIEW(struct reading, swd_reading_of(6u * port));
         *EDIT(uint32_t, CAN_DO + 4u * port) = VIEW(struct reading, to)->can;
     }
 }

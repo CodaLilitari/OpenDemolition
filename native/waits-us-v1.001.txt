@@ -1,0 +1,13 @@
+# Loops of the game and its libraries that wait for something by asking a routine about it again and again (recompile.py --waits): the
+# address that each jumps back to.
+8c0be2c0                                # until a picture is drawn
+8c0be58e                                # the same for a film's
+8c0bc758 8c0bcd38 8c0bcdbc              # until something is read
+8c0c100e 8c0c0f26 8c0c0f92 8c0c11d4     # until the drive has done what it was told, for the music
+8c0c126e 8c0c12b2 8c0c1338
+8c0c1c52 8c0c1c7e                       # Kamui, as a picture begins: until there is room for its lists,
+8c0c28da 8c0c2944 8c0c29a4 8c0c29ec     # and for the picture,
+8c0c30a6                                # as it ends: until its lists can be sent,
+8c0c6e5e                                # and until the next vertical blank
+8c0d07f4                                # the sound driver's file
+8c010580                                # Sofdec's own task, which does nothing else

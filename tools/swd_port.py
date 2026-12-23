@@ -25,7 +25,15 @@ GAME = port.Game(
     revision=("port/swd_port_revision.h", "SWD_PORT_REVISION"),
     routines="symbols/swd_us_v1.001-routines.csv",
     names=("symbols/swd_us_v1.001.csv",),
-    replaced=tuple(f"native/{name}-us-v1.001.csv" for name in ("pad", "seed", "files", "backup", "online")),
+    library="symbols/swd_us_v1.001-library.csv",
+    # What they have in memory: their tables and what they note, and three pieces that the game has given them. Then a word that
+    # one of them gives to the game, and what the clock said at the last two vertical blanks and in between: it only matters that
+    # this is not much too short. And how many frames each second had and how long they
+    # took, for somebody who looked into that.
+    library_memory=((0x8C02EB40, 0x8C02EB48), (0x8C040840, 0x8C04D740), (0x8C1B0860, 0x8C1B60C0), (0x8C30DE80, 0x8C332300),
+                    (0x8C332320, 0x8C392F60), (0x8C0E4CAC, 0x8C0E4CB0), (0x8C0E4B0C, 0x8C0E4B1C), (0x8C1B6114, 0x8C1B6118),
+                    (0x8C1B6238, 0x8C1B6240), (0x8C1B6AE8, 0x8C1B6AEC), (0x8C1B70B8, 0x8C1B70BC), (0x8C1B8768, 0x8C1B876C)),
+    replaced=tuple(f"native/{name}-us-v1.001.csv" for name in ("pad", "seed", "online")),
     behind=(0x8C069020, 0x8C0576A0),        # the main menu, and how its lines are written: native/swd_online.c adds one
     not_reached=(0x8C0974E0,                # the end of 8c0971a0
                  0x8C0515B4, 0x8C057194, 0x8C074EB4,                    # Each of these begins with the last words of the one before it,
@@ -42,6 +50,7 @@ GAME = port.Game(
                (0x8C37CDFC, 0x8C37EDFC),                            # stacks for the eight memory units that there can be
                *((task + low, task + high) for task in range(0x8C386A70, 0x8C386A70 + 9 * 0x124, 0x124)
                  for low, high in ((0x18, 0x30), (0x44, 0x4C), (0x50, 0x94), (0x9C, 0x100)))),
+    waiting_loops="native/waits-us-v1.001.txt",
     # The game itself: from the start to the end, and from the menus to a match and back; the menus, as a whole and as long as one
     # goes from page to page
     waits=(0x8C04EA60, 0x8C050B80, 0x8C06A7C0, 0x8C06A340),

@@ -83,9 +83,7 @@ static void begin_libraries(kr_ctx *c, uint32_t kind, uint32_t colours, uint32_t
     CALL(0xAC02D534u);                              /* the cache, called past it, */
     kr_write32(c, 0xFF00001Cu, kr_read32(c, 0xFF00001Cu) | 0x20u);                    /* and half of it is memory from now on */
     uint32_t after = *VIEW(uint32_t, PROGRAM_END), first = (after | 0x80000000u) & ~31u, last = (after & 0xE0000000u) | 0x0D000000u;
-    c->r[4] = first + 32u;
-    c->r[5] = last - 32u - first - FOR_STACK;
-    CALL(0x8C0C13D0u);                              /* memory */
+    swd_start_memory(c, first + 32u, last - 32u - first - FOR_STACK);
     c->r[4] = 0;
     CALL(0x8C0C3CDEu);                              /* Kamui */
     c->r[4] = kind;

@@ -23,7 +23,7 @@ enum { STANDS_STILL = 1, IS_PAUSED = 2 };
 /* Has the drive stop, and waits until it has */
 static void stop(kr_ctx *c) { CALL(0x8C0299D4u); }
 static void wait_for_it(kr_ctx *c, uint32_t drive, unsigned cycles) {
-    while (swd_disc_state(c, drive) == IS_BUSY) SPEND(cycles);
+    while (swd_disc_state(c, drive) == IS_BUSY) WAIT(cycles);
 }
 static void reset(kr_ctx *c) { CALL(0x8C029A1Cu); }
 
@@ -120,9 +120,9 @@ static void meanwhile_until(kr_ctx *c, uint32_t drive, int32_t state, int is_it)
         uint32_t routine = *VIEW(uint32_t, MEANWHILE);
         if (routine) {
             CALL(routine);
-            SPEND(11);
+            WAIT(11);
         } else {
-            SPEND(7);
+            WAIT(7);
         }
     }
 }

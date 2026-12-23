@@ -181,24 +181,14 @@ PORT(8c05ce40) { close_stream(c, c->r[4]); }
 #define EFFECTS     0x8C0E5634u                     /* float: how loud sounds are, 0 to 1 */
 #define NO_FOLDER   0x8C0DB4B8u                     /* text: the disc's first */
 
-static uint32_t find_memory(kr_ctx *c, uint32_t bytes) {
-    c->r[4] = bytes;
-    CALL(0x8C0C14A0u);
-    return c->r[0];
-}
-static void free_memory(kr_ctx *c, uint32_t memory) {
-    c->r[4] = memory;
-    CALL(0x8C0C156Cu);
-}
-
 /* 0x8C05D160. Returns whether that went well. */
 static uint32_t open_it(kr_ctx *c, uint32_t name) {
     ENTER(0x8c05d160u);
     FRAME(32);
     if (!swd_find_sound_memory(c, IN_CHIP, *VIEW(uint32_t, CHIP_SIZE))) return 0;
-    uint32_t memory = *EDIT(uint32_t, BUFFER) = find_memory(c, *VIEW(uint32_t, BUFFER_SIZE));
+    uint32_t memory = *EDIT(uint32_t, BUFFER) = swd_take_memory(c, *VIEW(uint32_t, BUFFER_SIZE));
     if (!memory) return 0;
-    uint32_t room = *EDIT(uint32_t, ROOM) = find_memory(c, 2048);
+    uint32_t room = *EDIT(uint32_t, ROOM) = swd_take_memory(c, 2048);
     if (!room) return 0;
     uint32_t stream;
     /* its arguments are there */
@@ -225,9 +215,9 @@ static void close_it(kr_ctx *c) {
         if (!c->r[0]) return;
     }
     *in_chip = 0;
-    if (*memory) free_memory(c, *memory);
+    if (*memory) swd_return_memory(c, *memory);
     *memory = 0;
-    if (*room) free_memory(c, *room);
+    if (*room) swd_return_memory(c, *room);
     *room = 0;
     *EDIT(uint32_t, STREAM) = 0;
 }
@@ -238,9 +228,7 @@ void swd_speak(kr_ctx *c, uint32_t path) {
     ENTER(0x8c05d3a0u);
     FRAME(168);
     swd_begin_to_stop_music(c);
-    c->r[4] = WANTED;
-    c->r[5] = path;
-    CALL(0x8C0CD518u);
+    swd_copy_text(c, WANTED, path);
     *EDIT(int32_t, WAITS) = 1;
 }
 PORT(8c05d3a0) { swd_speak(c, c->r[4]); }

@@ -543,9 +543,7 @@ PORT(8c055d60) { swd_double_font(c, c->r[4]); }
 void swd_begin_message(kr_ctx *c, uint32_t at, uint32_t text, int32_t x, int32_t y, uint32_t flags) {
     ENTER(0x8c0576c0u);
     FRAME(20);
-    c->r[4] = at + TEXT;
-    c->r[5] = text;
-    CALL(0x8C0CD518u);                              /* copies the text */
+    swd_copy_text(c, at + TEXT, text);
     struct message *m = EDIT(struct message, at);
     m->typed = 0;
     m->left = 512;

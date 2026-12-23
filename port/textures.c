@@ -159,20 +159,8 @@ struct chunk {
 };
 enum { AFTER_HEADER = 16 };
 
-static int is(kr_ctx *c, uint32_t chunk, uint32_t name) {       /* memcmp */
-    c->r[4] = chunk;
-    c->r[5] = name;
-    c->r[6] = 4;
-    CALL(0x8C0CD2E0u);
-    return !c->r[0];
-}
-static int is_too(kr_ctx *c, uint32_t chunk, uint32_t name) {   /* strncmp */
-    c->r[4] = chunk;
-    c->r[5] = name;
-    c->r[6] = 4;
-    CALL(0x8C0CD53Cu);
-    return !c->r[0];
-}
+static int is(kr_ctx *c, uint32_t chunk, uint32_t name) { return swd_same_bytes(c, chunk, name, 4); }
+static int is_too(kr_ctx *c, uint32_t chunk, uint32_t name) { return swd_same_beginning(c, chunk, name, 4); }
 
 static void begin_reading(void) {
     *EDIT(uint32_t, PICTURE_KIND) = 0;
