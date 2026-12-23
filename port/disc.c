@@ -60,13 +60,13 @@ uint32_t swd_drive(kr_ctx *c) {
     return c->r[0];
 }
 
-static uint32_t find_file(kr_ctx *c, uint32_t name, uint32_t folder) {
+uint32_t swd_find_file(kr_ctx *c, uint32_t name, uint32_t folder) {
     c->r[4] = name;
     c->r[5] = folder;
     CALL(0x8C029906u);
     return c->r[0];
 }
-static void close_file(kr_ctx *c, uint32_t file) {
+void swd_close_file(kr_ctx *c, uint32_t file) {
     c->r[4] = file;
     CALL(0x8C029024u);
 }
@@ -75,8 +75,12 @@ static void how_many_sectors(kr_ctx *c, uint32_t file, uint32_t to) {
     c->r[5] = to;
     CALL(0x8C029076u);
 }
-/* Begins to read so many sectors; below 0 if it cannot */
-static int32_t begin_to_read(kr_ctx *c, uint32_t file, uint32_t sectors, uint32_t to) {
+void swd_file_bytes(kr_ctx *c, uint32_t file, uint32_t to) {
+    c->r[4] = file;
+    c->r[5] = to;
+    CALL(0x8C02905Cu);
+}
+int32_t swd_begin_to_read(kr_ctx *c, uint32_t file, uint32_t sectors, uint32_t to) {
     c->r[4] = file;
     c->r[5] = sectors;
     c->r[6] = to;
@@ -166,19 +170,17 @@ uint32_t swd_load_sized(kr_ctx *c, uint32_t path, uint32_t size) {
     swd_stop_music(c);
     for (unsigned i = 0; i < 3; i++) swd_meanwhile(c);
     swd_take_apart(c, path, folder, name);
-    uint32_t file = find_file(c, name, swd_folder_of(c, folder));
+    uint32_t file = swd_find_file(c, name, swd_folder_of(c, folder));
     if (!file) return 0;
     how_many_sectors(c, file, sectors);
-    c->r[4] = file;
-    c->r[5] = size;
-    CALL(0x8C02905Cu);                              /* its size in bytes */
+    swd_file_bytes(c, file, size);
     swd_meanwhile(c);
     uint32_t memory = swd_allocate(c, *VIEW(uint32_t, sectors) << SECTOR_BITS);
     if (!memory) {
         swd_note_memory(c);
         kr_trapa(c, 0, 0x8C0BC732u);
     }
-    if (begin_to_read(c, file, *VIEW(uint32_t, sectors), memory) >= 0) {
+    if (swd_begin_to_read(c, file, *VIEW(uint32_t, sectors), memory) >= 0) {
         go_on(c);
         for (;;) {
             int32_t state = swd_disc_state(c, file);
@@ -188,7 +190,7 @@ uint32_t swd_load_sized(kr_ctx *c, uint32_t path, uint32_t size) {
         }
     }
     go_on(c);
-    close_file(c, file);
+    swd_close_file(c, file);
     swd_meanwhile(c);
     return memory;
 }
@@ -216,7 +218,7 @@ void swd_open(kr_ctx *c, uint32_t path) {
     swd_take_apart(c, path, folder, name);
     uint32_t known = swd_folder_of(c, folder);
     *EDIT(uint32_t, PLACE) = 0;
-    uint32_t file = find_file(c, name, known);
+    uint32_t file = swd_find_file(c, name, known);
     *EDIT(uint32_t, OPEN_FILE) = file;
     if (!file) {
         kr_trapa(c, 0, 0x8C0BCB20u);
@@ -244,7 +246,7 @@ void swd_close(kr_ctx *c) {
         *buffer = 0;
     }
     if (*file) {
-        close_file(c, *file);
+        swd_close_file(c, *file);
         *file = 0;
     }
 }
@@ -253,7 +255,7 @@ PORT(8c0bcb80) { swd_close(c); }
 /* Fills the buffer again */
 static void next_sectors(kr_ctx *c, int32_t sectors) {
     go_on(c);
-    begin_to_read(c, *VIEW(uint32_t, OPEN_FILE), (uint32_t)sectors, *VIEW(uint32_t, BUFFER));
+    swd_begin_to_read(c, *VIEW(uint32_t, OPEN_FILE), (uint32_t)sectors, *VIEW(uint32_t, BUFFER));
     *EDIT(int32_t, SECTORS_LEFT) -= sectors;
     while (swd_disc_state(c, *VIEW(uint32_t, OPEN_FILE)) != IS_DONE) {
         if (go_on(c)) WAIT(12);

@@ -15,8 +15,12 @@ void swd_meanwhile(kr_ctx *c);
 void swd_next_frame(kr_ctx *c);                     /* frame.c: until the next vertical blank */
 
 /* What the disc library says of something that it does by itself. The library has one for the drive as well. */
-enum { NOT_BUSY = 0, IS_DONE = 1, IS_BUSY = 4 };
+enum { NOT_BUSY = 0, IS_DONE = 1, IS_READING = 2, IS_BUSY = 4 };
 int32_t swd_disc_state(kr_ctx *c, uint32_t file);
+uint32_t swd_find_file(kr_ctx *c, uint32_t name, uint32_t folder);              /* 0 for the one that one has gone to */
+void swd_file_bytes(kr_ctx *c, uint32_t file, uint32_t to);
+int32_t swd_begin_to_read(kr_ctx *c, uint32_t file, uint32_t sectors, uint32_t to);     /* below 0 if it cannot */
+void swd_close_file(kr_ctx *c, uint32_t file);
 uint32_t swd_drive(kr_ctx *c);                      /* the one for the drive itself */
 
 /* A path as a folder and a name in it, both in capitals, and what the library knows of that folder, or 0 */

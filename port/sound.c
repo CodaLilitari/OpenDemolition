@@ -16,16 +16,6 @@
 
 /* ---- the driver's side ------------------------------------------------------------------------------------------------------- */
 
-struct port {                                       /* what the driver knows of a sound */
-    uint32_t rate;                                  /* as its chip has it */
-    uint32_t unknown;
-    uint32_t volume, side;                          /* 0 to 127, both */
-    uint32_t unknown_too[4];
-    uint32_t loops, from, to;                       /* whether it begins again at its end, and between where and where */
-    uint32_t voice;
-    uint32_t unknown_30, kind, is_open, unknown_3c;
-};
-_Static_assert(sizeof(struct port) == 64 && offsetof(struct port, is_open) == 0x38, "what the driver knows of a sound");
 enum { VOICES_OF_CHIP = 64 };
 
 #define STATES      0x8C203A20u                     /* int8_t[64]: of the chip's voices */
@@ -171,11 +161,11 @@ static int describe(kr_ctx *c, uint32_t sounds, uint32_t which, uint32_t at) {
     const struct port *said = VIEW(struct port, room);
     struct port *p = EDIT(struct port, at);
     p->rate = said->rate;
-    p->unknown = said->unknown;
+    p->format = said->format;
     p->loops = said->loops;
-    p->from = said->from;
-    p->to = said->to;
-    p->kind = said->kind;
+    p->unused_too = said->unused_too;
+    p->bytes = said->bytes;
+    p->at = said->at;
     return 1;
 }
 PORT(8c05bee0) { c->r[0] = (uint32_t)describe(c, c->r[4], c->r[5], c->r[6]); }

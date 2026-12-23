@@ -11,6 +11,24 @@
 #define FOR_MUSIC 0x8C0E562Eu                       /* int16_t: how loud the music is, up to 16,384 */
 #define SOUNDS 0x8C1E880Cu                          /* uint32_t: a kit's, those that all vehicles share */
 
+/* What the library knows of a sound (console_sound.c) */
+struct port {
+    uint32_t rate;                                  /* samples a second */
+    uint32_t format;                                /* as Katana's mixer has them */
+    uint32_t volume, side;                          /* 0 to 127, both */
+    uint32_t unused[4];
+    uint32_t loops;                                 /* LOOPS, or 0 */
+    uint32_t unused_too;
+    uint32_t bytes;
+    uint32_t voice;                                 /* of the chip, or NO_VOICE */
+    uint32_t never_used;
+    uint32_t at;                                    /* in the chip's memory */
+    uint32_t is_open;
+    uint32_t when_over;                             /* routine, or 0 */
+};
+_Static_assert(sizeof(struct port) == 64, "what the library knows of a sound");
+enum { NO_VOICE = 1638, LOOPS = 255 };
+
 /* How a sound is played. A byte in bits 16 to 23 says how long it waits before. */
 enum {
     A_LITTLE_OFF = 1,                               /* each time another pitch, an eighth lower to an eighth higher */
