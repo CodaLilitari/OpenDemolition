@@ -1,2 +1,2 @@
 /* Which port this is, for online play. Written by `tools/swd_port.py table`. */
-#define SWD_PORT_REVISION 0x278882acu
+#define SWD_PORT_REVISION 0x2f259b40u

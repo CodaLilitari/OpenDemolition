@@ -2,6 +2,8 @@
 
 On 14 December 2026 Andrei decided that the [design of 9 December](https://github.com/CodaLilitari/katana-recomp/blob/main/docs/architecture.md) stands: OpenDemolition replaces the SDK libraries with native code at the functions the game calls, and does not run them over a model of the Dreamcast. The build that boots today does the second thing. It is the baseline and the reference for what follows, and this page is the list of what has to be replaced.
 
+What has been replaced since, and what was found out about it, is on [another page](libraries.md).
+
 ## The list
 
 [data/library-boundary-us-v1.001.tsv](../data/library-boundary-us-v1.001.tsv) has every function outside the game's own code (`0x8C04D740`–`0x8C0C13D0`) that the game's code calls directly: **186 functions**. Reproduce it from your own boot file with [Katana 786b913](https://github.com/CodaLilitari/katana-recomp/commit/786b913) or later:

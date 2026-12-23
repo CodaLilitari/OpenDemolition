@@ -34,7 +34,13 @@ GAME = port.Game(
                     (0x8C332320, 0x8C392F60), (0x8C0E4CAC, 0x8C0E4CB0), (0x8C0E4B0C, 0x8C0E4B1C), (0x8C1B6114, 0x8C1B6118),
                     (0x8C1B6238, 0x8C1B6240), (0x8C1B6AE8, 0x8C1B6AEC), (0x8C1B70B8, 0x8C1B70BC), (0x8C1B8768, 0x8C1B876C),
                     (0x8C0EBD28, 0x8C0EBDEC),               # the sound library's, and what it keeps in the streams' places (port/streams.c)
-                    *((0x8C0E5698 + 1028 * i, 0x8C0E5A98 + 1028 * i) for i in range(8))),
+                    *((0x8C0E5698 + 1028 * i, 0x8C0E5A98 + 1028 * i) for i in range(8)),
+                    # The library for films had a task of its own: where an interrupt ends if there are any, and which one runs
+                    *((at, at + 4) for at in (0x8C00F534, 0x8C00F834, 0x8C00FA58, 0x8C02E7A8, 0x8C02E804)), (0x8C02C82C, 0x8C02C840),
+                    # and in Kamui's buffer what the store queue held when it wrote the three words before
+                    *((at, at + 20) for at in (0x8CC022CC, 0x8CC162CC, 0x8CEC82CC, 0x8CEDC2CC))),
+    library_memory_while=((0x8C0EB304, 0x8C392F60, 0x8CFF0000),),       # all that can be given out, as long as a film is played in some of it
+    checker="tools/swd_check.c",
     replaced=tuple(f"native/{name}-us-v1.001.csv" for name in ("pad", "seed", "online")),
     behind=(0x8C069020, 0x8C0576A0),        # the main menu, and how its lines are written: native/swd_online.c adds one
     not_reached=(0x8C0974E0,                # the end of 8c0971a0

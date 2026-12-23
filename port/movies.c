@@ -158,9 +158,9 @@ static void put_in_place(kr_ctx *c, uint32_t movie) {
     kr_setf(c, 5, p->height);
     CALL(0x8C012254u);
 }
-static void set_brightness(kr_ctx *c, uint32_t movie, float brightness) {
+static void set_depth(kr_ctx *c, uint32_t movie, float depth) {
     c->r[4] = movie;
-    kr_setf(c, 4, brightness);
+    kr_setf(c, 4, depth);
     CALL(0x8C01233Cu);
 }
 
@@ -194,14 +194,14 @@ static void play(kr_ctx *c, uint32_t name) {
     if (!movie) kr_trapa(c, 0, 0x8C0BE7C2u);
     tell(c, movie, STARTS, name);
     put_in_place(c, movie);
-    set_brightness(c, movie, 1.0f);
+    set_depth(c, movie, 1.0f);
     for (;;) {
         CALL(0x8C011F80u);                          /* The library begins its part of a picture, */
         open_picture(c);
         CALL(0x8C01015Cu);                          /* reads on, */
         tell(c, movie, SET_VOLUME, *VIEW(uint32_t, VOLUME));
         if (VIEW(struct place, PLACE)->width > 0) put_in_place(c, movie);
-        set_brightness(c, movie, 1.0f);
+        set_depth(c, movie, 1.0f);
         CALL(0x8C011FDCu);                          /* and ends it */
         if (*VIEW(uint32_t, MOVIE_WITH_TEXT) && *VIEW(uint32_t, BLANKS) & 0x60u)
             swd_draw_text_in_window(c, *VIEW(uint32_t, FONT), PRESS_START, 320, 420);
