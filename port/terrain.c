@@ -12,14 +12,13 @@
  * SPDX-License-Identifier: Apache-2.0 (with the project's AI Attribution Addendum)
  */
 #include "swd_port.h"
+#include "loading.h"
 #include "terrain.h"
 
 /* ---- the map ----------------------------------------------------------------------------------------- */
 
 #define FLAT_BLOCK   0x8C1ECA00u
 #define LOADED       0x8C1F7660u                    /* up to 64 blocks by number: the flat one, then the arena's own */
-#define MAP_SIZE     0x8C1F1A48u                    /* 16 bits */
-#define GROUNDS      0x8C1F2AC0u                    /* struct ground, one for each kind */
 
 
 struct block {
@@ -31,8 +30,9 @@ _Static_assert(sizeof(struct block) == 0x5000, "a block");
 /* ---- loading ------------------------------------------------------------------------------------------- */
 
 /* 0x8C058B00: gives back the blocks of the last arena */
-static void free_blocks(kr_ctx *c) {
+void swd_free_blocks(kr_ctx *c) {
     ENTER(0x8c058b00u);
+    FRAME(20);
     for (uint32_t at = LOADED + 4u, left = 63; left; left--, at += 4u) {
         uint32_t block = *VIEW(uint32_t, at);
         if (block) {
@@ -42,14 +42,15 @@ static void free_blocks(kr_ctx *c) {
         if (left > 1) SPEND(9);
     }
 }
-PORT(8c058b00) { free_blocks(c); }
+PORT(8c058b00) { swd_free_blocks(c); }
 
 /* 0x8C058B40: no arena yet: the flat block everywhere */
-static void clear_map(kr_ctx *c) {
+void swd_clear_map(kr_ctx *c) {
     ENTER(0x8c058b40u);
+    FRAME(100);
     *EDIT(float, LIQUID) = 0.0f;
     *EDIT(float, LIQUID_END) = 0.0f;
-    *EDIT(int16_t, MAP_SIZE) = 64;
+    *EDIT(uint16_t, TILE_SIZE) = 64;
     *EDIT(uint32_t, LOADED) = FLAT_BLOCK;
     for (uint32_t at = LOADED + 4u, left = 63; left; left--, at += 4u) {
         uint32_t block = *VIEW(uint32_t, at);
@@ -76,13 +77,14 @@ static void clear_map(kr_ctx *c) {
         }
     }
 }
-PORT(8c058b40) { clear_map(c); }
+PORT(8c058b40) { swd_clear_map(c); }
 
 static uint16_t big_endian(const uint8_t *data) { return (uint16_t)(data[0] << 8 | data[1]); }
 
 /* 0x8C06FFA0: takes in a block from the arena's file: for each cell its height, its light and its kind of ground */
-static void load_block(kr_ctx *c, uint32_t data) {
+void swd_read_block(kr_ctx *c, uint32_t data) {
     ENTER(0x8c06ffa0u);
+    FRAME(48);
     uint32_t number = 0;
     while (*VIEW(uint32_t, LOADED + 4u * number) && ++number < 64) SPEND(6);
     uint32_t memory = swd_allocate(c, sizeof(struct block));
@@ -95,18 +97,18 @@ static void load_block(kr_ctx *c, uint32_t data) {
             const uint8_t *from = kr_port_view(data, 4);
             const struct ground *kind = VIEW(struct ground, GROUNDS + from[3] * sizeof(struct ground));
             block->ground[x][z] = from[3];
-            block->cells[x][z] = ((big_endian(from) - 512u) & HEIGHT) | (from[2] & 0xF8u) << 8 | (uint32_t)kind->texture << 16 |
+            block->cells[x][z] = ((big_endian(from) - 512u) & HEIGHT) | (from[2] & 0xF8u) << 8 | (kind->texture & 255u) << 16 |
                                  (kind->turn & 7u) << 24 | (kind->flags & 2 ? FOLDED : 0u) | (kind->flags & 1 ? HOLE : 0u);
         }
     }
 }
-PORT(8c06ffa0) { load_block(c, c->r[4]); }
+PORT(8c06ffa0) { swd_read_block(c, c->r[4]); }
 
 static float smaller(float a, float b) { return (float)(whole(a) > whole(b) ? whole(b) : whole(a)); }
 static float larger(float a, float b) { return (float)(whole(a) >= whole(b) ? whole(a) : whole(b)); }
 
 /* 0x8C070100: lays the blocks out, by number, and notes the part of the map that is not flat */
-static void lay_out_blocks(kr_ctx *c, uint32_t data) {
+void swd_lay_out_blocks(kr_ctx *c, uint32_t data) {
     ENTER(0x8c070100u);
     float *from_x = EDIT(float, CLIP_FROM_X), *to_x = EDIT(float, CLIP_TO_X);
     float *from_z = EDIT(float, CLIP_FROM_Z), *to_z = EDIT(float, CLIP_TO_Z);
@@ -126,7 +128,7 @@ static void lay_out_blocks(kr_ctx *c, uint32_t data) {
         }
     }
 }
-PORT(8c070100) { lay_out_blocks(c, c->r[4]); }
+PORT(8c070100) { swd_lay_out_blocks(c, c->r[4]); }
 
 /* ---- where things stand on it -------------------------------------------------------------------------- */
 
@@ -141,6 +143,7 @@ PORT(8c058d40) { kr_setf(c, 0, corner_height(c, c->r[4], c->r[5])); }
 /* 0x8C058CC0: how light the ground is at a place */
 uint32_t swd_shade_at(kr_ctx *c, float x, float z) {
     ENTER(0x8c058cc0u);
+    FRAME(20);
     int32_t cell_x = whole(swd_floor(c, x)), cell_z = whole(swd_floor(c, z));
     return (*VIEW(uint32_t, cell_at(cell_x, cell_z)) & SHADE) >> 11;
 }
@@ -149,6 +152,7 @@ PORT(8c058cc0) { c->r[0] = swd_shade_at(c, kr_f(c, 4), kr_f(c, 5)); }
 /* 0x8C058DA0: the height of the ground at a place: on the plane of the cell's near triangle or of its far one */
 float swd_height_at(kr_ctx *c, float x, float z) {
     ENTER(0x8c058da0u);
+    FRAME(40);
     int32_t cell_x = whole(swd_floor(c, x)), cell_z = whole(swd_floor(c, z));
     float in_z = z - (float)cell_z, in_x = x - (float)cell_x, height;
     if (1.0f > in_x + in_z) {
@@ -169,6 +173,7 @@ PORT(8c058da0) { kr_setf(c, 0, swd_height_at(c, kr_f(c, 4), kr_f(c, 5))); }
 /* 0x8C058F80: which way the cell's triangle faces, as long as its height over one cell asks for */
 void swd_slope_at(kr_ctx *c, vector *normal, float x, float z) {
     ENTER(0x8c058f80u);
+    FRAME(36);
     int32_t cell_x = whole(swd_floor(c, x)), cell_z = whole(swd_floor(c, z));
     uint32_t from_x = (uint32_t)cell_x, from_z = (uint32_t)cell_z;
     if (1.0f > (x - (float)cell_x) + (z - (float)cell_z)) {
@@ -192,6 +197,7 @@ PORT(8c058f80) {
 /* 0x8C059060: the same without a break from cell to cell: half a cell back, and between the slopes on either side */
 void swd_smooth_slope_at(kr_ctx *c, vector *normal, float x, float z) {
     ENTER(0x8c059060u);
+    FRAME(76);
     x -= 0.5f;
     z -= 0.5f;
     int32_t cell_x = whole(swd_floor(c, x)), cell_z = whole(swd_floor(c, z));
@@ -210,6 +216,7 @@ PORT(8c059060) { swd_smooth_slope_at(c, EDIT(vector, c->r[4]), kr_f(c, 4), kr_f(
 /* 0x8C058EA0: what the ground is made of at a place: where its description is */
 static uint32_t ground_at(kr_ctx *c, float x, float z) {
     ENTER(0x8c058ea0u);
+    FRAME(24);
     x *= 0.015625f;
     z *= 0.015625f;
     int32_t block_x = whole(swd_floor(c, x)), block_z = whole(swd_floor(c, z));
@@ -223,6 +230,7 @@ PORT(8c058ea0) { c->r[0] = ground_at(c, kr_f(c, 4), kr_f(c, 5)); }
 /* 0x8C058F40 */
 uint32_t swd_ground_of_cell_at(kr_ctx *c, float x, float z) {
     ENTER(0x8c058f40u);
+    FRAME(16);
     int32_t cell_x = whole(swd_floor(c, x)), cell_z = whole(swd_floor(c, z));
     return ground_at(c, (float)cell_x, (float)cell_z);
 }
@@ -320,6 +328,7 @@ static void find_cells(struct edge *e, int32_t x, int32_t z) {
  * folded. */
 static void draw_row(kr_ctx *c, int32_t from, int32_t to, int32_t x) {
     ENTER(0x8c059460u);
+    FRAME(76);
     struct drawing *d = CACHE(struct drawing, DRAWING);
     const struct view *view = &d->view;
     if (*VIEW(int32_t, CLIPPED)) {
@@ -372,6 +381,7 @@ PORT(8c059460) { draw_row(c, (int32_t)c->r[4], (int32_t)c->r[5], (int32_t)c->r[6
  * followed forwards through the points and the other backwards, and between them lie the cells of each row. */
 static void draw_inside(kr_ctx *c, const point *points, int32_t count) {
     ENTER(0x8c059b00u);
+    FRAME(68);
     int32_t x = whole(points[0].x), ahead = 0, back = 0;
     float end = (float)x + 1.0f;                                    /* of this row */
     float from = points[0].z, low = from, high = from;              /* z on either side at the row's end */
@@ -412,15 +422,10 @@ PORT(8c059b00) { draw_inside(c, VIEW(point, c->r[4]), (int32_t)c->r[5]); }
 
 /* ---- drawing: what is in sight ----------------------------------------------------------------------------- */
 
-#define TEXTURES      0x8C1F8250u                   /* the ground's, as Kamui knows them */
-#define TEXTURE_COUNT 0x8C1F1A6Cu
-#define FIRST_COLOUR  0x8C1EC9F0u                   /* of their palette */
-#define NO_TEXTURE    0x8C1B7800u                   /* descriptions: of a polygon without a texture, */
-#define THE_GROUND    0x8C1B7740u                   /* and of the ground's */
-
 /* 0x8C0591E0: works out the polygon header for each texture of the ground */
 static void make_headers(kr_ctx *c) {
     ENTER(0x8c0591e0u);
+    FRAME(32);
     *CACHE(struct header, HEADERS - sizeof(struct header)) = VIEW(struct description, NO_TEXTURE)->header;
     swd_make_header(c, STRIPS, NO_TEXTURE);
     struct description *ground = EDIT(struct description, THE_GROUND);
@@ -541,13 +546,12 @@ static int32_t outline(kr_ctx *c, point *p, int32_t count) {
 }
 
 #define TIME_TAKEN   0x8C1B6264u                    /* by drawing the ground */
-#define ALL_TURNED   0x8C1F902Cu                    /* what goes to TURNED and SHADES: 128 bytes each */
-#define ALL_SHADES   0x8C1F7FC0u
 #define GROUND_VIEW  0x8C1F8E58u                    /* a copy of the view, in the ground's units */
 
 /* 0x8C059C80 */
 void swd_draw_ground(kr_ctx *c) {
     ENTER(0x8c059c80u);
+    FRAME(324);
     *EDIT(uint32_t, TIME_TAKEN) = swd_timer(c);
     swd_fill(c, DRAWING, 0, 236);
     struct drawing *d = CACHE(struct drawing, DRAWING);

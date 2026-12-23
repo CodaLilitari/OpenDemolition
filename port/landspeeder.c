@@ -27,6 +27,7 @@ static float swelling(int32_t ticks) { return kr_turn_sine((uint32_t)whole((floa
  * number. */
 static int32_t bubble(kr_ctx *c, uint32_t object, uint32_t message, uint32_t argument) {
     ENTER(0x8c0ac1e0u);
+    FRAME(100);
     struct object *o = EDIT(struct object, object);
     if (message == BEGIN) {
         struct object *v = EDIT(struct object, argument);
@@ -85,6 +86,7 @@ static uint32_t make_ring(kr_ctx *c, uint32_t vehicle) {
  * makes one. */
 static int32_t ring(kr_ctx *c, uint32_t object, uint32_t message, uint32_t argument) {
     ENTER(0x8c0ac420u);
+    FRAME(20);
     struct shot *s = EDIT(struct shot, object);
     float *at = &s->is.at.m[12];
     if (message == TICK) {
@@ -152,6 +154,7 @@ static int32_t fire(kr_ctx *c, uint32_t vehicle) {
 /* 0x8C0AC6A0 */
 static int32_t landspeeder(kr_ctx *c, uint32_t vehicle, uint32_t message, uint32_t argument) {
     ENTER(0x8c0ac6a0u);
+    FRAME(120);
     switch (message) {
     case MAKE: {
         uint32_t made = swd_make(c, vehicle, 0, sizeof(struct vehicle), WITH_MOVEMENT);

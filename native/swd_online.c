@@ -7,9 +7,10 @@
 #include "kr/kr.h"
 #include "swd_online_menu.h"
 
-void f_8c069020(kr_ctx *c);  /* retail menu handler */
-void f_8c0576a0(kr_ctx *c);  /* text in a rectangle */
-void f_8c05e4c0(kr_ctx *c);  /* menu cue */
+/* The game's own, which are in port/ now. With --no-port these run the recompiled routines. */
+void port_8c069020(kr_ctx *c);  /* the main menu (page_main.c) */
+void port_8c0576a0(kr_ctx *c);  /* text in a rectangle (text.c) */
+void port_8c05e4c0(kr_ctx *c);  /* menu cue (menus.c) */
 
 enum { SELECTED = 0x2a8, FIRST = 0x2ac, LAST = 0x2b0, TITLE = 0x2b4, POPUP = 0x2b8 };
 static const uint32_t TITLE_RETURN = 0x8c06981au, DIM_RETURN = 0x8c06988cu, LIT_RETURN = 0x8c069936u;
@@ -40,7 +41,7 @@ static void cue(kr_ctx *c, int id) {
     kr_ctx call = *c;
     call.r[4] = 1;
     call.r[5] = (uint32_t)id;
-    f_8c05e4c0(&call);
+    port_8c05e4c0(&call);
 }
 
 /* 0x8c069080 reads the combined pad edges in the high word. Consume just
@@ -79,7 +80,7 @@ void swd_main(kr_ctx *c) {
     static int agent = -1;
     if (agent < 0) agent = kr_overlay_agent_observer(NULL);
     if (agent || !kr_overlay_is_player() || kr_overlay_classic_mode() || kr_overlay_is_online()) {
-        f_8c069020(c);
+        port_8c069020(c);
         return;
     }
     int main = (action == 0 || action == 16) && obj &&
@@ -94,7 +95,7 @@ void swd_main(kr_ctx *c) {
         return;
     }
     drawing_main = main && action == 16;
-    f_8c069020(c);
+    port_8c069020(c);
     drawing_main = 0;
 }
 
@@ -119,7 +120,7 @@ static void label(kr_ctx *c, const char *text, unsigned y, unsigned rgb) {
         if (!text[i]) break;
     }
     kr_write32(c, ink, (old & 0xff000000u) | rgb);
-    f_8c0576a0(&call);
+    port_8c0576a0(&call);
     kr_write32(c, ink, old);
 }
 
@@ -177,7 +178,7 @@ static void draw_page(kr_ctx *c) {
 void swd_text(kr_ctx *c) {
     uint32_t ret = c->pr;
     if (!drawing_main || (ret != TITLE_RETURN && ret != DIM_RETURN && ret != LIT_RETURN)) {
-        f_8c0576a0(c);
+        port_8c0576a0(c);
         return;
     }
     if (modal()) {
@@ -187,7 +188,7 @@ void swd_text(kr_ctx *c) {
         } else if (ret == LIT_RETURN) draw_page(c);
         return;
     }
-    if (ret == TITLE_RETURN) { f_8c0576a0(c); return; }
+    if (ret == TITLE_RETURN) { port_8c0576a0(c); return; }
     uint32_t obj = c->r[13], rect = c->r[6], ink = c->r[4] + 40;
     unsigned row = ret == DIM_RETURN ? c->r[10] : kr_read32(c, obj + SELECTED);
     unsigned first = kr_read32(c, obj + FIRST);
@@ -200,7 +201,7 @@ void swd_text(kr_ctx *c) {
     kr_write16(c, rect + 2, (uint16_t)y);
     if (ret == LIT_RETURN && on_online) kr_write32(c, ink, (color & 0xff000000u) | DIM);
     kr_ctx original = *c;
-    f_8c0576a0(c);
+    port_8c0576a0(c);
     kr_write16(c, rect + 2, old_y);
     kr_write32(c, ink, color);
     if (ret == LIT_RETURN)

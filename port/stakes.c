@@ -6,14 +6,11 @@
 #include "match.h"
 
 #define CHANCES     0x8C0E8C98u                     /* 44 bytes for each vehicle: uint16_t, how many of a hundred matches it would win */
-#define WON         0x8C214378u                     /* int32_t[2]: matches of the two, or their vehicles, */
-#define LOST        0x8C20C1ACu
-#define ODDS        0x8C20C1C4u                     /* and what one gets for how much */
-#define MOST_TO_BET 0x8C20C17Cu
 
 /* 0x8C079200: the largest number that divides both */
 static int32_t common_factor(kr_ctx *c, int32_t a, int32_t b) {
     ENTER(0x8c079200u);
+    FRAME(8);
     for (;;) {
         a -= swd_quotient(c, a, b) * b;
         if (!a) return b;
@@ -42,10 +39,11 @@ static int32_t matches(struct record *r) {
 }
 
 /* 0x8C079240 */
-PORT(8c079240) {
+void swd_set_odds(kr_ctx *c, uint32_t vehicle, uint32_t other_vehicle, int other_is_person) {
     ENTER(0x8c079240u);
-    struct record one = record_of(0, c->r[4], 1), other = record_of(1, c->r[5], c->r[6] != 0);
-    int32_t *won = kr_port_edit(WON, 8), *lost = kr_port_edit(LOST, 8), *odds = kr_port_edit(ODDS, 8), *most = kr_port_edit(MOST_TO_BET, 8);
+    FRAME(40);
+    struct record one = record_of(0, vehicle, 1), other = record_of(1, other_vehicle, other_is_person);
+    int32_t *won = kr_port_edit(WINS, 8), *lost = kr_port_edit(LOSSES, 8), *odds = kr_port_edit(ODDS, 8), *most = kr_port_edit(BETS, 8);
     won[0] = one.won;
     won[1] = other.won;
     lost[0] = one.lost;
@@ -68,3 +66,4 @@ PORT(8c079240) {
         most[i] = least >= half ? least : half;
     }
 }
+PORT(8c079240) { swd_set_odds(c, c->r[4], c->r[5], c->r[6] != 0); }

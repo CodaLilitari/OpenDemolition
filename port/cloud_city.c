@@ -37,6 +37,7 @@ enum { FLIES_IN, WAITS_BELOW, WAITS_LONGER, GOES_UP, TURNS_TO_PLATFORM, COMES_NE
 /* 0x8C0A0F20: puts a weapon onto one of the platforms for 20 seconds, one time in four */
 static void put_something(kr_ctx *c) {
     ENTER(0x8c0a0f20u);
+    FRAME(36);
     if (swd_random(c) & 3 || swd_all_lie_there(LIES_THERE)) return;
     uint32_t which = (uint32_t)(swd_random(c) * DROPPED_KINDS / 32768);
     int32_t platform = (swd_random(c) & 1) + PLATFORM;
@@ -52,6 +53,7 @@ PORT(8c0a0f20) { put_something(c); }
 /* 0x8C0A1020: opens what others[0] is, a little later */
 static int32_t opener(kr_ctx *c, uint32_t opener, uint32_t message) {
     ENTER(0x8c0a1020u);
+    FRAME(12);
     if (message != TIME_IS_UP) return 0;
     uint32_t gate = VIEW(struct object, opener)->others[0];
     swd_begin_movement(c, gate, 0);
@@ -182,6 +184,7 @@ static void choose_platform(kr_ctx *c, struct lift *l, struct vehicle *v) {
 }
 static int32_t lift(kr_ctx *c, uint32_t lift, uint32_t message) {
     ENTER(0x8c0a10c0u);
+    FRAME(208);
     struct lift *l = EDIT(struct lift, lift);
     uint32_t vehicle = l->is.others[0];
     struct vehicle *v = EDIT(struct vehicle, vehicle);
@@ -272,6 +275,7 @@ static void catch(kr_ctx *c, uint32_t vehicle) {
 }
 PORT(8c0a0c00) {
     ENTER(0x8c0a0c00u);
+    FRAME(112);
     uint32_t arena = c->r[4], message = c->r[5];
     if (message == TAKEN) {
         swd_weapon_is_taken(arena, c->r[6], LIES_THERE);
@@ -323,6 +327,7 @@ static void suck_in(kr_ctx *c, const struct object *tunnel, uint32_t vehicle) {
 }
 PORT(8c0a2a60) {
     ENTER(0x8c0a2a60u);
+    FRAME(76);
     uint32_t tunnel = c->r[4], message = c->r[5], argument = c->r[6];
     struct object *o = EDIT(struct object, tunnel);
     if (message == BEGIN) {
@@ -381,6 +386,7 @@ static void go_in(kr_ctx *c, uint32_t tower, uint32_t vehicle) {
 }
 PORT(8c0a1c40) {
     ENTER(0x8c0a1c40u);
+    FRAME(232);
     uint32_t tower = c->r[4], message = c->r[5], argument = c->r[6];
     if (message == BEGIN) {
         swd_hide_marks(c, tower, 11);
@@ -408,6 +414,7 @@ PORT(8c0a1c40) {
 /* 0x8C0A2160: the stations: numbers from 52 on give energy. */
 static int32_t station(kr_ctx *c, uint32_t station, uint32_t message, uint32_t argument) {
     ENTER(0x8c0a2160u);
+    FRAME(20);
     static const struct station_costs costs = {.same = 33, .burst = 20, .used = 20, .other = 26};
     int16_t number = message == HOW_LARGE ? 0 : VIEW(struct object, station)->number;
     if (message != BEGIN) return swd_usual_station(c, station, message, argument, number > 51, 1, costs);
@@ -422,6 +429,7 @@ PORT(8c0a2160) { c->r[0] = (uint32_t)station(c, c->r[4], c->r[5], c->r[6]); }
 /* 0x8C0A2940: a landing platform, with something on it that always moves */
 static int32_t platform(kr_ctx *c, uint32_t platform, uint32_t message, uint32_t argument) {
     ENTER(0x8c0a2940u);
+    FRAME(12);
     struct object *p = EDIT(struct object, platform);
     if (message == BEGIN) {
         swd_moves_no_more(c, platform);
@@ -543,13 +551,11 @@ static void fans_touch(kr_ctx *c, uint32_t fans, const struct contact *t) {
         return;
     }
     matrix m;
-    vector place;
     swd_copy_blocks(c, &m, VIEW(matrix, swd_in_world(c, fans)), 4);
     vector push = {m.m[8] * 0.03125f, m.m[9] * 0.03125f - 0.0075f, m.m[10] * 0.03125f};
-    WITH_ROOM(room, sizeof(struct touch)) {
-        swd_find_touch_of_other(c, fans, t, room);
-        place = VIEW(struct touch, room)->place;
-    }
+    uint32_t touch = IN_FRAME(16);
+    swd_find_touch_of_other(c, fans, t, touch);
+    vector place = VIEW(struct touch, touch)->place;
     place = (vector){place.x * 0.25f, place.y * 0.25f, place.z * 0.25f};
     swd_place(c, &other->at, &place, &place);
     if (!(other->flags & CAN_BE_SEEN) || other->number > 0) push = (vector){push.x * 0.25f, push.y * 0.25f, push.z * 0.25f};
@@ -558,6 +564,7 @@ static void fans_touch(kr_ctx *c, uint32_t fans, const struct contact *t) {
 }
 static int32_t fans(kr_ctx *c, uint32_t fans, uint32_t message, uint32_t argument) {
     ENTER(0x8c0a2380u);
+    FRAME(252);
     struct fans *f = message == HOW_LARGE ? NULL : EDIT(struct fans, fans);
     switch (message) {
     case TICK:
@@ -602,6 +609,7 @@ PORT(8c0a2380) { c->r[0] = (uint32_t)fans(c, c->r[4], c->r[5], c->r[6]); }
 /* 0x8C0A2CC0: a ring that flies out of one. `place` is how far in a tick. */
 static int32_t ring(kr_ctx *c, uint32_t ring, uint32_t message) {
     ENTER(0x8c0a2cc0u);
+    FRAME(4);
     struct object *r = EDIT(struct object, ring);
     if (message == TICK) {
         vector *at = swd_at(ring);
@@ -667,6 +675,7 @@ static void accelerate(kr_ctx *c, uint32_t gate, struct accelerator *a, uint32_t
 }
 static int32_t accelerator(kr_ctx *c, uint32_t gate, uint32_t message, uint32_t argument) {
     ENTER(0x8c0a2d40u);
+    FRAME(132);
     struct accelerator *a = message == HOW_LARGE ? NULL : EDIT(struct accelerator, gate);
     switch (message) {
     case TICK:
@@ -710,6 +719,7 @@ static void set_switch(kr_ctx *c, uint32_t part, float to) {
 }
 PORT(8c0a3220) {
     ENTER(0x8c0a3220u);
+    FRAME(24);
     uint32_t bridge = c->r[4], message = c->r[5], argument = c->r[6];
     struct object *b = EDIT(struct object, bridge);
     if (message == BEGIN) {
@@ -754,6 +764,7 @@ PORT(8c0a3220) {
 #define LARGER 0x8C0DEC90u                          /* vector: by so much in a tick */
 static int32_t cloud(kr_ctx *c, uint32_t cloud, uint32_t message) {
     ENTER(0x8c0a3460u);
+    FRAME(4);
     struct object *o = EDIT(struct object, cloud);
     if (message == TICK) {
         vector *at = swd_at(cloud);
@@ -775,6 +786,7 @@ enum { DOES_NOTHING = 255 };
 #define SMALL_CLOUD 0x8C0DECB0u                     /* vector */
 PORT(8c0a34e0) {
     ENTER(0x8c0a34e0u);
+    FRAME(44);
     uint32_t tower = c->r[4], message = c->r[5], argument = c->r[6];
     struct object *o = EDIT(struct object, tower);
     if (message == TICK) {

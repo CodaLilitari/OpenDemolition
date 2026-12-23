@@ -54,6 +54,7 @@ static void flash(kr_ctx *c, uint32_t object, uint32_t vehicle) {
 /* 0x8C0AED00: holds a vehicle, which falls and tumbles. `argument` is the vehicle, when it begins. */
 static int32_t shock(kr_ctx *c, uint32_t object, uint32_t message, uint32_t argument) {
     ENTER(0x8c0aed00u);
+    FRAME(76);
     struct object *o = EDIT(struct object, object);
     uint32_t vehicle = o->others[0];
     if (message == BEGIN) {
@@ -202,6 +203,7 @@ static void begin_beam(kr_ctx *c, uint32_t beam, uint32_t vehicle) {
 /* 0x8C0AEFA0: `argument` is the vehicle, when it begins. */
 static int32_t beam(kr_ctx *c, uint32_t object, uint32_t message, uint32_t argument) {
     ENTER(0x8c0aefa0u);
+    FRAME(76);
     switch (message) {
     case HOW_LARGE:
         return sizeof(struct beam);
@@ -226,6 +228,7 @@ PORT(8c0aefa0) { c->r[0] = (uint32_t)beam(c, c->r[4], c->r[5], c->r[6]); }
 /* 0x8C0AF560: how it drives */
 static void drive(kr_ctx *c, uint32_t vehicle) {
     ENTER(0x8c0af560u);
+    FRAME(136);
     swd_hop(c, vehicle, &(struct way_to_hop){.levels = 0.0078125f});
 }
 PORT(8c0af560) { drive(c, c->r[4]); }
@@ -233,6 +236,7 @@ PORT(8c0af560) { drive(c, c->r[4]); }
 /* 0x8C0AFA20 */
 static int32_t stap(kr_ctx *c, uint32_t vehicle, uint32_t message, uint32_t argument) {
     ENTER(0x8c0afa20u);
+    FRAME(32);
     switch (message) {
     case MAKE: {
         uint32_t made = swd_make(c, vehicle, 0, WITHOUT_FEET + sizeof(struct strut), WITH_MOVEMENT);

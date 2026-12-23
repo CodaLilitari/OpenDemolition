@@ -2,7 +2,7 @@
 
 Started 22 December 2026. This page is about replacing the recompiled game with code of our own, the [true port](roadmap.md#end-state-a-true-port) Andrei set as the goal. How a routine in C fits into the recompiled game, what it has to respect and how it is checked is the same for every game, and [Katana's page](https://github.com/CodaLilitari/katana-recomp/blob/main/docs/port.md) has it. This one has what is Demolition's own.
 
-Luxoflux's code is 1,120 routines, 439,388 bytes. Another 339 (34,868 bytes) are in the program too, but nothing leads to them. So far **850 routines, 326,550 bytes (74.3%), are C** in [`port/`](../port). `python3 -B tools/swd_port.py coverage` counts again.
+Luxoflux's code is 1,114 routines, 437,368 bytes. Another 345 (36,888 bytes) are in the program too, but nothing leads to them. **Since 23 December 2026 all of it is C:** 1,113 routines in [`port/`](../port), and one of 64 bytes in [`native/swd_pad.c`](../native/swd_pad.c), which picks the newest reading of the controllers. `python3 -B tools/swd_port.py coverage` counts again. What is still recompiled are the console's libraries, which the game was linked with ([what is left](#what-is-left)).
 
 | File | What it does | Routines |
 | --- | --- | ---: |
@@ -12,14 +12,15 @@ Luxoflux's code is 1,120 routines, 439,388 bytes. Another 339 (34,868 bytes) are
 | [`roads.c`](../port/roads.c) | Roads, which lie on the ground and are as light as it is there, and what stands where they meet | 13 |
 | [`sky.c`](../port/sky.c) | The sky behind everything, and the fog | 6 |
 | [`scene.c`](../port/scene.c) | Which things are in a view, how near they are, skins, shadows, the layers of a view | 20 |
-| [`models.c`](../port/models.c) | Drawing a model: its points, the light on them, plain, textured and shiny parts, and what comes too near the eye | 35 |
+| [`models.c`](../port/models.c) | Drawing a model: its points, the light on them, plain, textured and shiny parts, and what comes too near the eye | 38 |
 | [`late.c`](../port/late.c) | The store for what can be seen through, sorted by nearness | 4 |
 | [`glare.c`](../port/glare.c) | The glare of a light one looks into | 6 |
-| [`flat.c`](../port/flat.c) | Rectangles, pictures and frames on the screen | 9 |
-| [`text.c`](../port/text.c) | Text: letters, their colours and lines, how wide a text is, breaking it into lines, messages that are typed | 18 |
-| [`display.c`](../port/display.c) | What a player sees over the arena: bars and lamps, what is around, notes, the mark on a target, numbers that fly off | 14 |
+| [`flat.c`](../port/flat.c) | Rectangles, pictures and frames on the screen | 10 |
+| [`text.c`](../port/text.c) | Text: letters, their colours and lines, how wide a text is, breaking it into lines, messages that are typed | 20 |
+| [`display.c`](../port/display.c) | What a player sees over the arena: bars and lamps, what is around, notes, the mark on a target, numbers that fly off | 17 |
 | [`textures.c`](../port/textures.c) | Textures, palettes, and descriptions of polygons to begin with | 21 |
-| [`graphics.c`](../port/graphics.c) | The camera, the lights, describing polygons, sending strips of them through the store queues | 10 |
+| [`descriptions.c`](../port/descriptions.c) | How each kind of polygon is drawn | 1 |
+| [`graphics.c`](../port/graphics.c) | The camera, the lights, describing polygons, sending strips of them through the store queues | 11 |
 | [`camera.c`](../port/camera.c) | Where the cameras go: behind a vehicle, around it, or along a way of their own | 12 |
 | **The things in an arena** | | |
 | [`lists.c`](../port/lists.c) | The lists and the tree that hold them, messages to them, timers | 37 |
@@ -73,16 +74,49 @@ Luxoflux's code is 1,120 routines, 439,388 bytes. Another 339 (34,868 bytes) are
 | [`mos_eisley.c`](../port/mos_eisley.c) | Mos Eisley: gates, the hotel, the skyhopper, the cantina, two old engines | 17 |
 | [`yavin.c`](../port/yavin.c) | Yavin 4: rain, the temple, its towers, the Sith lord, the golden orb | 13 |
 | [`cloud_city.c`](../port/cloud_city.c) | Cloud City: the shaft, wind, gates, and the tower where one is frozen | 15 |
+| **From the console's start to the end of a match** | | |
+| [`start.c`](../port/start.c) | How the game starts on the console and how it leaves it | 7 |
+| [`game.c`](../port/game.c) | The way from the logos to the menus, to a match and back, and what a match needs before it begins | 4 |
+| [`play.c`](../port/play.c) | A frame of a match: what the players do, everything that moves by it, and the picture of it | 5 |
+| [`pause.c`](../port/pause.c) | What stands on the screen while a match does not go on: the pause with its menu, how it ended, the next bets | 2 |
+| [`results.c`](../port/results.c) | What is written there, who has won, the money, and which vehicles a player has earned | 4 |
+| [`frame.c`](../port/frame.c) | From one frame to the next, and what the console does by itself meanwhile | 8 |
+| [`screen.c`](../port/screen.c) | A picture from its beginning to its end, and how the last one leaves while the game loads | 11 |
+| [`controllers.c`](../port/controllers.c) | The controllers: reading them, how each player has set them, and their motors | 12 |
+| **The menus** | | |
+| [`menus.c`](../port/menus.c) | What comes before them, the room in which their pages hang, and which page follows which | 25 |
+| [`page_main.c`](../port/page_main.c) | The main menu, and the lists of matches and of options behind its lines | 1 |
+| [`page_arenas.c`](../port/page_arenas.c) | The pages with the arenas: where one is chosen, and the chart of a tournament | 5 |
+| [`page_contestants.c`](../port/page_contestants.c) | Who drives what: for one player, for two, for up to four, who the opponents are, and the bets | 8 |
+| [`page_options.c`](../port/page_options.c) | Difficulty, preferences and their secret names, controllers, audio, credits | 5 |
+| [`page_profiles.c`](../port/page_profiles.c) | The players' names | 1 |
+| [`page_records.c`](../port/page_records.c) | What each vehicle has won, with its driver's story and films, and the high scores | 2 |
+| [`title.c`](../port/title.c) | The slogan with its film, and the title | 4 |
+| [`windows.c`](../port/windows.c) | Windows with a question over all that | 6 |
+| [`scroll.c`](../port/scroll.c) | A long text that moves up the screen | 6 |
+| [`backdrops.c`](../port/backdrops.c) | The pictures behind the menus | 11 |
+| [`profiles.c`](../port/profiles.c) | The profiles, and who takes part where in a match that is chosen in the menus | 9 |
+| [`progress.c`](../port/progress.c) | The players' progress on a memory unit, as the menus ask for it | 14 |
+| **From the disc, and to a memory unit** | | |
+| [`loading.c`](../port/loading.c) | An arena, as it comes from its file | 21 |
+| [`surface.c`](../port/surface.c) | Its colours and its ground | 6 |
+| [`crossings.c`](../port/crossings.c) | Its net of roads | 10 |
+| [`kits.c`](../port/kits.c) | Kits, as they come from a file | 2 |
+| [`files.c`](../port/files.c) | The chunks that files are made of, and the kits in them | 7 |
+| [`disc.c`](../port/disc.c) | Files on the disc, and what goes on while the game waits for one | 10 |
+| [`saves.c`](../port/saves.c) | Memory units | 20 |
+| [`movies.c`](../port/movies.c) | Films | 12 |
+| [`music.c`](../port/music.c) | The music, which the drive plays like an audio CD | 8 |
+| [`streams.c`](../port/streams.c) | Voices, which are read from the disc while they play | 17 |
 | **And below all that** | | |
 | [`maths.c`](../port/maths.c) | Vectors, angles and matrices | 56 |
-| [`sound.c`](../port/sound.c) | Which sounds get one of the chip's 64 voices, how loud each is and from which side | 30 |
-| [`match.c`](../port/match.c) | A match as a whole: who is near, what a controller's motor does | 6 |
+| [`sound.c`](../port/sound.c) | Which sounds get one of the chip's 64 voices, how loud each is and from which side | 39 |
+| [`match.c`](../port/match.c) | A match as a whole: who is near | 3 |
 | [`stakes.c`](../port/stakes.c) | The odds in High Stakes | 2 |
-| [`files.c`](../port/files.c) | Numbers in the game's files | 3 |
-| [`nothing.c`](../port/nothing.c) | What the game still calls and what does nothing any more | 12 |
+| [`nothing.c`](../port/nothing.c) | What the game still calls and what does nothing any more | 13 |
 | [`library.c`](../port/library.c) | What the port calls in the libraries the game was linked with | 4 |
 
-It is on in every player that is built from this source, and nothing about the game changes. It is faster: a frame played again takes 1.6 ms with it and 2.5 to 2.6 ms without, measured in turns on the cloud workspace during a battle on Tatooine. While a match runs, 17 of the game's own routines are still recompiled: the loop around it, the controllers, what happens at a vertical blank, and the music.
+It is on in every player that is built from this source, and the game plays as it did. In two places the original goes by what the last routine has left on the stack or in a register, and there the C [takes 0](#faults-of-the-original-kept). It is also a little faster. When online play goes back, a frame played again takes 1.6 ms instead of 1.9 on a slow machine. A checkpoint takes 0.21 ms instead of 0.14, because it also has the C's own stack and every page that the C which waits could still write to.
 
 ## What the game's code is like
 
@@ -172,8 +206,20 @@ The port does what the game did, faults included, or it could not be compared. T
 - **The Sith Speeder's lightsaber** writes where it has touched somebody over the message that said whom. So whoever it knows that of keeps his weapon.
 - **The Podracer's cockpit** does not look whether the place of a contact was found.
 - **The AT-ST** has a way of walking for when it is dead, which nothing asks for.
+- **Two who hunt droids and have caught the same number:** the one with less left of the vehicle is said to win.
+- **Up to four players:** who has not decided last gets six seconds. Whether somebody has done something meanwhile is looked up for whoever the page looked at last for another reason.
+- **The menus' colours** were to flicker, by a number from 0 to 1. It is kept as a whole number, so it is always 0.
+- **Whether the sound is stereo** is saved with everything else, and loading does not use it.
+- **A band of road** is measured without its last point, and against a width that nobody has set: the one of the band before, if nothing has been written over it. So the original takes some for wider than they are and draws them when they are out of view. The C begins with 0. In a drive of 4,300 frames through the Desert it sends the graphics chip 1,193 triangles fewer of 6.5 million, and pictures are the same. But from the first such band on, a game with the C and one with `--no-port` are not the same to the cycle.
+- **An arena's lamps** are read from its file, and nothing asks for them.
 
-**What is known about the next ones.** `0x8C06C620` loads an arena, with a routine for each kind of piece in its file. The menus are 81 routines between `0x8C05F160` and `0x8C06B200`, one for each page, over a few that draw buttons and lists. `0x8C04EE40` sets a match up from what the menus chose, and `0x8C050B80` goes from the logos to the menus to a match and back. `0x8C0BE5C0` and `0x8C0BE680` begin and end a frame through Kamui, and `0x8C0BE9A0` plays a movie.
+**The rest of it.**
+
+- **From power-on to a match and back** goes one loop (`0x8C050B80`, [`game.c`](../port/game.c)): the menus until a match is chosen, loading, the match, its results. `COMES_NEXT` (`0x8C0E5404`) says what follows: the films, the title, the menus, or the same match again. A match is what the menus have left in a `struct setting` ([`match.h`](../port/match.h)): one of 14 modes, an arena, and who takes part.
+- **A frame of a match** ([`play.c`](../port/play.c)) goes by ticks, 60 a second and at most four at a time: the controllers, every object that is told about ticks, what touches what, the cameras, and then the picture of each player's view.
+- **An arena's file** is a FORM of chunks in an order in which each finds what it needs ([`loading.c`](../port/loading.c)). Its objects are FORMs too: which piece of the arena's kit, where, and the name of the module that once held its method.
+- **The menus are objects as well.** There is a room with a gate and four figures, and a camera that flies through it along recorded movements. At each of its places hangs a page, an object with a method that writes the page and looks at the controllers. A table at `0x8C0E8858` has the ten pages: method, place, the camera's way there and back. A page answers with a number, and `next_page` in [`menus.c`](../port/menus.c) makes the next one of that. Questions are not objects: while one is open, the room stands still behind it.
+- **Reading from the disc** goes on in the background. The game asks over and over whether it is done, and meanwhile the turning picture, music and films go on ([`disc.c`](../port/disc.c)).
 
 [`symbols/swd_us_v1.001-routines.csv`](../symbols/swd_us_v1.001-routines.csv) lists all 1,459 routines, their sizes and the names we have.
 
@@ -196,29 +242,29 @@ The setup window's player has the port. By hand, add it to the [build command](p
 
 The [clean-room rules](../AGENTS.md#clean-room-no-gpl-code) hold here too. Decompiled code does not come into this repository: a routine is written anew from what it does, in our own words and order wherever the result allows it.
 
-### What may not be C yet
+### What goes on for many frames
 
-**Whatever waits for something while frames go by.** Online a player goes back a few frames when a guess was wrong, and nothing can go back into the middle of a C function ([why](https://github.com/CodaLilitari/katana-recomp/blob/main/docs/port.md#what-the-c-has-to-respect)). `runs` fails if a routine does that, and names it. So these stay recompiled:
+The menus, the main loop and everything that reads a file run for as long as a player takes, or the disc. A C function that waits cannot be saved, and online a player goes back a few frames whenever a guess was wrong. So the game runs on [a stack of its own](https://github.com/CodaLilitari/katana-recomp/blob/main/docs/state.md#c-that-waits), which a checkpoint keeps. That works on x86-64 and AArch64.
 
-- **Reading files** (`0x8C079480`, `0x8C079560`, `0x8C0795C0`, `0x8C079720`: chunks and kits) and everything that loads an arena or a menu with them. The four were C for an hour on 22 December, passed every comparison, and ended the first online match after eight seconds. They are in [commit 76431af](https://github.com/CodaLilitari/OpenDemolition/blob/76431af/port/files.c) and can come back when the native file library reads without waiting ([files.md](files.md)).
-- **Menus and the main loop.** For these the game will have to run on a stack of its own that a checkpoint can keep. That is work in Katana, and nothing before it depends on it.
+- **A saved state** is for another process as well, which has no such stack. It is made where the original could go on without the C: as any routine in C is entered from recompiled code, or where the C says so itself (`CAN_SAVE`, `CALL_FROM`). The main loop and the menus' loop do. Whoever loads one goes on in the original's two loops, and everything that they call is C.
+- **Where the stack is matters for time.** The library that sends a polygon's description copies it to the store queues, and how long that takes depends on where on the stack it lies. So a routine says how much of the stack the original takes (`FRAME`), and `check` compares the stack pointer wherever a call leads there.
 
 ## What has been checked
 
-22 December 2026, on Linux with GCC 13.3, in 65 runs: the [21 reference runs](startup.md), 29 whole matches ([`tools/port_runs.py`](../tools/port_runs.py)) with every kind of match, arena and vehicle, and 15 in which what hardly ever happens is made to happen ([`tools/port_calls.py`](../tools/port_calls.py)): each special at each kind of target, each weapon with each charge, and everything an arena has for itself driven into, shot at and destroyed.
+On Linux with GCC 13.3, in 101 runs: the [21 reference runs](startup.md), 38 whole matches ([`tools/port_runs.py`](../tools/port_runs.py)) with every kind of match, arena and vehicle, 15 in which what hardly ever happens is made to happen ([`tools/port_calls.py`](../tools/port_calls.py)): each special at each kind of target, each weapon with each charge, and everything an arena has for itself driven into, shot at and destroyed. And 27 through the menus ([`tools/port_menus.py`](../tools/port_menus.py)): every page, a title that is left alone, films, and memory units that are new, damaged, full, not formatted or pulled out.
 
 | | Result |
 | --- | --- |
-| Calls compared with the original | 75,076,083, with 0 differences. 847 of the 850 routines were among them, 652 by themselves and the others inside those that call them. |
-| Of those, with an interrupt or a timer in between | 6,662,081 |
+| The 281 routines written last, call by call in 54 runs (23 December) | 1,086,696 calls, 0 differences |
+| The 850 before them, call by call in 65 runs (22 December) | 75,076,083 calls, 0 differences |
+| All of them together, call by call in 24 runs (23 December) | 5,713,426 calls, 0 differences |
 | Calls that took another time | 0 |
-| Memory written without marking its page | 0 |
-| Lines of the port that these runs play | 19,258 of 19,830 (97%) |
-| All 65 runs with the C and without | Every frame the same, at the same cycle, and the same sent to the graphics chip. |
+| Runs with the C and without, frame by frame | All 101 the same at every frame, at the same cycle, and the same sent to the graphics chip. 76 of them were played with the state of a few hours earlier. |
+| Runs that go back eight frames at every ninth, all the way | 39 runs so far, each the same as without going back, and no page written that was not marked |
 
-**Three routines have not been compared,** because no run gets to them: `8C0565E0` (an upright line in a text), `8C0911E0` (what stands where roads meet) and `8C09D960` (a force field on the Death Star while it throws somebody). The lines that no run plays are mostly for what never happens, like a thing without a part that all of its kind have.
+**What no run gets to.** Of the 281 newest routines 20 have not been compared call by call. One of those says how good a hunter was, and is in two of the runs frame by frame. The others: five that read kinds of chunks or objects that no arena on the disc has, what the libraries call with an error, the page for the bets of two players, a text over the title's picture, the dark veil of a screen saver, and some that are a line or two long. Of the 850 before them there are three: an upright line in a text (`8C0565E0`), what stands where roads meet (`8C0911E0`) and a force field on the Death Star while it throws somebody (`8C09D960`).
 
-A whole check takes about two to three hours on two cores. While you work, `--cases` and `--only` make it short, and `--lines` says which lines of the C none of the chosen runs has played.
+A call is compared on its own, so those inside it are not looked at then: `check` picks them in turn. The menus' loop, the main loop and what else waits for frames cannot be compared that way at all, and are in the comparison frame by frame. So a mistake there shows in `runs` alone: after a film with text over it, the C gave back the memory of the menus' font file, which the original keeps, and only one run of the 101 comes there. The whole comparison over all of them, which takes four to five hours on two cores, has still to be done once more for this state. While you work, `--cases` and `--only` make it short, and `--lines` says which lines of the C none of the chosen runs has played.
 
 Online, in matches of 4,900 frames set up in the Online menu, with rollback, over a line that delays and loses packets, on one PC:
 
@@ -230,10 +276,23 @@ Online, in matches of 4,900 frames set up in the Online menu, with rollback, ove
 
 Two players run the C only if both have the same port ([how they agree](https://github.com/CodaLilitari/katana-recomp/blob/main/docs/port.md#online-play)). `last-run.log` says which it was. `--no-port` in `options.txt` turns it off.
 
-What has not been tried: Windows and macOS, and a match between two PCs.
+With the first 850 routines a match also ran on Andrei's PC (Windows 11, 22 December), and the two games were the same at every frame. What has not been tried: the other routines on Windows, macOS, and a match between two PCs.
 
 ## What is left
 
-- **Upwards:** the music (24 routines) and a few small things, then loading an arena (35 routines, 18 KB), which waits for the disc and needs the native file library first. Last the menus (81 routines, 49 KB), and what sets up a match and goes from one to the next (40 routines, 25 KB). These wait for frames, so they need the game on a stack of its own.
-- **Five routines that handle the hardware themselves:** switching the cache's memory off for a movie and on again (`0x8C0BE4E0`, `0x8C0BE9A0`), starting the graphics (`0x8C0C0BC0`), the turning picture while the game loads (`0x8C0BFD20`), and reading back the frame on the screen (`0x8C057EC0`). They belong to the libraries that native code will replace.
-- **The libraries alongside** ([library-boundary.md](library-boundary.md)). The port calls them through a few functions in `library.c` and `graphics.c`, which is where the native ones go in.
+**The libraries.** The game was linked with Sega's and CRI's, and they are still recompiled. The C calls 142 of their routines, each by its address, so what native code has to answer can be read off it:
+
+| Library | Routines | Called from |
+| --- | ---: | --- |
+| Kamui2 and what the graphics need around it | 36 | `start.c`, `screen.c`, `textures.c`, `descriptions.c`, `graphics.c`, `frame.c` |
+| Sound | 21 | `sound.c`, `streams.c` |
+| The disc and its music | 19 | `disc.c`, `music.c`, `start.c`. Once a frame `play.c` and the menus let it go on. |
+| System: timers, interrupts, the cache, the clock | 19 | `start.c`, `frame.c` |
+| CRI Sofdec: films | 13 | `movies.c` |
+| Memory units | 12 | `saves.c`, `progress.c` |
+| Controllers and their motors | 11 | `controllers.c`, `start.c` |
+| The C library | 11 | everywhere: text, memory, random numbers. These can become the compiler's own. |
+
+- **Two are there:** Katana's file library and its save library answer as the game's own do ([files.md](files.md), [saves.md](saves.md)). Players that setup builds do not have them yet, because one with them and one without would fall out of step online.
+- **The device models** under the rest leave the player when their last library does ([library-boundary.md](library-boundary.md)).
+- **Then** the recompiler is only needed for the comparison. What the C still has for its sake, like the time each routine takes, can go once no match has to be played against recompiled code.

@@ -48,6 +48,7 @@ static void make_even(matrix *m, float size) { m->m[0] = m->m[5] = m->m[10] = si
 /* 0x8C087720: goes on as the grip flew, and the vehicle it held comes along (`place` is its speed). */
 static int32_t carry(kr_ctx *c, uint32_t object, uint32_t message) {
     ENTER(0x8c087720u);
+    FRAME(96);
     const struct object *o = VIEW(struct object, object);
     if (message == TICK) {
         struct vehicle *v = EDIT(struct vehicle, o->others[0]);
@@ -77,6 +78,7 @@ _Static_assert(sizeof(struct spark) == 196, "a spark");
 /* 0x8C087840: flies to the middle, a little faster every tick */
 static int32_t spark(kr_ctx *c, uint32_t object, uint32_t message) {
     ENTER(0x8c087840u);
+    FRAME(4);
     if (message == TICK) {
         vector *flies = &EDIT(struct spark, object)->flies;
         add(swd_at(object), flies);
@@ -122,6 +124,7 @@ static void throw_spark(kr_ctx *c, const matrix *there) {
 /* 0x8C087900 */
 static int32_t field(kr_ctx *c, uint32_t object, uint32_t message) {
     ENTER(0x8c087900u);
+    FRAME(144);
     struct field *f = EDIT(struct field, object);
     if (message == TIME_IS_UP) {
         swd_send(c, f->beam, SPECIAL, 0);
@@ -256,6 +259,7 @@ static int32_t grip_touches(kr_ctx *c, uint32_t object, struct grip *g, uint32_t
 /* 0x8C087C40 */
 static int32_t grip(kr_ctx *c, uint32_t object, uint32_t message, uint32_t argument) {
     ENTER(0x8c087c40u);
+    FRAME(140);
     struct grip *g = EDIT(struct grip, object);
     if (message == TICK) return grip_ticks(c, object, g);
     if (message == TOUCHES) return grip_touches(c, object, g, VIEW(struct contact, argument)->other);
@@ -267,6 +271,7 @@ PORT(8c087c40) { c->r[0] = (uint32_t)grip(c, c->r[4], c->r[5], c->r[6]); }
 /* 0x8C0880C0: a new one, or 0 if the weapon hangs on nothing that drives */
 static uint32_t make_grip(kr_ctx *c, uint32_t weapon, uint32_t beam) {
     ENTER(0x8c0880c0u);
+    FRAME(12);
     uint32_t vehicle = swd_topmost(c, weapon);
     if (VIEW(struct object, vehicle)->kind != A_VEHICLE) return 0;
     uint32_t object = swd_make_shot(c, vehicle, beam, GRIP, sizeof(struct shot), 0);
@@ -435,6 +440,7 @@ static void grip_all(kr_ctx *c, uint32_t object, const struct beam *b) {
 /* 0x8C0881E0 */
 static int32_t beam(kr_ctx *c, uint32_t object, uint32_t message) {
     ENTER(0x8c0881e0u);
+    FRAME(180);
     struct beam *b = EDIT(struct beam, object);
     switch (message) {
     case TICK:
@@ -518,6 +524,7 @@ static void pulse_ticks(kr_ctx *c, uint32_t object, struct pulse *p, uint32_t we
 /* 0x8C088920 */
 static int32_t pulse(kr_ctx *c, uint32_t object, uint32_t message) {
     ENTER(0x8c088920u);
+    FRAME(84);
     uint32_t weapon = swd_parent(c, object);
     struct pulse *p = EDIT(struct pulse, object);
     switch (message) {
@@ -544,6 +551,7 @@ PORT(8c088920) { c->r[0] = (uint32_t)pulse(c, c->r[4], c->r[5]); }
 /* 0x8C088D00: the second ring begins later */
 PORT(8c088d00) {
     ENTER(0x8c088d00u);
+    FRAME(8);
     uint32_t object = c->r[4];
     if (c->r[5] == TIME_IS_UP) {
         swd_begin_movement(c, object, 0);
@@ -601,11 +609,9 @@ static void fire_pulse(kr_ctx *c, uint32_t weapon) {
     for (int i = 0; i < 2; i++) swd_hang_last(c, object, ring[i]);
     swd_set_timer(c, object, 30);
     swd_moves_no_more(c, ring[1]);
-    WITH_ROOM(place, sizeof(vector)) {
-        for (int i = 0; i < 2; i++) p->rings[i] = ring[i];
-        *EDIT(vector, place) = *VIEW(vector, swd_place_in_world(c, weapon));
-        p->is.sound = (uint8_t)swd_play(c, *VIEW(uint32_t, SOUNDS), SOUND_BEAM, 0, place);
-    }
+    for (int i = 0; i < 2; i++) p->rings[i] = ring[i];
+    *EDIT(vector, IN_FRAME(12)) = *VIEW(vector, swd_place_in_world(c, weapon));
+    p->is.sound = (uint8_t)swd_play(c, *VIEW(uint32_t, SOUNDS), SOUND_BEAM, 0, IN_FRAME(12));
     for (int i = 0; i < 2; i++) reach_far(ring[i]);
     if (p->is.child) reach_far(p->is.child);
 }
@@ -626,6 +632,7 @@ static int32_t would_hit(kr_ctx *c, uint32_t vehicle) {
 /* 0x8C088D40 */
 static int32_t weapon(kr_ctx *c, uint32_t object, uint32_t message, uint32_t argument) {
     ENTER(0x8c088d40u);
+    FRAME(64);
     if (message == WOULD_HIT) return would_hit(c, argument);
     if (message != FIRE || VIEW(struct object, object)->child) return 0;
     uint32_t charge = swd_charge(argument);

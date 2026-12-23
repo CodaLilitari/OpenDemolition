@@ -127,6 +127,7 @@ static void begin_flame(kr_ctx *c, uint32_t flame, uint32_t victim) {
 /* 0x8C0B5FE0: `argument` is who burns, when it begins: without anybody it is only to be seen. */
 static int32_t flame(kr_ctx *c, uint32_t object, uint32_t message, uint32_t argument) {
     ENTER(0x8c0b5fe0u);
+    FRAME(192);
     struct flame *f = EDIT(struct flame, object);
     switch (message) {
     case HOW_LARGE:
@@ -177,6 +178,7 @@ static uint32_t near_fire(kr_ctx *c, uint32_t fire) {
  * if somebody burns in that, nobody lets him go any more. `argument` is the rocket, when it begins. */
 static void fire(kr_ctx *c, uint32_t object, uint32_t message, uint32_t argument) {
     ENTER(0x8c0b6700u);
+    FRAME(40);
     struct object *f = EDIT(struct object, object);
     if (message == BEGIN) {
         const struct shot *rocket = VIEW(struct shot, argument);
@@ -227,6 +229,7 @@ static int32_t burst(kr_ctx *c, uint32_t rocket) {
 /* 0x8C0B68E0: `what` is 1. Without that it only gets faster until its time is up, when it leaves what it hangs on. */
 static int32_t rocket(kr_ctx *c, uint32_t object, uint32_t message, uint32_t argument) {
     ENTER(0x8c0b68e0u);
+    FRAME(64);
     (void)argument;
     struct shot *s = EDIT(struct shot, object);
     float *at = &s->is.at.m[12];
@@ -309,6 +312,7 @@ static void swing(kr_ctx *c, uint32_t vehicle) {
 /* 0x8C0B6CC0: how he flies */
 static void drive(kr_ctx *c, uint32_t vehicle) {
     ENTER(0x8c0b6cc0u);
+    FRAME(144);
     if (swd_hop(c, vehicle, &(struct way_to_hop){.levels = 0.015625f, .bows = 0.03125f, .lets_go = 1})) swing(c, vehicle);
 }
 PORT(8c0b6cc0) { drive(c, c->r[4]); }
@@ -316,6 +320,7 @@ PORT(8c0b6cc0) { drive(c, c->r[4]); }
 /* 0x8C0B72C0 */
 static int32_t boba_fett(kr_ctx *c, uint32_t vehicle, uint32_t message, uint32_t argument) {
     ENTER(0x8c0b72c0u);
+    FRAME(32);
     switch (message) {
     case MAKE: {
         uint32_t made = swd_make(c, vehicle, 0, WITHOUT_FEET + sizeof(struct behind), WITH_MOVEMENT | WITH_SMOOTH_MOVEMENT);

@@ -11,6 +11,7 @@
  * SPDX-License-Identifier: Apache-2.0 (with the project's AI Attribution Addendum)
  */
 #include "swd_port.h"
+#include "models.h"
 
 #include <math.h>
 
@@ -23,41 +24,6 @@ struct seen {
 };
 /* The same before it was put on the screen, for cutting */
 struct unseen { float x, y, distance, unused; };
-
-struct shape {
-    uint32_t flags;
-    uint32_t part_count, parts;                     /* addresses of struct part */
-    uint32_t unknown;
-    uint32_t point_count, points;
-    uint32_t normals;                               /* vector, one for each point */
-    uint32_t lights;                                /* argb for each, if that never changes */
-    uint32_t unknown_too[3];                        /* for skins (scene.c) */
-    uint32_t materials;
-    uint32_t lamps;                                 /* struct lamp, or none */
-    uint8_t unknown_three, unknown_four[3];
-    uint32_t radius;                                /* float */
-};
-enum { OF_SKIN = 1, OF_BONE = 2, OWN_LIGHT = 0xC0 };        /* flags of a shape */
-struct part {
-    uint16_t material;                              /* 12 bits */
-    uint16_t strip_count;
-    uint32_t strips;                                /* for each: a word, the number of its points, and those */
-    uint32_t unknown[3];
-    uint32_t places;                                /* on the texture: 32 bits for each point of each strip */
-};
-struct material {
-    struct header header;
-    uint32_t unknown[8];
-    argb colour;
-    argb shine;                                     /* how strong the reflection is */
-    uint32_t unknown_too[2];
-    uint16_t moving, texture;                       /* which of the model's moving textures it has; its texture */
-    uint32_t flags;
-};
-enum {                                              /* flags of a material */
-    SHINY_TOO = 0x100, SHINY = 0x200, TEXTURED = 0x40, UNLIT = 0x400, MOVING = 0x10000,
-    ADDED = 0x800, BLENDED = 0x1000, MIXED = 0x4000, THROUGH = 0x9800
-};
 
 struct model {
     uint32_t shape;
@@ -90,10 +56,6 @@ _Static_assert(offsetof(struct shape, radius) == 0x38 && offsetof(struct part, p
 #define GLOW_COLOUR   0x8C0EB290u
 #define GLOW_TEXTURES 0x8C203A68u                   /* two header words each, 16 bytes apart */
 #define FRAMES        0x8C0E53FCu                   /* counts them */
-
-#define SHINE_HEADER    0x8C1B60D4u                 /* struct header: for all that is shiny */
-#define GLOW_HEADER     0x8C1B6218u                 /* in a colour of its own */
-#define SHINE_ON_HEADER 0x8C1B7110u                 /* on top of something else, or a changing glow */
 
 /* ---- points on the screen --------------------------------------------------------------------------------- */
 
@@ -132,6 +94,7 @@ PORT(8c0c04e0) {
 /* 0x8C0C05E0: points that are all in front of the eye. The last column of the matrix is used for the scale. */
 static void show_in_front(kr_ctx *c, matrix *m, uint32_t points, uint32_t count, uint32_t to, uint32_t lights) {
     ENTER(0x8c0c05e0u);
+    FRAME(8);
     for (int row = 0; row < 4; row++) m->m[row * 4 + 3] = m->m[row * 4 + 2] * FAR_AWAY;
     lens l;
     swd_make_lens(m, &l);
@@ -176,7 +139,8 @@ PORT(8c0bebe0) {
 static void show_near(kr_ctx *c, const matrix *m, uint32_t points, uint32_t count, uint32_t unseen, uint32_t to,
                       uint32_t lights) {
     ENTER(0x8c0c06a0u);
-    show_anywhere(c, m, points, points + count * sizeof(vector), unseen, to, WINDOW + offsetof(struct window, distance));
+    FRAME(24);
+    ON_STACK(4) show_anywhere(c, m, points, points + count * sizeof(vector), unseen, to, WINDOW + offsetof(struct window, distance));
     if (!lights) return;
     for (uint32_t i = 0; i < count; i++) {
         if (i) SPEND(15);
@@ -253,6 +217,7 @@ PORT(8c0c0900) {
 static void light_up(kr_ctx *c, const matrix *from, uint32_t normals, uint32_t count, const matrix *colours,
                      const argb *always, uint32_t to, uint32_t apart) {
     ENTER(apart == sizeof(argb) ? 0x8c0c09e0u : 0x8c0c0980u);
+    FRAME(28);
     meet_lights(c, from, normals, LIT, normals + count * sizeof(vector));
     ENTER(0x8c0c0840u);
     add_lights(c, colours, LIT, LIT + count * 16u, always, to, apart);
@@ -317,7 +282,7 @@ static uint32_t with_texture(kr_ctx *c, uint32_t word, const struct texture *tex
 PORT(8c0b9a60) { c->r[0] = with_texture(c, c->r[4], VIEW(struct texture, c->r[5])); }
 
 static void take_moving_texture(kr_ctx *c, struct material *m, uint32_t textures) {
-    if (m->flags & MOVING)
+    if (m->flags & TEXTURE_MOVES)
         m->header.words[3] = with_texture(c, m->header.words[3],
                                           VIEW(struct texture, textures + m->texture * sizeof(struct texture)));
 }
@@ -325,6 +290,7 @@ static void take_moving_texture(kr_ctx *c, struct material *m, uint32_t textures
 /* 0x8C0BB7A0 */
 static void send_plain(kr_ctx *c, const struct material *m, const struct part *part, uint32_t points) {
     ENTER(0x8c0bb7a0u);
+    FRAME(52);
     uint32_t place = place_in(SOLID), queue = swd_send_header(c, swd_open_queue(c, place), &m->header);
     uint32_t at = part->strips;
     for (uint32_t strips = part->strip_count; strips; strips--) {
@@ -376,11 +342,13 @@ PORT(8c0b87e0) {
 /* 0x8C0BB460 */
 static void send_textured(kr_ctx *c, struct material *m, const struct part *part, uint32_t points, uint32_t textures) {
     ENTER(0x8c0bb460u);
+    FRAME(36);
     uint32_t alpha = alpha_of(m), place = place_in(m->flags & (THROUGH | MIXED) ? SEE_THROUGH : SOLID);
     int unlit = (m->flags & UNLIT) != 0;
     take_moving_texture(c, m, textures);
     uint32_t queue = swd_send_header(c, swd_open_queue(c, place), &m->header);
-    swd_close_queue(place, send_textured_strips(c, part, queue, points, unlit, unlit ? alpha | 0x0FFFFFFFu : alpha));
+    ON_STACK(4) queue = send_textured_strips(c, part, queue, points, unlit, unlit ? alpha | 0x0FFFFFFFu : alpha);
+    swd_close_queue(place, queue);
 }
 PORT(8c0bb460) {
     send_textured(c, EDIT(struct material, c->r[4]), VIEW(struct part, c->r[5]), c->r[6], c->r[7]);
@@ -410,6 +378,7 @@ static struct shine shine_of(kr_ctx *c, const struct material *m) {
 static void send_shiny(kr_ctx *c, const matrix *to_world, const struct material *m, const struct part *part, uint32_t points,
                        uint32_t normals) {
     ENTER(0x8c0bb5a0u);
+    FRAME(60);
     struct shine shine = shine_of(c, m);
     uint32_t queue = swd_send_header(c, swd_open_queue(c, shine.place), VIEW(struct header, shine.header));
     uint32_t at = part->strips;
@@ -499,6 +468,7 @@ static uint32_t mixed_byte(uint32_t a, uint32_t b, int shift, float part) {
 /* 0x8C0B9B00, and with a texture 0x8C0B9CA0: the place on the way from one corner to another where it becomes too near */
 static uint32_t send_cut(kr_ctx *c, uint32_t queue, const struct cut *k, int textured, int i, int j, int last) {
     ENTER(textured ? 0x8c0b9ca0u : 0x8c0b9b00u);
+    FRAME(textured ? 44 : 16);
     const struct unseen *a = VIEW(struct unseen, k->unseen + corner(k, i) * sizeof *a);
     const struct unseen *b = VIEW(struct unseen, k->unseen + corner(k, j) * sizeof *b);
     float part = (NEAREST - a->distance) / (b->distance - a->distance), scale = *VIEW(float, SCREEN_DISTANCE);
@@ -646,16 +616,16 @@ static uint32_t send_cut_strips(kr_ctx *c, const struct cutter *how, uint32_t qu
     return queue;
 }
 
-#define PLAIN_CUT      0x8C1B7200u                  /* struct description: for plain parts that are cut */
 #define PLAIN_CUT_LIST 0x8C0F6144u                  /* where the place in their list is */
 
 /* 0x8C0BAE60 */
 static void send_plain_cut(kr_ctx *c, const struct material *m, const struct part *part, uint32_t unseen, uint32_t points) {
     ENTER(0x8c0bae60u);
+    FRAME(80);
     struct cut *k = CACHE(struct cut, CUT);
     k->points = points;
     k->unseen = unseen;
-    swd_make_header(c, STRIPS, PLAIN_CUT);
+    swd_make_header(c, STRIPS, PLAIN_MATERIAL);
     swd_send_made_header(c, STRIPS);
     const struct strips *s = VIEW(struct strips, STRIPS);
     uint32_t place = s->places + 4u * *VIEW(uint32_t, s->made);
@@ -671,13 +641,14 @@ PORT(8c0bae60) {
 static void send_textured_cut(kr_ctx *c, struct material *m, const struct part *part, uint32_t points, uint32_t unseen,
                               uint32_t textures) {
     ENTER(0x8c0b9f20u);
+    FRAME(76);
     struct cut *k = CACHE(struct cut, CUT);
     k->points = points;
     k->unseen = unseen;
     k->packed = 1;
     uint32_t flags = m->flags, alpha = alpha_of(m), place = place_in(flags & (THROUGH | MIXED) ? SEE_THROUGH : SOLID);
-    uint32_t description = flags & THROUGH ? flags & BLENDED ? 0x8C1B7500u : flags & ADDED ? 0x8C1B75C0u : 0x8C1B7680u
-                                           : flags & MIXED ? 0x8C1B72C0u : 0x8C1B7140u;
+    uint32_t description = !(flags & THROUGH) ? flags & MIXED ? MIXED_MATERIAL : TEXTURED_MATERIAL :
+                           flags & BLENDED ? BLENDED_MATERIAL : flags & ADDED ? ADDED_MATERIAL : THROUGH_MATERIAL;
     take_moving_texture(c, m, textures);
     EDIT(struct description, description)->header = m->header;
     struct cutter how = {.kind = CUT_TEXTURED, .places = part->places, .unlit = (flags & UNLIT) != 0};
@@ -694,6 +665,7 @@ PORT(8c0b9f20) {
 static void send_shiny_cut(kr_ctx *c, const matrix *to_world, const struct material *m, const struct part *part,
                            uint32_t points, uint32_t unseen, uint32_t normals) {
     ENTER(0x8c0ba6c0u);
+    FRAME(96);
     struct cut *k = CACHE(struct cut, CUT);
     k->points = points;
     k->unseen = unseen;
@@ -714,26 +686,49 @@ PORT(8c0ba6c0) {
 /* ---- a whole model --------------------------------------------------------------------------------------------- */
 
 /* 0x8C0BB8E0 */
-PORT(8c0bb8e0) {
+void swd_make_store(kr_ctx *c) {
     ENTER(0x8c0bb8e0u);
+    FRAME(8);
     if (!*VIEW(uint32_t, LARGE_STORE)) {
         uint32_t store = swd_allocate(c, 0x11D00u);
         *EDIT(uint32_t, LARGE_STORE) = store;
     }
 }
+PORT(8c0bb8e0) { swd_make_store(c); }
 
-/* Puts the points of a model on the screen and works out the light on them, 128 at a time if there are many. */
-static void light_points(kr_ctx *c, const struct model *model, const struct shape *shape, matrix *m, const matrix *to_world,
-                         uint32_t store, int cut) {
-    matrix from;                                    /* the lights as the model sees them, one in each column */
+/* The four lights as something sees them whose axes these are, one in each column */
+static void lights_from(kr_ctx *c, const matrix *to_world, matrix *from) {
     for (int light = 0; light < 4; light++) {
         if (light) SPEND(16);
         const vector *v = VIEW(vector, LIGHT_FROM + (uint32_t)light * sizeof *v);
         const float *a = to_world->m;
         for (int i = 0; i < 3; i++)
-            from.m[i * 4 + light] = a[i * 4] * v->x + a[i * 4 + 1] * v->y + a[i * 4 + 2] * v->z + a[i * 4 + 3] * 0.0f;
-        from.m[12 + light] = 0.0f;
+            from->m[i * 4 + light] = a[i * 4] * v->x + a[i * 4 + 1] * v->y + a[i * 4 + 2] * v->z + a[i * 4 + 3] * 0.0f;
+        from->m[12 + light] = 0.0f;
     }
+}
+
+/* 0x8C06C200: the light on a model that never moves, once and for all */
+void swd_light_for_good(kr_ctx *c, uint32_t model, const matrix *to_world) {
+    ENTER(0x8c06c200u);
+    FRAME(192);
+    struct model *m = EDIT(struct model, model);
+    const struct shape *shape = VIEW(struct shape, m->shape);
+    if (m->lights || !shape->point_count) return;
+    m->lights = swd_allocate(c, shape->point_count * (uint32_t)sizeof(argb));
+    if (!m->lights) return;
+    matrix from;
+    lights_from(c, to_world, &from);
+    light_up(c, &from, shape->normals, shape->point_count, VIEW(matrix, LIGHT_COLOURS), VIEW(argb, LIGHT_ALWAYS), m->lights,
+             sizeof(argb));
+}
+PORT(8c06c200) { swd_light_for_good(c, c->r[4], VIEW(matrix, c->r[5])); }
+
+/* Puts the points of a model on the screen and works out the light on them, 128 at a time if there are many. */
+static void light_points(kr_ctx *c, const struct model *model, const struct shape *shape, matrix *m, const matrix *to_world,
+                         uint32_t store, int cut) {
+    matrix from;
+    lights_from(c, to_world, &from);
     uint32_t points = model->points, normals = shape->normals, unseen = UNSEEN, left = shape->point_count;
     uint32_t count = left > 255 ? 128 : left;
     while (left) {
@@ -765,6 +760,7 @@ static uint32_t changing_colour(void) {
 /* 0x8C0BB920: draws a model. `m` takes it before the camera. */
 static void draw_model(kr_ctx *c, const struct model *model, matrix *m) {
     ENTER(0x8c0bb920u);
+    FRAME(376);
     const struct shape *shape = VIEW(struct shape, model->shape);
     const struct window *w = VIEW(struct window, WINDOW);
     uint32_t store = shape->point_count > 255 ? *VIEW(uint32_t, LARGE_STORE) : SMALL_STORE;
@@ -800,9 +796,9 @@ static void draw_model(kr_ctx *c, const struct model *model, matrix *m) {
         const struct part *part = VIEW(struct part, *VIEW(uint32_t, at));
         struct material *material = EDIT(struct material, shape->materials + (part->material & 4095u) * sizeof *material);
         uint32_t flags = material->flags;
-        int textured = glows ? (flags & (MOVING | UNLIT)) != 0 : (flags & (TEXTURED | SHINY)) != 0;
+        int textured = glows ? (flags & (TEXTURE_MOVES | UNLIT)) != 0 : (flags & (TEXTURED | SHINY)) != 0;
         int shiny = glows ? !textured : (flags & SHINY) != 0, both = !glows && (flags & SHINY_TOO);
-        if (textured && (glows || (flags & MOVING))) material->texture = model->moving[material->moving].texture;
+        if (textured && (glows || (flags & TEXTURE_MOVES))) material->texture = model->moving[material->moving].texture;
         if (shiny && cut) send_shiny_cut(c, &to_world, material, part, store, UNSEEN, normals);
         else if (shiny) send_shiny(c, &to_world, material, part, store, normals);
         else if (textured && cut) send_textured_cut(c, material, part, store, UNSEEN, model->textures);
@@ -828,6 +824,7 @@ PORT(8c0bb920) { draw_model(c, VIEW(struct model, c->r[4]), EDIT(matrix, c->r[5]
 #define WITH_LAMPS 0x8C0E540Bu                      /* uint8_t */
 void swd_draw_thing(kr_ctx *c, uint32_t thing, matrix *m) {
     ENTER(0x8c05dca0u);
+    FRAME(48);
     if (!thing) kr_trapa(c, 0u, 0x8C05DCBAu);
     const struct model *model = VIEW(struct model, thing);
     if (!(model->flags & HIDDEN)) draw_model(c, model, m);
@@ -870,6 +867,7 @@ static uint32_t copy_of(kr_ctx *c, uint32_t from, uint32_t bytes) {
 #define MODEL_SIZE 2104u
 uint32_t swd_make_model(kr_ctx *c, uint32_t kit, uint32_t number) {
     ENTER(0x8c05db20u);
+    FRAME(28);
     uint32_t shape = *VIEW(uint32_t, *VIEW(uint32_t, kit + 24u) + 4u * number);
     const struct shape *s = VIEW(struct shape, shape);
     uint32_t model = swd_allocate(c, MODEL_SIZE);
@@ -893,6 +891,7 @@ PORT(8c05db20) { c->r[0] = swd_make_model(c, c->r[4], c->r[5] & 0xFFFFu); }
 /* 0x8C05DC60 */
 void swd_free_model(kr_ctx *c, uint32_t model) {
     ENTER(0x8c05dc60u);
+    FRAME(12);
     if (!model) return;
     struct model *m = EDIT(struct model, model);
     if (m->lights) {
@@ -930,3 +929,28 @@ void swd_set_glow(kr_ctx *c, uint32_t which, uint32_t texture) {
     g->which = which;
 }
 PORT(8c05e320) { swd_set_glow(c, c->r[4], c->r[5]); }
+
+/* 0x8C05E380 */
+void swd_describe_glow(kr_ctx *c, uint32_t which) {
+    ENTER(0x8c05e380u);
+    FRAME(12);
+    struct glow *g = EDIT(struct glow, GLOWS + 16u * which);
+    EDIT(struct description, SHINY_MATERIAL)->texture = g->texture;
+    swd_describe(c, SHINY_MATERIAL);
+    const uint32_t *words = VIEW(struct header, HEADER_OF(SHINY_MATERIAL))->words;
+    g->how = words[2];
+    g->header = words[3];
+}
+PORT(8c05e380) { swd_describe_glow(c, c->r[4]); }
+
+/* 0x8C0BC1A0 */
+void swd_never_hidden(kr_ctx *c, uint32_t model) {
+    ENTER(0x8c0bc1a0u);
+    enum { ALWAYS = 7u };                           /* what the chip compares depths with */
+    const struct shape *s = VIEW(struct shape, *VIEW(uint32_t, model));
+    for (uint32_t i = 0; i < s->part_count; i++) {
+        if (i) SPEND(7);
+        EDIT(struct material, s->materials + i * (uint32_t)sizeof(struct material))->header.words[1] |= ALWAYS << 29;
+    }
+}
+PORT(8c0bc1a0) { swd_never_hidden(c, c->r[4]); }

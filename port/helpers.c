@@ -24,6 +24,7 @@ static void hangs_on(kr_ctx *c, uint32_t helper, uint32_t message, uint32_t argu
 /* 0x8C08A740 */
 static int32_t repairs(kr_ctx *c, uint32_t helper, uint32_t message, uint32_t argument) {
     ENTER(0x8c08a740u);
+    FRAME(8);
     if (message != TICK) {
         hangs_on(c, helper, message, argument);
     } else if (*VIEW(uint32_t, FRAMES) % 16 == 0) {
@@ -37,6 +38,7 @@ PORT(8c08a740) { c->r[0] = (uint32_t)repairs(c, c->r[4], c->r[5], c->r[6]); }
 /* 0x8C08AB00 */
 static int32_t charges(kr_ctx *c, uint32_t helper, uint32_t message, uint32_t argument) {
     ENTER(0x8c08ab00u);
+    FRAME(8);
     if (message != TICK) {
         hangs_on(c, helper, message, argument);
     } else if (*VIEW(uint32_t, FRAMES) % 16 == 0) {
@@ -87,6 +89,7 @@ static void fly_along(kr_ctx *c, uint32_t helper, struct gunner *g, uint32_t tur
 
 static uint32_t gunner(kr_ctx *c, uint32_t helper, uint32_t message, uint32_t argument) {
     ENTER(0x8c08a820u);
+    FRAME(64);
     struct gunner *g = EDIT(struct gunner, helper);
     switch (message) {
     case TICK:

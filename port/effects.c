@@ -23,6 +23,7 @@ struct flash {                                      /* an object that has nothin
 /* 0x8C08EC40: its method */
 PORT(8c08ec40) {
     ENTER(0x8c08ec40u);
+    FRAME(28);
     uint32_t flash = c->r[4], message = c->r[5], ticks = c->r[6];
     c->r[0] = 0;
     if (message != TICK || !ticks) return;
@@ -44,6 +45,7 @@ PORT(8c08ec40) {
 /* 0x8C08ED80 */
 void swd_light_up(kr_ctx *c, uint32_t how) {
     ENTER(0x8c08ed80u);
+    FRAME(12);
     if (*VIEW(uint32_t, VIEW_COUNT)) return;
     uint32_t object = swd_make_empty(c, sizeof(struct object));
     struct flash *f = EDIT(struct flash, object);
@@ -60,6 +62,7 @@ PORT(8c08ed80) { swd_light_up(c, c->r[4]); }
  * looks at. Here it is nothing. */
 void swd_flash(kr_ctx *c, uint32_t place, uint32_t how) {
     ENTER(0x8c08ee40u);
+    FRAME(8);
     float size = UNSET(4, 0.0f);
     if (!*VIEW(uint32_t, VIEW_COUNT) && swd_visible(c, VIEW(vector, place), size)) swd_light_up(c, how);
 }
@@ -68,6 +71,7 @@ PORT(8c08ee40) { swd_flash(c, c->r[4], c->r[5]); }
 /* 0x8C08EDE0: this one also when its place cannot be seen */
 void swd_light_up_once(kr_ctx *c, uint32_t how) {
     ENTER(0x8c08ede0u);
+    FRAME(12);
     if (*VIEW(uint32_t, VIEW_COUNT)) return;
     uint32_t object = swd_make_empty(c, sizeof(struct object));
     struct flash *f = EDIT(struct flash, object);
@@ -84,6 +88,7 @@ PORT(8c08ede0) { swd_light_up_once(c, c->r[4]); }
 /* 0x8C08D6C0 */
 static int32_t light(kr_ctx *c, uint32_t object, uint32_t message) {
     ENTER(0x8c08d6c0u);
+    FRAME(4);
     if (message != REACHED) return 0;
     if (VIEW(struct object, object)->before) swd_delete_part(c, object);
     else swd_delete_anywhere(c, object);
@@ -94,6 +99,7 @@ PORT(8c08d6c0) { c->r[0] = (uint32_t)light(c, c->r[4], c->r[5]); }
 /* 0x8C08E7E0 */
 static int32_t splash(kr_ctx *c, uint32_t object, uint32_t message) {
     ENTER(0x8c08e7e0u);
+    FRAME(4);
     if (message != REACHED) return 0;
     swd_delete_at(c, VIEW(struct object, object)->others[0]);
     return -2;
@@ -115,6 +121,7 @@ static void face_us(kr_ctx *c, struct object *o, uint32_t flags) {
 /* 0x8C08E740: one that hangs on something */
 void swd_light_on(kr_ctx *c, uint32_t parent, const vector *place, uint32_t which) {
     ENTER(0x8c08e740u);
+    FRAME(16);
     uint32_t object = swd_make(c, *VIEW(uint32_t, KITS), which & 0xFFFFu, sizeof(struct object), WITH_MOVEMENT);
     struct object *o = EDIT(struct object, object);
     o->method = A_LIGHT;
@@ -136,6 +143,7 @@ static void show_second(kr_ctx *c, uint32_t object) {
 }
 void swd_show_second(kr_ctx *c, uint32_t object) {
     ENTER(0x8c08fc80u);
+    FRAME(16);
     show_second(c, object);
 }
 PORT(8c08fc80) { swd_show_second(c, c->r[4]); }
@@ -152,10 +160,12 @@ static uint32_t splash_at(kr_ctx *c, uint32_t place, uint32_t kit, uint32_t whic
 }
 uint32_t swd_effect(kr_ctx *c, uint32_t place, uint32_t which) {
     ENTER(0x8c08e800u);
+    FRAME(16);
     return splash_at(c, place, *VIEW(uint32_t, KITS), which);
 }
 uint32_t swd_effect_of(kr_ctx *c, uint32_t place, uint32_t kit, uint32_t which) {
     ENTER(0x8c08e8c0u);
+    FRAME(16);
     return splash_at(c, place, kit, which);
 }
 PORT(8c08e800) { c->r[0] = swd_effect(c, c->r[4], c->r[5]); }
@@ -170,11 +180,13 @@ static void resize(kr_ctx *c, uint32_t object, float size) {
 }
 PORT(8c08e980) {
     ENTER(0x8c08e980u);
+    FRAME(28);
     float size = kr_f(c, 4);
     resize(c, swd_effect(c, c->r[4], c->r[5]), size);
 }
 void swd_effect_as_large(kr_ctx *c, uint32_t place, uint32_t which, uint32_t bounds) {
     ENTER(0x8c08e9e0u);
+    FRAME(28);
     uint32_t object = swd_effect(c, place, which), own = VIEW(struct object, object)->bounds;
     if (!bounds || VIEW(struct bounds, bounds)->kind != BOX || !own || VIEW(struct bounds, own)->kind != BOX) return;
     const struct box *a = &VIEW(struct bounds, bounds)->is.box, *b = &VIEW(struct bounds, own)->is.box;
@@ -188,6 +200,7 @@ PORT(8c08e9e0) { swd_effect_as_large(c, c->r[4], c->r[5], c->r[6]); }
 /* 0x8C08EA80: it throws a vehicle away, and is a little weaker after everything that it touches. */
 static int32_t hurts(kr_ctx *c, uint32_t object, uint32_t message, uint32_t argument) {
     ENTER(0x8c08ea80u);
+    FRAME(48);
     struct object *o = EDIT(struct object, object);
     if (message == REACHED) {
         swd_delete_anywhere(c, object);
@@ -211,6 +224,7 @@ PORT(8c08ea80) { c->r[0] = (uint32_t)hurts(c, c->r[4], c->r[5], c->r[6]); }
 /* 0x8C08EB80: as it takes one less every time, it begins with so much that all of it is `strength`. */
 uint32_t swd_burst(kr_ctx *c, uint32_t place, uint32_t which, uint32_t strength) {
     ENTER(0x8c08eb80u);
+    FRAME(16);
     uint32_t object = swd_make(c, *VIEW(uint32_t, KITS), which & 0xFFFFu, sizeof(struct object), WITH_MOVEMENT);
     struct object *o = EDIT(struct object, object);
     o->kind = A_SHOT;
@@ -244,6 +258,7 @@ static void add(vector *to, const vector *v) {
 /* 0x8C08EEA0 and 0x8C08EFA0 */
 PORT(8c08eea0) {
     ENTER(0x8c08eea0u);
+    FRAME(32);
     uint32_t object = c->r[4], fragment = VIEW(struct object, object)->child;
     if (c->r[5] == TICK) {
         if (!fragment) swd_delete_anywhere(c, object);
@@ -267,6 +282,7 @@ PORT(8c08eea0) {
 }
 void swd_fragments(kr_ctx *c, uint32_t from, uint32_t which) {
     ENTER(0x8c08efa0u);
+    FRAME(48);
     uint32_t object = swd_make_empty(c, 204), kit = *VIEW(uint32_t, KITS);
     struct object *o = EDIT(struct object, object);
     o->flags |= IS_TOLD | GONE;
@@ -298,6 +314,7 @@ PORT(8c08efa0) { swd_fragments(c, c->r[4], c->r[5]); }
 /* 0x8C08F140, 0x8C08F200 and 0x8C08F3C0: sparks. `what`: they fall. */
 PORT(8c08f140) {
     ENTER(0x8c08f140u);
+    FRAME(4);
     uint32_t object = c->r[4], message = c->r[5];
     c->r[0] = 0;
     if (message == TICK) {
@@ -317,6 +334,7 @@ PORT(8c08f140) {
 static float either_way(kr_ctx *c, float most) { return (float)swd_random(c) * (most + most) * 0.000030517578125f - most; }
 void swd_sparks_of(kr_ctx *c, uint32_t from, uint32_t direction, uint32_t kit, uint32_t which, int32_t count, uint32_t falls) {
     ENTER(0x8c08f200u);
+    FRAME(56);
     uint32_t object = swd_make_empty(c, sizeof(struct object));
     struct object *o = EDIT(struct object, object);
     o->what = (uint8_t)falls;
@@ -346,10 +364,11 @@ void swd_sparks_of(kr_ctx *c, uint32_t from, uint32_t direction, uint32_t kit, u
 }
 void swd_sparks(kr_ctx *c, uint32_t from, uint32_t direction, uint32_t which, int32_t count, uint32_t falls) {
     ENTER(0x8c08f3c0u);
+    FRAME(12);
     swd_sparks_of(c, from, direction, *VIEW(uint32_t, KITS), which, count, falls);
 }
 PORT(8c08f200) {
-    uint32_t last = c->r[15];
+    uint32_t last = IN_FRAME(0);
     swd_sparks_of(c, c->r[4], c->r[5], c->r[6], c->r[7], *VIEW(int32_t, last), *VIEW(uint32_t, last + 4u));
 }
 PORT(8c08f3c0) { swd_sparks(c, c->r[4], c->r[5], c->r[6], (int32_t)c->r[7], *VIEW(uint32_t, c->r[15])); }
@@ -357,6 +376,7 @@ PORT(8c08f3c0) { swd_sparks(c, c->r[4], c->r[5], c->r[6], (int32_t)c->r[7], *VIE
 /* 0x8C08F400 and 0x8C08F560: twelve of a piece leave a place in a circle, slower and slower (strength). */
 PORT(8c08f400) {
     ENTER(0x8c08f400u);
+    FRAME(40);
     uint32_t object = c->r[4], message = c->r[5];
     struct object *o = EDIT(struct object, object);
     int32_t answer = 0;
@@ -389,6 +409,7 @@ PORT(8c08f400) {
 }
 PORT(8c08f560) {
     ENTER(0x8c08f560u);
+    FRAME(16);
     uint32_t place = c->r[4], normal = c->r[5], which = c->r[6], object = swd_make_empty(c, sizeof(struct object));
     struct object *o = EDIT(struct object, object);
     o->method = 0x8C08F400u;
@@ -404,6 +425,7 @@ PORT(8c08f560) {
 /* 0x8C08F5E0 and 0x8C08F680: a trail. Its `what` is so many ticks. */
 PORT(8c08f5e0) {
     ENTER(0x8c08f5e0u);
+    FRAME(16);
     uint32_t object = c->r[4];
     if (c->r[5] == TIME_IS_UP) {
         const struct object *o = VIEW(struct object, object);
@@ -421,6 +443,7 @@ PORT(8c08f5e0) {
 }
 uint32_t swd_trail(kr_ctx *c, uint32_t kit, uint32_t which, uint32_t ticks) {
     ENTER(0x8c08f680u);
+    FRAME(16);
     uint32_t object = swd_make_empty(c, sizeof(struct object));
     struct object *o = EDIT(struct object, object);
     o->kit = kit;
@@ -480,6 +503,7 @@ static int32_t waves_tick(kr_ctx *c, uint32_t object, struct waves *w, uint32_t 
 }
 PORT(8c08f700) {
     ENTER(0x8c08f700u);
+    FRAME(52);
     uint32_t object = c->r[4], argument = c->r[6];
     struct waves *w = EDIT(struct waves, object);
     int32_t answer = 0;
@@ -510,6 +534,7 @@ PORT(8c08f700) {
 /* 0x8C08FA40: in so many ticks */
 void swd_shake(kr_ctx *c, uint32_t place, uint32_t ticks) {
     ENTER(0x8c08fa40u);
+    FRAME(16);
     uint32_t object = swd_make_with_method(c, 0x8C08F700u, 0, NONE, 0);
     EDIT(struct object, object)->place = *VIEW(vector, place);
     if (ticks) swd_set_timer(c, object, ticks);
@@ -521,6 +546,7 @@ PORT(8c08fa40) { swd_shake(c, c->r[4], c->r[5]); }
 /* 0x8C08FFC0: something that only flies, until its movement ends */
 PORT(8c08ffc0) {
     ENTER(0x8c08ffc0u);
+    FRAME(4);
     uint32_t object = c->r[4], message = c->r[5];
     c->r[0] = 0;
     if (message == TICK) {
@@ -538,6 +564,7 @@ PORT(8c08ffc0) {
 /* 0x8C08FF40: a puff */
 PORT(8c08ff40) {
     ENTER(0x8c08ff40u);
+    FRAME(8);
     uint32_t object = c->r[4];
     if (c->r[5] != REACHED) {
         c->r[0] = 0;
@@ -551,6 +578,7 @@ PORT(8c08ff40) {
 /* 0x8C090420 */
 static int32_t smokes(kr_ctx *c, uint32_t object, uint32_t message) {
     ENTER(0x8c090420u);
+    FRAME(32);
     struct smoke *s = EDIT(struct smoke, object);
     if (message == TIME_IS_UP) s->waits = -1;
     if (message != TICK) return 0;
@@ -593,6 +621,7 @@ PORT(8c090420) { c->r[0] = (uint32_t)smokes(c, c->r[4], c->r[5]); }
 /* 0x8C090640 */
 uint32_t swd_smoke(kr_ctx *c, uint32_t kit, uint32_t which, uint32_t place) {
     ENTER(0x8c090640u);
+    FRAME(20);
     uint32_t object = swd_make_empty(c, sizeof(struct smoke));
     struct smoke *s = EDIT(struct smoke, object);
     s->is.flags = GONE;

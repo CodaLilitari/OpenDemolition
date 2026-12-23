@@ -18,6 +18,7 @@
 /* 0x8C0965C0: the arena itself */
 PORT(8c0965c0) {
     ENTER(0x8c0965c0u);
+    FRAME(8);
     swd_usual_arena(c, c->r[4], c->r[5]);
     c->r[0] = 0;
 }
@@ -64,6 +65,7 @@ static void go_in(kr_ctx *c, uint32_t gate, uint32_t vehicle) {
 }
 static int32_t gate(kr_ctx *c, uint32_t gate, uint32_t message, uint32_t argument) {
     ENTER(0x8c0968c0u);
+    FRAME(232);
     struct object *g = EDIT(struct object, gate);
     switch (message) {
     case BEGIN:
@@ -107,6 +109,7 @@ PORT(8c096f40) { c->r[0] = (uint32_t)swd_pass(c, &THROUGH_THE_HOTEL, c->r[4], c-
 enum { HOTEL_IN = 64, HOTEL_OUT };
 PORT(8c0971a0) {
     ENTER(0x8c0971a0u);
+    FRAME(224);
     uint32_t hotel = c->r[4], message = c->r[5], argument = c->r[6];
     if (message == BEGIN) {
         swd_hide_marks(c, hotel, 11);
@@ -140,6 +143,7 @@ PORT(8c0971a0) {
 /* 0x8C096DA0: the station for shields */
 PORT(8c096da0) {
     ENTER(0x8c096da0u);
+    FRAME(20);
     static const struct station_costs costs = {0, 0, 0, 0};
     uint32_t station = c->r[4], message = c->r[5];
     if (message == BEGIN) swd_begin_station(c, station, 0);
@@ -170,6 +174,7 @@ enum { A_FLAME = 3, ANOTHER_FLAME, A_RAMP };                    /* numbers of it
 /* 0x8C0975A0: to another platform in two arcs, and 0x8C097800: straight ahead, while it turns */
 static void plan_arcs(kr_ctx *c, struct skyhopper *s, const vector *to) {
     ENTER(0x8c0975a0u);
+    FRAME(208);
     const vector at = *PLACE_IN(&s->is.at);
     vector d = {to->x - at.x, to->y - at.y, to->z - at.z}, ahead;
     swd_direction(c, &d, &ahead);
@@ -187,6 +192,7 @@ static void plan_arcs(kr_ctx *c, struct skyhopper *s, const vector *to) {
 PORT(8c0975a0) { plan_arcs(c, EDIT(struct skyhopper, c->r[4]), VIEW(vector, c->r[5])); }
 static void plan_line(kr_ctx *c, struct skyhopper *s, const vector *to, int32_t ticks, float angle) {
     ENTER(0x8c097800u);
+    FRAME(128);
     const vector *at = PLACE_IN(&s->is.at);
     vector d = {to->x - at->x, to->y - at->y, to->z - at->z};
     float turned = s->is.angles.y, by = (float)(int16_t)whole((float)whole(angle) - turned);
@@ -373,6 +379,7 @@ static void begin_skyhopper(kr_ctx *c, uint32_t skyhopper, struct skyhopper *s) 
 /* 0x8C097900 */
 static int32_t skyhopper(kr_ctx *c, uint32_t skyhopper, uint32_t message, uint32_t argument) {
     ENTER(0x8c097900u);
+    FRAME(112);
     if (message == HOW_LARGE) return sizeof(struct skyhopper);
     struct skyhopper *s = EDIT(struct skyhopper, skyhopper);
     if (message == TICK) {
@@ -405,6 +412,7 @@ PORT(8c097900) { c->r[0] = (uint32_t)skyhopper(c, c->r[4], c->r[5], c->r[6]); }
 enum { THE_SKYHOPPER = 33 };                                    /* its number */
 PORT(8c0982c0) {
     ENTER(0x8c0982c0u);
+    FRAME(84);
     uint32_t tower = c->r[4], message = c->r[5], argument = c->r[6];
     if (message == HURT) {
         swd_hurt(c, tower, argument);
@@ -451,6 +459,7 @@ static void open_platform(kr_ctx *c, struct station *s, uint32_t is_there) {
 }
 static int32_t platform(kr_ctx *c, uint32_t station, uint32_t message, uint32_t argument) {
     ENTER(0x8c0988a0u);
+    FRAME(36);
     static const struct station_costs costs = {.same = 38, .burst = 17, .used = 17, .other = 23};
     struct station *s = message == HOW_LARGE ? NULL : EDIT(struct station, station);
     if (message == BEGIN) {
@@ -493,6 +502,7 @@ enum { FIRES = 1, DOORS = 4, SHOTS = 4 };                       /* `what`; `phas
 /* 0x8C098400 */
 static void get_angry(kr_ctx *c, uint32_t cantina) {
     ENTER(0x8c098400u);
+    FRAME(116);
     struct object *o = EDIT(struct object, cantina);
     uint32_t target = swd_nearest_vehicle(c, PLACE_IN(&o->at), 31.25f, 36);
     o->others[0] = target;
@@ -560,6 +570,7 @@ static void hurt_cantina(kr_ctx *c, uint32_t cantina, struct object *o, int32_t 
 /* 0x8C098540 */
 static int32_t cantina(kr_ctx *c, uint32_t cantina, uint32_t message, uint32_t argument) {
     ENTER(0x8c098540u);
+    FRAME(136);
     struct object *o = EDIT(struct object, cantina);
     switch (message) {
     case BEGIN:
@@ -611,6 +622,7 @@ enum { WAITS, GETS_LOOSE, FLIES_UP, COMES_DOWN, IS_WRECK = 5 };
 /* 0x8C098B40: any vehicle that has not burst. If there is none, what comes back is no object. */
 static uint32_t any_vehicle(kr_ctx *c) {
     ENTER(0x8c098b40u);
+    FRAME(16);
     int32_t count = 0;
     EACH_NODE(node, ALL, 15) {
         const struct object *o = VIEW(struct object, THING_AT(node));
@@ -726,11 +738,10 @@ static int32_t engine_hits(kr_ctx *c, uint32_t engine, struct engine *e, const s
         return 0;
     }
     if (o->kind == A_VEHICLE) {
-        vector push = {0.0f, e->speed.y * 0.5f, 0.0f}, place;
-        WITH_ROOM(room, sizeof(struct touch)) {
-            swd_find_touch_of_other(c, engine, t, room);
-            place = VIEW(struct touch, room)->place;
-        }
+        vector push = {0.0f, e->speed.y * 0.5f, 0.0f};
+        uint32_t touch = IN_FRAME(92);
+        swd_find_touch_of_other(c, engine, t, touch);
+        vector place = VIEW(struct touch, touch)->place;
         place = (vector){place.x * 0.5f, place.y * 0.5f, place.z * 0.5f};
         swd_place(c, &o->at, &place, &place);
         swd_push_in_world(c, other, &push, &place);
@@ -748,6 +759,7 @@ static int32_t engine_hits(kr_ctx *c, uint32_t engine, struct engine *e, const s
 /* 0x8C098BE0 */
 static int32_t engine(kr_ctx *c, uint32_t engine, uint32_t message, uint32_t argument) {
     ENTER(0x8c098be0u);
+    FRAME(204);
     struct engine *e = EDIT(struct engine, engine);
     switch (message) {
     case TICK:
@@ -790,6 +802,7 @@ PORT(8c098be0) { c->r[0] = (uint32_t)engine(c, c->r[4], c->r[5], c->r[6]); }
 /* 0x8C0995E0: what the two hang on. When it is shot away they start, one after the other. */
 PORT(8c0995e0) {
     ENTER(0x8c0995e0u);
+    FRAME(36);
     uint32_t junk = c->r[4], message = c->r[5], argument = c->r[6];
     if (message != WRECKED) {
         swd_usual_target(c, junk, message, argument);
@@ -817,6 +830,7 @@ PORT(8c0995e0) {
 enum { WHERE_IT_IS = 1024, WHAT_IT_BECOMES };                   /* areas */
 PORT(8c099760) {
     ENTER(0x8c099760u);
+    FRAME(16);
     uint32_t wall = c->r[4], message = c->r[5], argument = c->r[6];
     if (message != WRECKED) {
         swd_usual_target(c, wall, message, argument);

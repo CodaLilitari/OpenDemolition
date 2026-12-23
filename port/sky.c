@@ -8,6 +8,8 @@
  * SPDX-License-Identifier: Apache-2.0 (with the project's AI Attribution Addendum)
  */
 #include "swd_port.h"
+#include "files.h"
+#include "loading.h"
 
 #include <math.h>
 #include <string.h>
@@ -21,8 +23,6 @@
 #define PLAIN_HEADER     0x8C1F22A0u
 #define FILLED           0x8C0E55C4u                /* vector[6]: the corners of the two triangles */
 #define FILLED_ORDER     0x8C0E560Cu                /* uint32_t[6] */
-#define ABOVE            0x8C1F8654u                /* the two colours */
-#define BELOW            0x8C1F7F94u
 #define SHOWN            0x8C1F22C0u                /* struct shown[6] */
 
 #define PER_TURN 0.001220703125f                    /* the sky goes round five times in a full turn, 80 units each time */
@@ -86,6 +86,7 @@ static uint32_t send_header(kr_ctx *c, uint32_t queue, uint32_t header) {
 /* 0x8C05A360 */
 void swd_draw_sky(kr_ctx *c) {
     ENTER(0x8c05a360u);
+    FRAME(288);
     uint32_t places = VIEW(struct strips, STRIPS)->places;
     const struct window *w = VIEW(struct window, WINDOW);
     matrix camera;
@@ -151,7 +152,7 @@ void swd_draw_sky(kr_ctx *c) {
         v->x = s->x;
         v->y = s->y;
         v->depth = s->depth;
-        v->colour = *VIEW(uint32_t, i > 2 ? BELOW : ABOVE);
+        v->colour = *VIEW(uint32_t, i > 2 ? FOOT_OF_SKY : TOP_OF_SKY);
         SEND(queue);
     }
     /* The game counts in words here, where everything else counts in bytes. The tile accelerator takes any place. */
@@ -161,7 +162,6 @@ PORT(8c05a360) { swd_draw_sky(c); }
 
 /* ---- the fog ------------------------------------------------------------------------------------------------ */
 
-#define FOG_COLOUR 0x8C1F1A44u                      /* uint8_t[3], from the arena's file */
 #define FOG_TABLE  0x8C1F8048u                      /* float[129]: how thick it is, from far to near */
 
 /* 0x8C0589E0: a number as the graphics chip has it: eight bits and a power of two */
@@ -174,8 +174,9 @@ PORT(8c0589e0) { c->r[0] = in_chip_format(c, kr_f(c, 4)); }
 
 /* 0x8C058A20: begins and becomes complete at two distances. The chip counts these from far to near: 16 to every power
  * of two. */
-static void make_fog(kr_ctx *c) {
+void swd_make_fog(kr_ctx *c) {
     ENTER(0x8c058a20u);
+    FRAME(8);
     const uint8_t *colour = kr_port_view(FOG_COLOUR, 3);
     swd_fog_colour(c, (uint32_t)colour[0] << 16 | (uint32_t)colour[1] << 8 | colour[2]);
     swd_fog_density(c, in_chip_format(c, 0.252f));
@@ -187,18 +188,18 @@ static void make_fog(kr_ctx *c) {
     }
     swd_fog_table(c, thick);
 }
-PORT(8c058a20) { make_fog(c); }
+PORT(8c058a20) { swd_make_fog(c); }
 
 /* ---- with an arena -------------------------------------------------------------------------------------- */
 
-#define PICTURE_HEIGHT  0x8C1F7FBCu                 /* int32_t: how large the picture is that the file has, in pixels, */
-#define PICTURE_WIDTH   0x8C1EC9E0u
+#define SKY_HEIGHT  0x8C1F7FBCu                 /* int32_t: how large the picture is that the file has, in pixels, */
+#define SKY_WIDTH   0x8C1EC9E0u
 #define HORIZON         0x8C1F1A68u                 /* and which row of it is as high as the camera */
 #define PICTURE_TEXTURE 0x8C0E55A4u                 /* uint32_t: struct texture, */
 #define TEXTURE_WIDTH   0x8C1F8E9Cu                 /* int32_t: and how large that is */
 #define TEXTURE_HEIGHT  0x8C1F8EA8u
-#define PICTURE_PALETTE 0x8C1F9AB0u                 /* int32_t */
-#define PICTURE_COLOURS 0x8C1F8040u
+#define SKY_PALETTE 0x8C1F9AB0u                 /* int32_t */
+#define SKY_COLOURS 0x8C1F8040u
 #define PICTURE_MOVED   0x8C1F1A00u                 /* matrix: its middle, seen from its corner */
 
 /* 0x8C06F080: a place on a texture as a vertex has it: the upper half of a float */
@@ -210,28 +211,24 @@ static uint16_t half_of(kr_ctx *c, float place) {
 }
 PORT(8c06f080) { c->r[0] = half_of(c, kr_f(c, 4)); }
 
-static int32_t turned_round(uint32_t at) {          /* The file has the most significant byte first. */
-    const uint8_t *b = VIEW(uint8_t, at);
-    return (int32_t)((uint32_t)b[0] << 24 | (uint32_t)b[1] << 16 | (uint32_t)b[2] << 8 | b[3]);
-}
 static void keep_header(uint32_t to, uint32_t description) {
     struct header *h = kr_port_edit(to, 32);
     h[0] = VIEW(struct description, description)->header;
     memset(&h[1], 0xFF, sizeof h[1]);
 }
 
-/* 0x8C070240 */
-PORT(8c070240) {
+/* 0x8C070240: an XBGM */
+void swd_read_sky(kr_ctx *c, uint32_t file, int32_t bytes) {
     ENTER(0x8c070240u);
-    FRAME(248);                                     /* The two descriptions below keep a field that nobody sets. */
-    uint32_t file = c->r[4];
-    int32_t bytes = (int32_t)c->r[5];
-    int32_t height = turned_round(file), width = turned_round(file + 4u), horizon = turned_round(file + 8u);
-    *EDIT(int32_t, PICTURE_HEIGHT) = height;
-    *EDIT(int32_t, PICTURE_WIDTH) = width;
+    FRAME(244);
+    UNSET_ROOM(IN_FRAME(0), 244);                   /* The two descriptions below keep a field that nobody sets. */
+    int32_t height = (int32_t)swd_number_at(file), width = (int32_t)swd_number_at(file + 4u);
+    int32_t horizon = (int32_t)swd_number_at(file + 8u);
+    *EDIT(int32_t, SKY_HEIGHT) = height;
+    *EDIT(int32_t, SKY_WIDTH) = width;
     *EDIT(int32_t, HORIZON) = horizon;
     *EDIT(uint32_t, PICTURE_TEXTURE) = 0;
-    swd_load_pictures(c, file + 12u, bytes - 12, PICTURE_PALETTE, PICTURE_COLOURS, PICTURE_TEXTURE);
+    ON_STACK(4) swd_load_pictures(c, file + 12u, bytes - 12, SKY_PALETTE, SKY_COLOURS, PICTURE_TEXTURE);
     const struct texture *t = VIEW(struct texture, *VIEW(uint32_t, PICTURE_TEXTURE));
     *EDIT(int32_t, TEXTURE_WIDTH) = t->width;
     *EDIT(int32_t, TEXTURE_HEIGHT) = t->height;
@@ -267,11 +264,11 @@ PORT(8c070240) {
     filled[1].y = filled[3].y = (float)height * size - 1.0f;
     *picture = after(picture, moved);
 
-    uint32_t description = c->r[15] + 16u;
+    uint32_t description = IN_FRAME(12);
     struct description *d = EDIT(struct description, description);
     swd_describe_with_holes(c, description);
     d->set = 0x1102;
-    d->palette = *VIEW(int32_t, PICTURE_PALETTE) >> 4;
+    d->palette = *VIEW(int32_t, SKY_PALETTE) >> 4;
     d->culling = 0;
     d->clamp = 3;
     d->fog = 2;
@@ -285,3 +282,4 @@ PORT(8c070240) {
     swd_describe(c, description);
     keep_header(PLAIN_HEADER, description);
 }
+PORT(8c070240) { swd_read_sky(c, c->r[4], (int32_t)c->r[5]); }

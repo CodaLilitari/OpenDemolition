@@ -51,6 +51,7 @@ static float somewhere(kr_ctx *c) {
 }
 PORT(8c0a38c0) {
     ENTER(0x8c0a38c0u);
+    FRAME(152);
     uint32_t rain = c->r[4], message = c->r[5], ticks = c->r[6];
     if (message == TICK) {
         if (ticks) fall(c, rain, (float)(int32_t)ticks);
@@ -75,6 +76,7 @@ PORT(8c0a38c0) {
 /* 0x8C0A3B40: the arena itself */
 PORT(8c0a3b40) {
     ENTER(0x8c0a3b40u);
+    FRAME(8);
     uint32_t arena = c->r[4], message = c->r[5];
     if (message == MAKE) {
         swd_set_water(c, 3.125f, 32767.0f);
@@ -99,6 +101,7 @@ static const struct passes THROUGH_THE_TEMPLE = {
 PORT(8c0a3e80) { c->r[0] = (uint32_t)swd_pass(c, &THROUGH_THE_TEMPLE, c->r[4], c->r[5]); }
 PORT(8c0a4100) {
     ENTER(0x8c0a4100u);
+    FRAME(228);
     swd_two_gates(c, c->r[4], c->r[5], c->r[6], &THROUGH_THE_TEMPLE, 81, 512, 0);
     c->r[0] = 0;
 }
@@ -106,6 +109,7 @@ PORT(8c0a4100) {
 /* 0x8C0A3C40: the stations: number 129 gives energy, 130 shield. */
 static int32_t station(kr_ctx *c, uint32_t station, uint32_t message, uint32_t argument) {
     ENTER(0x8c0a3c40u);
+    FRAME(24);
     static const struct station_costs costs = {.same = 34, .burst = 20, .used = 20, .other = 26};
     int16_t number = message == HOW_LARGE ? 0 : VIEW(struct object, station)->number;
     if (message != BEGIN) return swd_usual_station(c, station, message, argument, number == 129, 1, costs);
@@ -150,6 +154,7 @@ static void haunt(kr_ctx *c, uint32_t ghost, struct ghost *g) {
 }
 static int32_t ghost(kr_ctx *c, uint32_t ghost, uint32_t message, uint32_t argument) {
     ENTER(0x8c0a44e0u);
+    FRAME(44);
     struct ghost *g = EDIT(struct ghost, ghost);
     if (message == TICK) {
         haunt(c, ghost, g);
@@ -319,6 +324,7 @@ static void begin_sith(kr_ctx *c, uint32_t sith, struct sith *s) {
 }
 PORT(8c0a4800) {
     ENTER(0x8c0a4800u);
+    FRAME(28);
     uint32_t sith = c->r[4], argument = c->r[6];
     struct sith *s = EDIT(struct sith, sith);
     switch (c->r[5]) {
@@ -382,6 +388,7 @@ _Static_assert(sizeof(struct wave) == 260 && offsetof(struct wave, has_hit) == 0
 #define WAVES_ROUTE 32
 static int32_t wave(kr_ctx *c, uint32_t wave, uint32_t message, uint32_t argument) {
     ENTER(0x8c0a4de0u);
+    FRAME(100);
     if (message == HOW_LARGE) return sizeof(struct wave);
     struct wave *w = EDIT(struct wave, wave);
     uint32_t list = wave + (uint32_t)offsetof(struct wave, has_hit);
@@ -449,6 +456,7 @@ struct blast {
 _Static_assert(sizeof(struct blast) == 184, "a blast");
 static int32_t blast(kr_ctx *c, uint32_t blast, uint32_t message, uint32_t argument) {
     ENTER(0x8c0a5120u);
+    FRAME(24);
     uint32_t list = blast + (uint32_t)offsetof(struct blast, has_hit);
     if (message == TIME_IS_UP) {
         swd_delete_anywhere(c, blast);
@@ -504,6 +512,7 @@ static void hurt_tower(kr_ctx *c, uint32_t tower, struct object *o, uint32_t by)
 }
 PORT(8c0a5280) {
     ENTER(0x8c0a5280u);
+    FRAME(32);
     uint32_t tower = c->r[4], message = c->r[5], argument = c->r[6];
     struct object *o = EDIT(struct object, tower);
     if (message == TIME_IS_UP && o->what == BURSTS) {
@@ -580,12 +589,11 @@ static int32_t boulder_hits(kr_ctx *c, uint32_t boulder, struct boulder *b, cons
         swd_flash(c, place_address(t->other), 0x20404040u);
         if (other->at.m[12] > b->is.at.m[12]) {    /* It is before the boulder. */
             vector place = *swd_at(t->other), push = {0.2328333f, -0.06984999f, 0.0f};
-            WITH_ROOM(room, sizeof(struct touch)) {
-                if (swd_find_touch_of_other(c, boulder, t, room)) {
-                    const vector *corner = &VIEW(struct touch, room)->place;
-                    place = (vector){corner->x * 0.25f, corner->y * 0.25f, corner->z * 0.25f};
-                    swd_place(c, &other->at, &place, &place);
-                }
+            uint32_t touch = IN_FRAME(24);
+            if (swd_find_touch_of_other(c, boulder, t, touch)) {
+                const vector *corner = &VIEW(struct touch, touch)->place;
+                place = (vector){corner->x * 0.25f, corner->y * 0.25f, corner->z * 0.25f};
+                swd_place(c, &other->at, &place, &place);
             }
             push.z = other->at.m[14] > b->is.at.m[14] ? 0.18626663f : -0.18626663f;
             swd_push_in_world(c, t->other, &push, &place);
@@ -600,6 +608,7 @@ static int32_t boulder_hits(kr_ctx *c, uint32_t boulder, struct boulder *b, cons
 }
 static int32_t boulder(kr_ctx *c, uint32_t boulder, uint32_t message, uint32_t argument) {
     ENTER(0x8c0a5540u);
+    FRAME(128);
     struct boulder *b = EDIT(struct boulder, boulder);
     switch (message) {
     case TICK:
@@ -686,6 +695,7 @@ static void give_orb(kr_ctx *c, uint32_t orb, struct orb *o, uint32_t vehicle) {
 }
 static int32_t orb(kr_ctx *c, uint32_t orb, uint32_t message, uint32_t argument) {
     ENTER(0x8c0a59a0u);
+    FRAME(28);
     struct orb *o = EDIT(struct orb, orb);
     if (message == TICK) {
         come_down(c, orb, o);
@@ -714,6 +724,7 @@ PORT(8c0a59a0) { c->r[0] = (uint32_t)orb(c, c->r[4], c->r[5], c->r[6]); }
 /* 0x8C0A5D20: where it comes from, out of the sky */
 PORT(8c0a5d20) {
     ENTER(0x8c0a5d20u);
+    FRAME(16);
     uint32_t from = c->r[4], message = c->r[5];
     struct object *f = EDIT(struct object, from);
     if (message == BEGIN) {

@@ -18,6 +18,7 @@ static uint32_t station_place(uint32_t station) { return station + (uint32_t)off
 /* 0x8C07AB60: which of the places in the list of examples a station is, */
 uint32_t swd_example_of_station(kr_ctx *c, uint32_t station, uint32_t energy) {
     ENTER(0x8c07ab60u);
+    FRAME(4);
     return swd_nearest_good_for(c, EXAMPLES, energy ? FILLS_ENERGY : FILLS_SHIELD, PLACE_IN(&VIEW(struct object, station)->at));
 }
 PORT(8c07ab60) { c->r[0] = swd_example_of_station(c, c->r[4], c->r[5]); }
@@ -25,6 +26,7 @@ PORT(8c07ab60) { c->r[0] = swd_example_of_station(c, c->r[4], c->r[5]); }
 /* and 0x8C07ABA0: from now on nobody comes here for it any more */
 void swd_close_station(kr_ctx *c, uint32_t station, uint32_t energy) {
     ENTER(0x8c07aba0u);
+    FRAME(4);
     uint32_t example = swd_example_of_station(c, station, energy);
     if (example) EDIT(struct object, example)->flags &= ~(uint32_t)CAN_BE_SEEN;
 }
@@ -33,6 +35,7 @@ PORT(8c07aba0) { swd_close_station(c, c->r[4], c->r[5]); }
 /* 0x8C07A720: makes one of an object, if the match has stations. What it has to give is noted as its strength. */
 uint32_t swd_begin_station(kr_ctx *c, uint32_t station, uint32_t energy) {
     ENTER(0x8c07a720u);
+    FRAME(8);
     struct station *s = EDIT(struct station, station);
     if (!(*VIEW(uint32_t, OPTIONS) & OPTION_STATIONS)) {
         swd_close_station(c, station, energy);
@@ -69,6 +72,7 @@ static void draw_in(kr_ctx *c, uint32_t station, uint32_t vehicle, uint32_t stra
 /* 0x8C07A7C0: a tick of one that is in use */
 void swd_run_station(kr_ctx *c, uint32_t station, uint32_t energy, uint32_t straight) {
     ENTER(0x8c07a7c0u);
+    FRAME(112);
     struct station *s = EDIT(struct station, station);
     int32_t now = *VIEW(int32_t, FRAMES);
     if (abs(s->touched - now) > 3 || !s->left) {    /* It has gone, or there is nothing left. */
@@ -102,6 +106,7 @@ PORT(8c07a7c0) { swd_run_station(c, c->r[4], c->r[5], c->r[6]); }
 /* 0x8C07AA60: something touches it. Returns 1 if that was the part of it where one has to stand. */
 uint32_t swd_touch_station(kr_ctx *c, uint32_t station, const struct contact *contact, uint32_t energy) {
     ENTER(0x8c07aa60u);
+    FRAME(20);
     struct station *s = EDIT(struct station, station);
     const int16_t *bounds = kr_port_view(contact->bounds, 4);
     if (bounds[0] != 1 || bounds[1] != 1) return 0;

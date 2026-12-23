@@ -59,6 +59,7 @@ static void arrive(struct shot *s) { *(vector *)(void *)&s->is.at.m[12] = s->is.
 /* 0x8C085680 */
 static int32_t missile(kr_ctx *c, uint32_t shot, uint32_t message, uint32_t argument) {
     ENTER(0x8c085680u);
+    FRAME(52);
     if (message == TOUCHES) return swd_shot_ends(c, shot, argument ? VIEW(struct contact, argument) : NULL, BURST_IN_AIR, SOUND_BANG);
     if (message != TICK) return 0;
     struct shot *s = EDIT(struct shot, shot);
@@ -90,6 +91,7 @@ PORT(8c085680) { c->r[0] = (uint32_t)missile(c, c->r[4], c->r[5], c->r[6]); }
 /* 0x8C085A20: holds a vehicle for a while, which shakes and sinks. The vehicle is told of nothing meanwhile. */
 static int32_t hold(kr_ctx *c, uint32_t object, uint32_t message) {
     ENTER(0x8c085a20u);
+    FRAME(12);
     uint32_t vehicle = VIEW(struct object, object)->others[0];
     if (message == TICK) {
         float *at = &EDIT(struct object, vehicle)->at.m[12];
@@ -110,6 +112,7 @@ PORT(8c085a20) { c->r[0] = (uint32_t)hold(c, c->r[4], c->r[5]); }
 /* 0x8C085B00 */
 static void burst_cold(kr_ctx *c, uint32_t shot, uint32_t place) {
     ENTER(0x8c085b00u);
+    FRAME(12);
     uint32_t burst = swd_make(c, VIEW(struct object, shot)->kit, COLD_BURST, sizeof(struct object), WITH_MOVEMENT);
     struct object *b = EDIT(struct object, burst);
     b->flags = GONE | MOVES;
@@ -128,36 +131,32 @@ PORT(8c085b00) { burst_cold(c, c->r[4], c->r[5]); }
 /* 0x8C085B80 */
 #define COLD_LIGHT 0x8802020u
 static int32_t cold_hits(kr_ctx *c, uint32_t shot, uint32_t contact) {
-    uint32_t other = VIEW(struct contact, contact)->other;
-    int32_t result = 0;
-    WITH_ROOM(place, sizeof(vector)) {
-        *EDIT(vector, place) = VIEW(struct object, shot)->place;
-        if (swd_shot_ends(c, shot, VIEW(struct contact, contact), 0, SOUND_BANG)) {
-            burst_cold(c, shot, place);
-            swd_flash(c, place, COLD_LIGHT);
-            struct object *o = EDIT(struct object, other);
-            if (o->kind != A_VEHICLE) {
-                SPEND(44);
-            } else if (o->flags & FROZEN) {
-                SPEND(50);
-            } else {
-                uint32_t holder = swd_make_empty(c, sizeof(struct object));
-                struct object *h = EDIT(struct object, holder);
-                h->what = 0;
-                o->flags |= FROZEN;
-                h->others[0] = other;
-                h->method = HOLDS;
-                swd_is_told_now(c, holder);
-                swd_set_timer(c, holder, 60);
-                swd_is_not_told(c, other);
-            }
-            result = -1;
-        }
+    uint32_t other = VIEW(struct contact, contact)->other, place = IN_FRAME(16);
+    *EDIT(vector, place) = VIEW(struct object, shot)->place;
+    if (!swd_shot_ends(c, shot, VIEW(struct contact, contact), 0, SOUND_BANG)) return 0;
+    burst_cold(c, shot, place);
+    swd_flash(c, place, COLD_LIGHT);
+    struct object *o = EDIT(struct object, other);
+    if (o->kind != A_VEHICLE) {
+        SPEND(44);
+    } else if (o->flags & FROZEN) {
+        SPEND(50);
+    } else {
+        uint32_t holder = swd_make_empty(c, sizeof(struct object));
+        struct object *h = EDIT(struct object, holder);
+        h->what = 0;
+        o->flags |= FROZEN;
+        h->others[0] = other;
+        h->method = HOLDS;
+        swd_is_told_now(c, holder);
+        swd_set_timer(c, holder, 60);
+        swd_is_not_told(c, other);
     }
-    return result;
+    return -1;
 }
 static int32_t cold_missile(kr_ctx *c, uint32_t shot, uint32_t message, uint32_t argument) {
     ENTER(0x8c085b80u);
+    FRAME(52);
     if (message == TOUCHES) return cold_hits(c, shot, argument);
     if (message != TICK) return 0;
     struct shot *s = EDIT(struct shot, shot);
@@ -185,6 +184,7 @@ static void strengthen(struct shot *s, uint32_t charge) {
 /* 0x8C085F40: what carries it. It lets go of it where its movement ends. */
 static int32_t far_missile(kr_ctx *c, uint32_t shot, uint32_t message, uint32_t argument) {
     ENTER(0x8c085f40u);
+    FRAME(28);
     const struct shot *s = VIEW(struct shot, shot);
     if (message == TICK) {
         float *at = &EDIT(struct object, shot)->at.m[12];
@@ -312,6 +312,7 @@ static int32_t would_hit(kr_ctx *c, uint32_t vehicle) {
 
 static int32_t weapon(kr_ctx *c, uint32_t object, uint32_t message, uint32_t argument) {
     ENTER(0x8c086100u);
+    FRAME(48);
     struct object *w = EDIT(struct object, object);
     switch (message) {
     case BEGIN:                                     /* missiles where it has places for them */

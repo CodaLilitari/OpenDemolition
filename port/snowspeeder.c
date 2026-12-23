@@ -302,6 +302,7 @@ static uint32_t begin_gun(kr_ctx *c, uint32_t gun, uint32_t vehicle) {
 /* 0x8C0B1A00: `argument` is the vehicle, when it begins and when it fires. When it begins it returns where it is now. */
 static int32_t cable_gun(kr_ctx *c, uint32_t gun, uint32_t message, uint32_t argument) {
     ENTER(0x8c0b1a00u);
+    FRAME(180);
     struct cable_gun *g = EDIT(struct cable_gun, gun);
     switch (message) {
     case BEGIN:
@@ -328,6 +329,7 @@ PORT(8c0b1a00) { c->r[0] = (uint32_t)cable_gun(c, c->r[4], c->r[5], c->r[6]); }
 /* 0x8C0B26C0: how it drives */
 static void drive(kr_ctx *c, uint32_t vehicle) {
     ENTER(0x8c0b26c0u);
+    FRAME(232);
     static const struct way_to_glide how = {.hover = 1.5625f, .from_middle = 1, .steep = -0.699999988079071f, .halfway = 1,
                                             .slows = 0.0625f, .lifts = 0.015625f, .nose = 1.0f / 512.0f, .softly = 1,
                                             .leans = 0.0078125f, .cycles = 269};
@@ -369,6 +371,7 @@ static uint32_t make(kr_ctx *c, uint32_t kit) {
 /* 0x8C0B2E00 */
 static int32_t snowspeeder(kr_ctx *c, uint32_t vehicle, uint32_t message, uint32_t argument) {
     ENTER(0x8c0b2e00u);
+    FRAME(32);
     switch (message) {
     case MAKE:
         return (int32_t)make(c, vehicle);

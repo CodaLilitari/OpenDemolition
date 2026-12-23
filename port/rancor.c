@@ -171,6 +171,7 @@ static void go_on(kr_ctx *c, uint32_t hand) {
 /* 0x8C0B4020: `argument` is the vehicle, when it begins. When the vehicle's movement has ended, it does. */
 static int32_t hand(kr_ctx *c, uint32_t object, uint32_t message, uint32_t argument) {
     ENTER(0x8c0b4020u);
+    FRAME(112);
     switch (message) {
     case BEGIN:
         begin_hand(c, object, argument);
@@ -200,6 +201,7 @@ PORT(8c0b4020) { c->r[0] = (uint32_t)hand(c, c->r[4], c->r[5], c->r[6]); }
 /* 0x8C0B3FE0: What the arm is told is for the hand. */
 PORT(8c0b3fe0) {
     ENTER(0x8c0b3fe0u);
+    FRAME(4);
     c->r[0] = (uint32_t)swd_send(c, VIEW(struct object, c->r[4])->others[0], c->r[5], c->r[6]);
 }
 
@@ -213,6 +215,7 @@ static const struct way_to_walk ON_ITS_LEGS = {
 /* 0x8C0B4640: how it goes, and how it falls when it is dead */
 static void drive(kr_ctx *c, uint32_t vehicle) {
     ENTER(0x8c0b4640u);
+    FRAME(180);
     struct vehicle *v = EDIT(struct vehicle, vehicle);
     struct legs *l = LEGS(vehicle);
     float *at = &v->is.at.m[12];
@@ -269,6 +272,7 @@ static void breathe(kr_ctx *c, uint32_t vehicle) {
 /* 0x8C0B4E40 */
 static int32_t rancor(kr_ctx *c, uint32_t vehicle, uint32_t message, uint32_t argument) {
     ENTER(0x8c0b4e40u);
+    FRAME(28);
     struct vehicle *v = EDIT(struct vehicle, vehicle);
     struct legs *l = LEGS(vehicle);
     switch (message) {
@@ -291,19 +295,18 @@ static int32_t rancor(kr_ctx *c, uint32_t vehicle, uint32_t message, uint32_t ar
         drive(c, vehicle);
         breathe(c, vehicle);
         return 0;
-    case SPECIAL:
+    case SPECIAL: {
         if (l->what >= IS_DYING) {
             SPEND(100);
             return 0;
         }
-        WITH_ROOM(piece, 4) {
-            uint32_t arm = swd_find_mark(c, vehicle, THE_HAND, piece);
-            uint32_t hand = swd_make_with_method(c, IS_HAND, v->is.kit, NONE, 0);
-            swd_hang_on_piece(c, arm, *VIEW(uint32_t, piece), hand);
-            swd_send(c, hand, BEGIN, vehicle);
-        }
+        uint32_t piece = IN_FRAME(0), arm = swd_find_mark(c, vehicle, THE_HAND, piece);
+        uint32_t hand = swd_make_with_method(c, IS_HAND, v->is.kit, NONE, 0);
+        swd_hang_on_piece(c, arm, *VIEW(uint32_t, piece), hand);
+        swd_send(c, hand, BEGIN, vehicle);
         swd_change_steps(c, vehicle, STRIKES, 16, FIRES);
         return 0;
+    }
     case WOULD_HIT: {
         const struct vehicle *by = VIEW(struct vehicle, argument);
         return 3.125f > swd_distance(c, PLACE_IN(&by->is.at), PLACE_IN(&VIEW(struct object, by->target)->at));

@@ -8,6 +8,7 @@
  * SPDX-License-Identifier: Apache-2.0 (with the project's AI Attribution Addendum)
  */
 #include "swd_port.h"
+#include "loading.h"
 #include "sound.h"
 #include "terrain.h"
 #include "match.h"
@@ -17,7 +18,6 @@
 #include <math.h>
 #include <stdlib.h>
 
-#define STEERING_BY_STICK 0x8C21B910u               /* float[256]: what each place of the stick asks for, from the left */
 #define MOST_STEERING (1.0f / 6.0f)
 #define A_LITTLE 0.00390625f
 
@@ -25,11 +25,13 @@ static int16_t ground_at(kr_ctx *c, float x, float z) { return VIEW(struct groun
 
 /* ---- what the driver wants --------------------------------------------------------------------------------------------- */
 
-enum { FORWARD = 0x100, STOP = 0x200, LEFT = 0x400, RIGHT = 0x800, BRAKE = 0x1000000 };         /* of a pad's `held` */
+enum { FORWARD = 0x100, STOP = 0x200, LEFT = 0x400, RIGHT = 0x800 };             /* of a pad's `held` */
 
-/* 0x8C083740: from a player's controller. Returns 1 if the vehicle shall go forward, and 2 more if it shall brake. */
+/* 0x8C083740: from a player's controller. Returns 1 if the vehicle shall go forward, and 2 more if that is
+ * new, which starts it if it has stalled. */
 uint32_t swd_take_wishes(kr_ctx *c, uint32_t vehicle, uint32_t pad) {
     ENTER(0x8c083740u);
+    FRAME(12);
     struct vehicle *v = EDIT(struct vehicle, vehicle);
     const struct pad *p = VIEW(struct pad, pad);
     float steer = v->steer;
@@ -50,7 +52,7 @@ uint32_t swd_take_wishes(kr_ctx *c, uint32_t vehicle, uint32_t pad) {
     }
     v->steer = steer;
     uint32_t result = p->y > 64 || p->held & FORWARD ? 1u : 0u;
-    if (p->held & BRAKE || (p->y > 64 && 128 - p->brake <= 64)) result |= 2u;
+    if (p->held & PRESSED(FORWARD) || (p->y > 64 && (uint8_t)p->stick_y >= 64)) result |= 2u;
     if (p->held & FORWARD) v->throttle = v->top;
     else if (p->held & STOP) v->throttle = (int16_t)-v->top;
     else v->throttle = (int16_t)(p->y * v->top / 128);
@@ -61,15 +63,17 @@ PORT(8c083740) { c->r[0] = swd_take_wishes(c, c->r[4], c->r[5]); }
 /* ---- making one ----------------------------------------------------------------------------------------------------------- */
 
 /* 0x8C083440 */
-PORT(8c083440) {
+void swd_set_strength(kr_ctx *c, uint32_t object, uint32_t strength) {
     ENTER(0x8c083440u);
-    struct object *o = EDIT(struct object, c->r[4]);
-    o->strength = o->full_strength = (int16_t)c->r[5];
+    struct object *o = EDIT(struct object, object);
+    o->strength = o->full_strength = (int16_t)strength;
 }
+PORT(8c083440) { swd_set_strength(c, c->r[4], c->r[5]); }
 
 /* 0x8C083460: fills in what its make says */
 uint32_t swd_set_make(kr_ctx *c, uint32_t vehicle, uint32_t make) {
     ENTER(0x8c083460u);
+    FRAME(12);
     struct vehicle *v = EDIT(struct vehicle, vehicle);
     const struct make *m = VIEW(struct make, make);
     v->is.number = 0;
@@ -113,12 +117,14 @@ static void set_feet(kr_ctx *c, uint32_t vehicle, unsigned count, float further,
 /* 0x8C083CC0: a vehicle with four, and 0x8C0843E0, a walker */
 uint32_t swd_make_on_four(kr_ctx *c, uint32_t vehicle, uint32_t make, int16_t spring, int16_t damping) {
     ENTER(0x8c083cc0u);
+    FRAME(36);
     swd_set_make(c, vehicle, make);
     set_feet(c, vehicle, 4, 0.3125f, spring, damping, 46);
     return vehicle;
 }
 uint32_t swd_make_on_two(kr_ctx *c, uint32_t vehicle, uint32_t make) {
     ENTER(0x8c0843e0u);
+    FRAME(28);
     swd_set_make(c, vehicle, make);
     set_feet(c, vehicle, 2, 0.0f, 48, 128, 45);
     *EDIT(float, WALKER_LEAN(vehicle)) = 0.015625f;
@@ -130,16 +136,15 @@ PORT(8c0843e0) { c->r[0] = swd_make_on_two(c, c->r[4], c->r[5]); }
 /* 0x8C07E340: begins one. It is as high above the ground as it hovers, and has its gun. */
 void swd_begin_vehicle(kr_ctx *c, uint32_t vehicle) {
     ENTER(0x8c07e340u);
+    FRAME(24);
     struct vehicle *v = EDIT(struct vehicle, vehicle);
     v->is.flags = (v->is.flags & 0xFFFFu) | 0x10000u | CAN_BE_SEEN | LIT_BY_GROUND | IS_TOLD | HAS_SHADOW;
     v->is.at.m[13] = v->is.place.y -= v->hover;
     v->target = *VIEW(uint32_t, PLAYERS);
     v->shield = v->energy = 512;
-    WITH_ROOM(piece, 4) {
-        uint32_t on = swd_place_for_weapon(c, vehicle, THE_GUN, piece);
-        v->gun = swd_make_weapon(c, THE_GUN);
-        swd_hang_on_piece(c, on, *VIEW(uint32_t, piece), v->gun);
-    }
+    uint32_t piece = IN_FRAME(0), on = swd_place_for_weapon(c, vehicle, THE_GUN, piece);
+    v->gun = swd_make_weapon(c, THE_GUN);
+    swd_hang_on_piece(c, on, *VIEW(uint32_t, piece), v->gun);
     swd_send(c, v->gun, TAKEN, vehicle);
 }
 PORT(8c07e340) { swd_begin_vehicle(c, c->r[4]); }
@@ -147,16 +152,16 @@ PORT(8c07e340) { swd_begin_vehicle(c, c->r[4]); }
 /* 0x8C07E3E0: the method of a vehicle. Most have a module of their own, which is a file. */
 static uint32_t method_of(kr_ctx *c, uint32_t which) {
     ENTER(0x8c07e3e0u);
-    c->r[4] = 2;
-    c->r[5] = VIEW(struct version, VERSIONS + 16u * which)->module;
-    CALL(0x8C053D00u);                              /* the routine of a module, if that is there */
-    return c->r[0] ? c->r[0] : A_USUAL_VEHICLE;
+    FRAME(4);
+    uint32_t method = swd_method_named(c, OF_VEHICLES, swd_contestant(which)->module);
+    return method ? method : A_USUAL_VEHICLE;
 }
 PORT(8c07e3e0) { c->r[0] = method_of(c, c->r[4] & 0xFFFFu); }
 
 /* 0x8C07E420: makes one where an example says. A player's comes from a kit of that player, if there is one. */
-static uint32_t make_vehicle(kr_ctx *c, uint32_t example, int32_t which, int32_t number) {
+uint32_t swd_make_vehicle_at(kr_ctx *c, uint32_t example, int32_t which, int32_t number) {
     ENTER(0x8c07e420u);
+    FRAME(16);
     if (which < 0 || !example) return 0;
     struct object *e = EDIT(struct object, example);
     e->method = method_of(c, (uint16_t)which);
@@ -168,13 +173,14 @@ static uint32_t make_vehicle(kr_ctx *c, uint32_t example, int32_t which, int32_t
     EDIT(struct vehicle, vehicle)->which = (uint8_t)which;
     return vehicle;
 }
-PORT(8c07e420) { c->r[0] = make_vehicle(c, c->r[4], (int32_t)c->r[5], (int32_t)c->r[6]); }
+PORT(8c07e420) { c->r[0] = swd_make_vehicle_at(c, c->r[4], (int32_t)c->r[5], (int32_t)c->r[6]); }
 
 /* 0x8C078F60: a player's, or one of the computer's. It begins where the example with its number is. */
 uint32_t swd_make_vehicle(kr_ctx *c, int32_t number) {
     ENTER(0x8c078f60u);
+    FRAME(8);
     uint32_t example = swd_numbered(c, EXAMPLES, number, 0);
-    return make_vehicle(c, example, *VIEW(int8_t, VEHICLE_OF + (uint32_t)(number < 0 ? ~number : number + 1)), number);
+    return swd_make_vehicle_at(c, example, *VIEW(int8_t, VEHICLE_OF + (uint32_t)(number < 0 ? ~number : number + 1)), number);
 }
 PORT(8c078f60) { c->r[0] = swd_make_vehicle(c, (int32_t)c->r[4]); }
 
@@ -183,6 +189,7 @@ PORT(8c078f60) { c->r[0] = swd_make_vehicle(c, (int32_t)c->r[4]); }
 /* 0x8C082EC0 */
 void swd_follow(kr_ctx *c, uint32_t vehicle) {
     ENTER(0x8c082ec0u);
+    FRAME(12);
     struct vehicle *v = EDIT(struct vehicle, vehicle);
     const float *at = &v->is.at.m[12];
     vector *seen = &v->is.place;
@@ -205,6 +212,7 @@ PORT(8c082ec0) { swd_follow(c, c->r[4]); }
 /* 0x8C082620: how its engine sounds */
 void swd_engine_sounds(kr_ctx *c, uint32_t vehicle, uint32_t wishes) {
     ENTER(0x8c082620u);
+    FRAME(12);
     struct vehicle *v = EDIT(struct vehicle, vehicle);
     uint32_t forward = wishes & 1u;
     v->pitch += within(v->fast * 1.5f + 0.8f - v->pitch, 0.125f);
@@ -218,6 +226,7 @@ PORT(8c082620) { swd_engine_sounds(c, c->r[4], c->r[5]); }
 /* 0x8C0801C0: who has left the arena turns round, and gets back to the last ground on the way to its middle */
 void swd_back_from_edge(kr_ctx *c, uint32_t vehicle) {
     ENTER(0x8c0801c0u);
+    FRAME(68);
     struct vehicle *v = EDIT(struct vehicle, vehicle);
     float *at = &v->is.at.m[12];
     v->speed.x = -v->speed.x;
@@ -245,6 +254,7 @@ PORT(8c0801c0) { swd_back_from_edge(c, c->r[4]); }
 /* 0x8C083900: falls and tumbles. Each corner of its bounds that is in the ground is pushed out of it and rubs on it. */
 void swd_tumble(kr_ctx *c, uint32_t vehicle) {
     ENTER(0x8c083900u);
+    FRAME(156);
     struct vehicle *v = EDIT(struct vehicle, vehicle);
     const vector *low = VIEW(vector, v->is.bounds + 4u), *high = VIEW(vector, v->is.bounds + 16u);
     const float *at = &v->is.at.m[12];
@@ -278,6 +288,7 @@ PORT(8c083900) { swd_tumble(c, c->r[4]); }
 /* 0x8C083C00: so does one that nobody drives any more */
 void swd_fall(kr_ctx *c, uint32_t vehicle) {
     ENTER(0x8c083c00u);
+    FRAME(8);
     swd_tumble(c, vehicle);
     const struct object *o = VIEW(struct object, vehicle);
     if (o->number < 0 && ground_at(c, o->at.m[12], o->at.m[14]) == GROUND_EDGE) swd_back_from_edge(c, vehicle);
@@ -381,6 +392,7 @@ static void drive(kr_ctx *c, uint32_t vehicle, const struct way_to_drive *how) {
  * up. */
 void swd_drive_on_four(kr_ctx *c, uint32_t vehicle) {
     ENTER(0x8c083d80u);
+    FRAME(316);
     struct vehicle *v = EDIT(struct vehicle, vehicle);
     if (v->is.at.m[5] > 0.125f) {
         drive(c, vehicle, &(struct way_to_drive){4, 0, 0.625f, 0.0f, 426});
@@ -394,6 +406,7 @@ void swd_drive_on_four(kr_ctx *c, uint32_t vehicle) {
 }
 void swd_drive_on_two(kr_ctx *c, uint32_t vehicle) {
     ENTER(0x8c0844a0u);
+    FRAME(312);
     struct vehicle *v = EDIT(struct vehicle, vehicle);
     if (v->is.at.m[5] > 0.00390625f) {
         drive(c, vehicle, &(struct way_to_drive){2, 1, 0.0f, 0.015625f, 442});
@@ -408,6 +421,7 @@ PORT(8c0844a0) { swd_drive_on_two(c, c->r[4]); }
 /* 0x8C0831E0: a simpler way for one that has no feet: it always is where the ground is. */
 void swd_drive_simply(kr_ctx *c, uint32_t vehicle) {
     ENTER(0x8c0831e0u);
+    FRAME(36);
     struct vehicle *v = EDIT(struct vehicle, vehicle);
     const float *ahead = &v->is.at.m[8];
     v->fast = (float)(v->throttle * 128) * (1.0f / 65536.0f);

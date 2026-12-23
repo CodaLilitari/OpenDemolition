@@ -32,6 +32,7 @@ enum { THE_HANDLE = 0 };                            /* its part, */
 /* 0x8C0B76E0: a fire that hangs on a vehicle. It is a struct smoke that takes strength with each puff. */
 static int32_t fire(kr_ctx *c, uint32_t object, uint32_t message) {
     ENTER(0x8c0b76e0u);
+    FRAME(28);
     struct smoke *f = EDIT(struct smoke, object);
     if (message == TIME_IS_UP) {
         swd_topmost(c, object);
@@ -89,6 +90,7 @@ static void set_on_fire(kr_ctx *c, uint32_t bang, uint32_t vehicle) {
  * ends. */
 static int32_t bang(kr_ctx *c, uint32_t object, uint32_t message, uint32_t argument) {
     ENTER(0x8c0b7880u);
+    FRAME(32);
     struct object *b = EDIT(struct object, object);
     if (message == TIME_IS_UP) {
         b->flags |= GONE;
@@ -102,13 +104,11 @@ static int32_t bang(kr_ctx *c, uint32_t object, uint32_t message, uint32_t argum
         if (message > TOUCHES) SPEND(15);
         return 0;
     }
-    uint32_t other = VIEW(struct contact, argument)->other;
-    WITH_ROOM(place, sizeof(vector)) {
-        *EDIT(vector, place) = *PLACE_IN(&b->at);
-        if (VIEW(struct object, other)->kind == A_VEHICLE) set_on_fire(c, object, other);
-        else if (swd_find_touch(c, object, argument)) swd_place(c, &b->at, &VIEW(struct touch, argument)->place, EDIT(vector, place));
-        swd_effect(c, place, BANG_HITS);
-    }
+    uint32_t other = VIEW(struct contact, argument)->other, place = IN_FRAME(0);
+    *EDIT(vector, place) = *PLACE_IN(&b->at);
+    if (VIEW(struct object, other)->kind == A_VEHICLE) set_on_fire(c, object, other);
+    else if (swd_find_touch(c, object, argument)) swd_place(c, &b->at, &VIEW(struct touch, argument)->place, EDIT(vector, place));
+    swd_effect(c, place, BANG_HITS);
     return 0;
 }
 PORT(8c0b7880) { c->r[0] = (uint32_t)bang(c, c->r[4], c->r[5], c->r[6]); }
@@ -168,6 +168,7 @@ static void throw(kr_ctx *c, uint32_t grenade) {
 /* 0x8C0B7A80 */
 static int32_t grenade(kr_ctx *c, uint32_t object, uint32_t message) {
     ENTER(0x8c0b7a80u);
+    FRAME(52);
     struct shot *g = EDIT(struct shot, object);
     float *at = &g->is.at.m[12];
     if (message == TOUCHES) return burst(c, object, 2);
@@ -192,16 +193,14 @@ PORT(8c0b7a80) { c->r[0] = (uint32_t)grenade(c, c->r[4], c->r[5]); }
 static void take_grenade(kr_ctx *c, uint32_t vehicle) {
     const struct object *v = VIEW(struct object, vehicle);
     uint32_t grenade = swd_make(c, v->kit, A_GRENADE, sizeof(struct shot), WITH_MOVEMENT);
-    WITH_ROOM(piece, 4) {
-        uint32_t hand = swd_find_mark(c, vehicle, THE_HAND, piece);
-        struct shot *g = EDIT(struct shot, grenade);
-        g->is.number = v->number;
-        g->is.method = IS_GRENADE;
-        g->is.flags = FACES_US | FACES_US_AS_IT_IS;
-        g->owner = vehicle;
-        swd_go_over_to(c, vehicle, THROWS, 8);
-        swd_hang_on_piece(c, hand, *VIEW(uint32_t, piece), grenade);
-    }
+    uint32_t piece = IN_FRAME(16), hand = swd_find_mark(c, vehicle, THE_HAND, piece);
+    struct shot *g = EDIT(struct shot, grenade);
+    g->is.number = v->number;
+    g->is.method = IS_GRENADE;
+    g->is.flags = FACES_US | FACES_US_AS_IT_IS;
+    g->owner = vehicle;
+    swd_go_over_to(c, vehicle, THROWS, 8);
+    swd_hang_on_piece(c, hand, *VIEW(uint32_t, piece), grenade);
     swd_set_timer(c, grenade, 18);
     swd_moves_now(c, vehicle);
 }
@@ -246,6 +245,7 @@ static void tick(kr_ctx *c, uint32_t vehicle, uint32_t first) {
 /* 0x8C0B7DA0 */
 static int32_t speeder_bike(kr_ctx *c, uint32_t vehicle, uint32_t message, uint32_t argument) {
     ENTER(0x8c0b7da0u);
+    FRAME(44);
     switch (message) {
     case MAKE:
         return (int32_t)swd_make_on_two(c, swd_make(c, vehicle, 0, BYTES_ON_TWO, WITH_SMOOTH_MOVEMENT), MAKE_OF(SPEEDER_BIKE));

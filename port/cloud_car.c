@@ -29,6 +29,7 @@ enum { DROP_LIGHT = 132, ICE_SPARKS = 81 };         /* effects */
  * begins, `argument` is what it comes from. */
 static int32_t cloud(kr_ctx *c, uint32_t object, uint32_t message, uint32_t argument) {
     ENTER(0x8c0b3760u);
+    FRAME(8);
     struct object *o = EDIT(struct object, object);
     if (message == TICK) {
         o->flags &= ~(uint32_t)UNSEEN;
@@ -105,6 +106,7 @@ static int32_t hit(kr_ctx *c, uint32_t bomb, uint32_t contact) {
 /* 0x8C0B3860 */
 static int32_t bomb(kr_ctx *c, uint32_t object, uint32_t message, uint32_t argument) {
     ENTER(0x8c0b3860u);
+    FRAME(28);
     return message == TICK ? fall(c, object) : message == TOUCHES ? hit(c, object, argument) : 0;
 }
 PORT(8c0b3860) { c->r[0] = (uint32_t)bomb(c, c->r[4], c->r[5], c->r[6]); }
@@ -158,6 +160,7 @@ static void drop(kr_ctx *c, uint32_t vehicle) {
 /* 0x8C0B3160: how it drives */
 static void drive(kr_ctx *c, uint32_t vehicle) {
     ENTER(0x8c0b3160u);
+    FRAME(276);
     static const struct way_to_glide how = {.hover = 0.9375f, .from_middle = 2, .steep = -0.75f, .slows = 0.0625f,
                                             .lifts = 0.015625f, .nose = 1.0f / 1024.0f, .leans = 0.0078125f, .level = 1,
                                             .cycles = 166};
@@ -168,6 +171,7 @@ PORT(8c0b3160) { drive(c, c->r[4]); }
 /* 0x8C0B3AE0 */
 static int32_t cloud_car(kr_ctx *c, uint32_t vehicle, uint32_t message, uint32_t argument) {
     ENTER(0x8c0b3ae0u);
+    FRAME(152);
     switch (message) {
     case MAKE:
         return (int32_t)swd_set_make(c, swd_make(c, vehicle, 0, WITHOUT_FEET, WITH_MOVEMENT), MAKE_OF(CLOUD_CAR));

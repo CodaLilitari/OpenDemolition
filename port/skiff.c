@@ -51,6 +51,7 @@ static int32_t fly(kr_ctx *c, uint32_t fireball) {
 /* 0x8C0B1240 */
 static int32_t fireball(kr_ctx *c, uint32_t object, uint32_t message, uint32_t argument) {
     ENTER(0x8c0b1240u);
+    FRAME(32);
     if (message == TICK) return fly(c, object);
     if (message != TOUCHES || !swd_shot_hits(c, object, VIEW(struct contact, argument), BURST, SOUND_BURST)) return 0;
     swd_flash(c, place_address(object), BURST_LIGHT);
@@ -127,6 +128,7 @@ static void tick(kr_ctx *c, uint32_t vehicle, uint32_t first) {
 /* 0x8C0B1400 */
 static int32_t skiff(kr_ctx *c, uint32_t vehicle, uint32_t message, uint32_t argument) {
     ENTER(0x8c0b1400u);
+    FRAME(144);
     switch (message) {
     case MAKE: {
         uint32_t made = swd_make(c, vehicle, 0, BYTES_ON_TWO + 12u, WITH_MOVEMENT | WITH_SMOOTH_MOVEMENT);

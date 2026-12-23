@@ -18,21 +18,27 @@ void swd_begin_steps(kr_ctx *c, const struct both *at, const struct both *speed,
  * same number are one route, which comes back to where it began. */
 struct curve_end {
     vector place;
-    uint32_t unknown;
-    uint8_t flags, count;                           /* flags: 64, it has `steps`; how many curves there are at this point */
-    int16_t steps;
-    uint32_t unknown_too[2], model;                 /* where roads meet: what they look like there, or 0 */
+    uint32_t kit;                                   /* for the model */
+    uint8_t flags, count;                           /* how many curves there are at this point */
+    int16_t steps;                                  /* of the way there, if it says so */
+    uint16_t piece, unused;                         /* of its kit. What hangs on that are places for roads to begin. */
+    float turn;
+    uint32_t model;                                 /* where roads meet: what they look like there, or 0 */
     uint32_t curves[];
 };
+enum { NO_CUTS = 1, HAS_HEIGHT = 2, HAS_STEPS = 64 };       /* flags: no road is cut off there, it has a height of its own */
 #define END_COUNT 0x8C21C5D8u                       /* int32_t */
 #define ENDS      0x8C21C5DCu                       /* uint32_t: where uint32_t[] are, struct curve_end each */
 struct curve {
     uint32_t from, to;
-    int16_t route, unknown;
-    uint16_t flags, unknown_too;                    /* 1: over something one can stand on */
+    int16_t route;
+    uint16_t road;                                  /* which kind it is (roads.h) */
+    uint16_t flags, unused;
     point leaves, arrives;
     point three, two, one;                          /* the curve itself, in quarters of the way: what is multiplied with its cube, ... */
 };
+enum { OVER_SOMETHING = 1, NOT_CUT_AT = 2, NO_ROAD = 16 };  /* flags of a curve: what one can stand on; 2 and 4 are for its two ends */
+void swd_make_curve(kr_ctx *c, uint32_t curve);                                 /* works it out from its ends */
 uint32_t swd_curve_of(kr_ctx *c, int32_t route);                                /* the first one with this number, or 0 */
 uint32_t swd_next_curve(kr_ctx *c, uint32_t curve);                             /* of the same route */
 uint32_t swd_curve_after(kr_ctx *c, uint32_t curve, int32_t count);             /* so many farther on */

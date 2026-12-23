@@ -33,6 +33,7 @@ static void is_where_it_is(uint32_t shot) {
 /* 0x8C084CA0 */
 uint32_t swd_make_shot(kr_ctx *c, uint32_t owner, uint32_t weapon, int32_t piece, uint32_t bytes, uint32_t light) {
     ENTER(0x8c084ca0u);
+    FRAME(28);
     uint32_t kit = VIEW(struct object, weapon)->kit, muzzle = kit ? swd_mark_on(c, weapon, A_MUZZLE) : 0;
     uint32_t shot = piece < 0 ? swd_make_empty(c, bytes) : swd_make(c, kit, (uint16_t)piece, bytes, WITH_MOVEMENT);
     belongs_to(shot, owner);
@@ -54,6 +55,7 @@ PORT(8c084ca0) {
 /* 0x8C084DC0: for one that has been made already. It begins in the middle of the weapon. */
 static void begin_at(kr_ctx *c, uint32_t owner, uint32_t weapon, uint32_t shot, uint32_t light) {
     ENTER(0x8c084dc0u);
+    FRAME(20);
     belongs_to(shot, owner);
     uint32_t there = swd_in_world(c, weapon);
     swd_copy_blocks(c, &EDIT(struct object, shot)->at, VIEW(matrix, there), 4);
@@ -67,6 +69,7 @@ PORT(8c084dc0) { begin_at(c, c->r[4], c->r[5], c->r[6], c->r[7]); }
 /* 0x8C0851C0 */
 int swd_aim_shot(kr_ctx *c, uint32_t shot, uint32_t target, int far) {
     ENTER(0x8c0851c0u);
+    FRAME(116);
     if (!target || !(VIEW(struct object, target)->flags & CAN_BE_SEEN)) return 0;
     vector to, ahead;
     uint32_t from = swd_in_world(c, shot);
@@ -95,6 +98,7 @@ PORT(8c0851c0) { c->r[0] = (uint32_t)swd_aim_shot(c, c->r[4], c->r[5], c->r[6] !
  * shot than itself. */
 int swd_shot_hits(kr_ctx *c, uint32_t shot, const struct contact *contact, uint32_t effect, int32_t sound) {
     ENTER(0x8c084e60u);
+    FRAME(36);
     const struct shot *s = VIEW(struct shot, shot);
     uint32_t vehicle = 0;
     if (contact) {
@@ -124,6 +128,7 @@ PORT(8c084e60) {
 /* 0x8C085000: and that is its end */
 int32_t swd_shot_ends(kr_ctx *c, uint32_t shot, const struct contact *contact, uint32_t effect, int32_t sound) {
     ENTER(0x8c085000u);
+    FRAME(8);
     if (!swd_shot_hits(c, shot, contact, effect, sound)) return 0;
     swd_delete_anywhere(c, shot);
     return -1;
@@ -142,6 +147,7 @@ static const struct gun *gun_of(uint32_t which) { return VIEW(struct gun, GUNS +
 /* 0x8C085040: its shot, until it hits something, the ground, or has flown long enough */
 static int32_t gun_shot(kr_ctx *c, uint32_t shot, uint32_t message, uint32_t argument) {
     ENTER(0x8c085040u);
+    FRAME(20);
     struct shot *s = EDIT(struct shot, shot);
     if (message == TICK) {
         float *at = &s->is.at.m[12];
@@ -169,6 +175,7 @@ PORT(8c085040) { c->r[0] = (uint32_t)gun_shot(c, c->r[4], c->r[5], c->r[6]); }
 /* 0x8C0852E0 */
 void swd_fire_gun(kr_ctx *c, uint32_t vehicle, uint32_t barrel, uint32_t target, uint32_t strong) {
     ENTER(0x8c0852e0u);
+    FRAME(52);
     const struct vehicle *v = VIEW(struct vehicle, vehicle);
     uint32_t which = VIEW(struct make, MAKES + 44u * v->which)->gun, kit = *VIEW(uint32_t, KITS);
     uint32_t light = swd_make(c, kit, gun_of(which)->light, sizeof(struct object), WITH_MOVEMENT);
@@ -220,6 +227,7 @@ static int32_t would_hit(kr_ctx *c, uint32_t vehicle) {
 
 static int32_t gun(kr_ctx *c, uint32_t object, uint32_t message, uint32_t argument) {
     ENTER(0x8c0854a0u);
+    FRAME(40);
     struct object *g = EDIT(struct object, object);
     switch (message) {
     case FIRE:
@@ -233,16 +241,15 @@ static int32_t gun(kr_ctx *c, uint32_t object, uint32_t message, uint32_t argume
         return fire_one(c, object, argument);
     case WOULD_HIT:
         return would_hit(c, argument);
-    case TAKEN:
-        WITH_ROOM(piece, 4) {
-            uint32_t on = swd_find_mark(c, argument, BARREL, piece);
-            if (on) {
-                uint32_t second = swd_make_empty(c, sizeof(struct object));
-                swd_hang_on_piece(c, on, *VIEW(uint32_t, piece), second);
-                g->others[0] = second;
-            }
+    case TAKEN: {
+        uint32_t piece = IN_FRAME(16), on = swd_find_mark(c, argument, BARREL, piece);
+        if (on) {
+            uint32_t second = swd_make_empty(c, sizeof(struct object));
+            swd_hang_on_piece(c, on, *VIEW(uint32_t, piece), second);
+            g->others[0] = second;
         }
         return 0;
+    }
     }
     return 0;
 }

@@ -30,6 +30,7 @@ _Static_assert(sizeof(struct splinter) == 208, "a splinter");
 /* 0x8C07A2A0 */
 static int32_t splinter(kr_ctx *c, uint32_t object, uint32_t message) {
     ENTER(0x8c07a2a0u);
+    FRAME(24);
     if (message != TICK) return 0;
     struct splinter *s = EDIT(struct splinter, object);
     float *at = &s->is.at.m[12];
@@ -73,6 +74,7 @@ static void break_up(kr_ctx *c, uint32_t vehicle) {
 /* 0x8C07A3A0: what holds it. `argument` is the vehicle, when it begins. */
 static int32_t ice(kr_ctx *c, uint32_t object, uint32_t message, uint32_t argument) {
     ENTER(0x8c07a3a0u);
+    FRAME(64);
     struct object *o = EDIT(struct object, object);
     if (message == TICK) {
         swd_fall(c, HELD(object));
@@ -114,6 +116,7 @@ PORT(8c07a3a0) { c->r[0] = (uint32_t)ice(c, c->r[4], c->r[5], c->r[6]); }
 /* 0x8C07A6C0: freezes one, if it can be hurt. Returns what holds it, or 0. */
 uint32_t swd_freeze(kr_ctx *c, uint32_t vehicle, uint32_t strength) {
     ENTER(0x8c07a6c0u);
+    FRAME(16);
     if (VIEW(struct vehicle, vehicle)->state & NEVER_HURT) return 0;
     uint32_t object = swd_make_with_method(c, ICE, 0, NONE, 0);
     EDIT(struct object, object)->strength = (int16_t)strength;

@@ -61,6 +61,7 @@ static uint32_t make_cockpit(kr_ctx *c, uint32_t vehicle) {
 /* 0x8C0ADB20: it bumps into something, which can break. It bounces off what does not. */
 static int32_t cockpit(kr_ctx *c, uint32_t object, uint32_t message, uint32_t argument) {
     ENTER(0x8c0adb20u);
+    FRAME(20);
     struct vehicle *p = EDIT(struct vehicle, object);
     if (message == END) swd_free_shadow(c, p->is.shadow);
     if (message != TOUCHES) return 0;
@@ -128,6 +129,7 @@ static void pull_cockpit(kr_ctx *c, uint32_t vehicle, vector at) {
 /* 0x8C0AD1E0: how it drives */
 static void drive(kr_ctx *c, uint32_t vehicle) {
     ENTER(0x8c0ad1e0u);
+    FRAME(340);
     static const struct way_to_glide how = {.hover = 0.9375f, .steep = -0.75f, .slows = 0.03125f, .lifts = 1.0f / 48.0f,
                                             .nose = 1.0f / 8192.0f, .softly = 1, .leans = 0.015625f, .cycles = 175};
     const struct vehicle *v = VIEW(struct vehicle, vehicle);
@@ -271,6 +273,7 @@ static int32_t tick_field(kr_ctx *c, uint32_t field) {
 /* 0x8C0ACAC0 */
 static int32_t field(kr_ctx *c, uint32_t object, uint32_t message, uint32_t argument) {
     ENTER(0x8c0acac0u);
+    FRAME(120);
     struct field *f = EDIT(struct field, object);
     switch (message) {
     case HOW_LARGE:
@@ -341,6 +344,7 @@ static void begin(kr_ctx *c, uint32_t vehicle) {
 /* 0x8C0ADC20 */
 static int32_t podracer(kr_ctx *c, uint32_t vehicle, uint32_t message, uint32_t argument) {
     ENTER(0x8c0adc20u);
+    FRAME(52);
     const struct vehicle *v = VIEW(struct vehicle, vehicle);
     switch (message) {
     case MAKE:

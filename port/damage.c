@@ -12,6 +12,7 @@ enum { A_VEHICLE = 2, A_SHOT = 8 };                 /* kinds of objects */
  * begins with all of its strength again. Returns whether that was so. */
 uint32_t swd_hurt(kr_ctx *c, uint32_t object, uint32_t by) {
     ENTER(0x8c0790e0u);
+    FRAME(8);
     struct object *o = EDIT(struct object, object);
     if (o->flags & UNHURT) return 0;
     uint32_t strength = (uint16_t)o->strength;
@@ -29,6 +30,7 @@ PORT(8c0790e0) { c->r[0] = swd_hurt(c, c->r[4], c->r[5]); }
 /* 0x8C079140: what a shot does to a part of an object. The strength of a shot is how much it hurts. */
 uint32_t swd_hurt_by_shot(kr_ctx *c, const struct contact *contact) {
     ENTER(0x8c079140u);
+    FRAME(4);
     const struct object *other = VIEW(struct object, contact->other_part);
     return other->kind == A_SHOT && swd_hurt(c, contact->part, (uint16_t)other->strength);
 }
@@ -37,6 +39,7 @@ PORT(8c079140) { c->r[0] = swd_hurt_by_shot(c, VIEW(struct contact, c->r[5])); }
 /* 0x8C079180: the method of what only stands there and can be shot */
 PORT(8c079180) {
     ENTER(0x8c079180u);
+    FRAME(4);
     uint32_t object = c->r[4], message = c->r[5];
     if (message == TOUCHES) swd_hurt_by_shot(c, VIEW(struct contact, c->r[6]));
     else if (message == HURT) swd_hurt(c, object, c->r[6]);

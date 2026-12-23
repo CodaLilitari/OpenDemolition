@@ -5,6 +5,7 @@
  */
 #include "swd_port.h"
 
+PORT(8c04dc40) { ENTER(0x8c04dc40u); }
 PORT(8c055b40) { ENTER(0x8c055b40u); c->r[0] = 0; }
 PORT(8c055b60) { ENTER(0x8c055b60u); c->r[0] = 0; }
 PORT(8c055f20) { ENTER(0x8c055f20u); }

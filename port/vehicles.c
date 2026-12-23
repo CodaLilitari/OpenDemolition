@@ -17,9 +17,6 @@
 
 #include <math.h>
 
-#define VERSION_OF(vehicle) VIEW(struct version, VERSIONS + 16u * VIEW(struct vehicle, vehicle)->which)
-#define DESTROYED_COUNT 0x8C1E8C44u                 /* int32_t */
-
 /* ---- its name, and what is written on the screen -------------------------------------------------------------------------- */
 
 /* 0x8C080080: an address */
@@ -28,7 +25,7 @@ uint32_t swd_name_of(kr_ctx *c, uint32_t vehicle) {
     const struct vehicle *v = VIEW(struct vehicle, vehicle);
     int32_t player = ~v->is.number;
     if (v->is.number >= 0)
-        return v->which == 1 ? *VIEW(uint32_t, VERSIONS + 20u) : VERSION_OF(vehicle)->name;
+        return v->which == 1 ? swd_contestant(1)->driver : swd_contestant(v->which)->vehicle;
     uint32_t profile = swd_profile_of(player);
     return *VIEW(uint8_t, profile) ? profile : *VIEW(uint32_t, 0x8C0E9134u + 4u * (uint32_t)player);
 }
@@ -40,6 +37,7 @@ PORT(8c080080) { c->r[0] = swd_name_of(c, c->r[4]); }
 #define SHIELD_METHOD 0x8C080B00u
 PORT(8c080b00) {
     ENTER(0x8c080b00u);
+    FRAME(8);
     uint32_t object = c->r[4];
     if (c->r[5] != REACHED) {
         c->r[0] = 0;
@@ -64,6 +62,7 @@ static uint32_t child_with_method(kr_ctx *c, uint32_t object, uint32_t method) {
 /* 0x8C080B60: around the whole vehicle, brightest at `place` */
 static void show_shield(kr_ctx *c, uint32_t vehicle, const vector *place, uint32_t piece) {
     ENTER(0x8c080b60u);
+    FRAME(72);
     struct vehicle *v = EDIT(struct vehicle, vehicle);
     if (!v->is.bounds) return;
     uint32_t shown;
@@ -96,6 +95,7 @@ PORT(8c080b60) { show_shield(c, c->r[4], VIEW(vector, c->r[5]), c->r[6]); }
 /* 0x8C080AC0: as something looks that is cloaked, or not any more */
 static void cloak(kr_ctx *c, uint32_t object, int on) {
     ENTER(0x8c080ac0u);
+    FRAME(4);
     swd_change_models(c, object, on ? 128 : 0, on ? 0 : 128, 0);
 }
 PORT(8c080ac0) { cloak(c, c->r[4], c->r[5] != 0); }
@@ -105,6 +105,7 @@ PORT(8c080ac0) { cloak(c, c->r[4], c->r[5] != 0); }
 /* 0x8C0817E0 and 0x8C0819C0: throws its weapon away */
 static void throw_away(kr_ctx *c, uint32_t vehicle, uint32_t weapon) {
     ENTER(0x8c0817e0u);
+    FRAME(16);
     struct vehicle *w = EDIT(struct vehicle, swd_fly_off(c, weapon));
     const struct vehicle *v = VIEW(struct vehicle, vehicle);
     w->is.number = v->is.number;
@@ -115,6 +116,7 @@ static void throw_away(kr_ctx *c, uint32_t vehicle, uint32_t weapon) {
 }
 void swd_drop_weapon(kr_ctx *c, uint32_t vehicle) {
     ENTER(0x8c0819c0u);
+    FRAME(8);
     struct vehicle *v = EDIT(struct vehicle, vehicle);
     if (!v->weapon) return;
     throw_away(c, vehicle, v->weapon);
@@ -126,6 +128,7 @@ PORT(8c0819c0) { swd_drop_weapon(c, c->r[4]); }
 /* 0x8C081860: and its helper, in a box that flies off */
 void swd_drop_helper(kr_ctx *c, uint32_t vehicle) {
     ENTER(0x8c081860u);
+    FRAME(16);
     struct vehicle *v = EDIT(struct vehicle, vehicle);
     uint32_t helper = v->helper;
     if (!helper) return;
@@ -153,6 +156,7 @@ PORT(8c081860) { swd_drop_helper(c, c->r[4]); }
 /* 0x8C081A00: takes something, if the match allows it */
 void swd_pick_up(kr_ctx *c, uint32_t vehicle, uint32_t thing) {
     ENTER(0x8c081a00u);
+    FRAME(12);
     if ((int32_t)swd_ask(c, *VIEW(uint32_t, ANNOUNCE), thing, TAKEN, 0) < 0) return;
     struct vehicle *v = EDIT(struct vehicle, vehicle);
     EDIT(struct object, thing)->number = 0;
@@ -172,6 +176,7 @@ PORT(8c081a00) { swd_pick_up(c, c->r[4], c->r[5]); }
 /* 0x8C081AC0 and 0x8C081B20: ends the power it has for a while, and begins another */
 void swd_end_power(kr_ctx *c, uint32_t vehicle) {
     ENTER(0x8c081ac0u);
+    FRAME(12);
     struct vehicle *v = EDIT(struct vehicle, vehicle);
     if (v->power == CLOAKED) {
         cloak(c, vehicle, 0);
@@ -183,6 +188,7 @@ void swd_end_power(kr_ctx *c, uint32_t vehicle) {
 PORT(8c081ac0) { swd_end_power(c, c->r[4]); }
 void swd_give_power(kr_ctx *c, uint32_t vehicle, uint32_t power) {
     ENTER(0x8c081b20u);
+    FRAME(12);
     struct vehicle *v = EDIT(struct vehicle, vehicle);
     swd_end_power(c, vehicle);
     v->power_left = 1800;
@@ -201,6 +207,8 @@ PORT(8c081b20) { swd_give_power(c, c->r[4], c->r[5]); }
  * hangs on them */
 static void show_damage(kr_ctx *c, uint32_t object, uint32_t kit) {
     ENTER(0x8c080e40u);
+    FRAME(100);
+    uint32_t from = IN_FRAME(0);
     while (object) {
         struct object *o = EDIT(struct object, object);
         if (o->kit == kit) {
@@ -212,10 +220,8 @@ static void show_damage(kr_ctx *c, uint32_t object, uint32_t kit) {
                 o->model = (p->shape & SHAPE) == SHAPE ? 0 : swd_make_model(c, kit, p->shape & SHAPE);
                 swd_add_far_model(c, object);
                 uint32_t pieces = p->child;
-                WITH_ROOM(from, sizeof(matrix)) {
-                    swd_piece_in_world(c, EDIT(matrix, from), object, VIEW(struct kit, kit)->pieces + 28u + 36u * other);
-                    parts = swd_scatter(c, kit, pieces, from, o->number);
-                }
+                swd_piece_in_world(c, EDIT(matrix, from), object, VIEW(struct kit, kit)->pieces + 28u + 36u * other);
+                parts = swd_scatter(c, kit, pieces, from, o->number);
             }
             if (o->child) show_damage(c, o->child, kit);
             if (parts) {
@@ -236,6 +242,7 @@ PORT(8c080e40) { show_damage(c, c->r[4], c->r[5]); }
 /* 0x8C080160: nobody can aim at it any more */
 void swd_hide_from_all(kr_ctx *c, uint32_t object) {
     ENTER(0x8c080160u);
+    FRAME(28);
     EDIT(struct object, object)->flags &= ~CAN_BE_SEEN;
     for (uint32_t i = 0; i < 4; i++) {
         if (i) SPEND(15);
@@ -250,6 +257,7 @@ PORT(8c080160) { swd_hide_from_all(c, c->r[4]); }
 /* 0x8C0802E0: takes a wreck away, unless it is the last player's */
 void swd_take_away(kr_ctx *c, uint32_t vehicle) {
     ENTER(0x8c0802e0u);
+    FRAME(16);
     int32_t number = VIEW(struct object, vehicle)->number;
     if (number < 0) {
         uint32_t others = 0;
@@ -270,6 +278,7 @@ PORT(8c0802e0) { swd_take_away(c, c->r[4]); }
 #define WRECK_METHOD 0x8C080360u
 PORT(8c080360) {
     ENTER(0x8c080360u);
+    FRAME(16);
     uint32_t vehicle = c->r[4], message = c->r[5], argument = c->r[6];
     struct vehicle *v = EDIT(struct vehicle, vehicle);
     int32_t answer = 0;
@@ -305,17 +314,16 @@ PORT(8c080360) {
 /* 0x8C080540: bursts */
 static void burst(kr_ctx *c, uint32_t vehicle) {
     ENTER(0x8c080540u);
+    FRAME(92);
     struct vehicle *v = EDIT(struct vehicle, vehicle);
     if (swd_send(c, vehicle, DESTROYED, 0) == 0) {
         uint32_t kit = v->is.kit, other = swd_becomes(c, vehicle);
         if (other) other = swd_piece_for(c, kit, other, 15);
         if (other) {
             const struct piece *p = piece_of(kit, other);
-            uint32_t pieces = p->child;
-            WITH_ROOM(from, sizeof(matrix)) {
-                swd_piece_in_world(c, EDIT(matrix, from), vehicle, VIEW(struct kit, kit)->pieces + 28u + 36u * other);
-                swd_scatter(c, kit, pieces, from, v->is.number);
-            }
+            uint32_t pieces = p->child, from = IN_FRAME(0);
+            swd_piece_in_world(c, EDIT(matrix, from), vehicle, VIEW(struct kit, kit)->pieces + 28u + 36u * other);
+            swd_scatter(c, kit, pieces, from, v->is.number);
             swd_set_timer(c, vehicle, (uint16_t)p->number == 0xAAAA ? 0 : (uint16_t)p->number);
         } else {
             swd_set_timer(c, vehicle, 0);
@@ -347,19 +355,21 @@ static void burst(kr_ctx *c, uint32_t vehicle) {
 PORT(8c080540) { burst(c, c->r[4]); }
 
 /* 0x8C080720 and 0x8C080780: at once, or in ten seconds */
-#define SAY(vehicle, format) \
-    WITH_ROOM(text, 64) { \
-        swd_print(c, text, format, 1, (uint32_t[]){swd_name_of(c, vehicle)}); \
-        swd_say(c, text); \
-    }
+static void say_name(kr_ctx *c, uint32_t vehicle, uint32_t format) {
+    uint32_t text = IN_FRAME(0);
+    swd_print(c, text, format, 1, (uint32_t[]){swd_name_of(c, vehicle)});
+    ON_STACK(8) swd_say(c, text);
+}
 static void destroy(kr_ctx *c, uint32_t vehicle) {
     ENTER(0x8c080720u);
-    SAY(vehicle, 0x8C0DE850u)
+    FRAME(72);
+    say_name(c, vehicle, 0x8C0DE850u);
     burst(c, vehicle);
 }
 static void nearly_destroy(kr_ctx *c, uint32_t vehicle) {
     ENTER(0x8c080780u);
-    SAY(vehicle, 0x8C0DE860u)
+    FRAME(72);
+    say_name(c, vehicle, 0x8C0DE860u);
     struct vehicle *v = EDIT(struct vehicle, vehicle);
     v->state |= WILL_BURST;
     v->is.strength = 0;
@@ -376,6 +386,7 @@ PORT(8c080780) { nearly_destroy(c, c->r[4]); }
  * Returns 1 if it has burst now. */
 static uint32_t wait_for_end(kr_ctx *c, uint32_t vehicle) {
     ENTER(0x8c080820u);
+    FRAME(168);
     struct vehicle *v = EDIT(struct vehicle, vehicle);
     v->steer = 0.0f;
     v->throttle = -120;
@@ -413,14 +424,13 @@ static uint32_t wait_for_end(kr_ctx *c, uint32_t vehicle) {
     at[which % 3] = side[which];
     vector place = {at[0], at[1], at[2]}, ahead;
     swd_direction(c, &place, &ahead);
-    WITH_ROOM(from, sizeof(matrix)) {
-        matrix *m = EDIT(matrix, from);
-        swd_face(c, m, &ahead);
-        memcpy(&m->m[12], &place, sizeof place);
-        swd_combine(c, &v->is.at, m, m);
-        int32_t many = (swd_random(c) * 6 >> 15) + 6;
-        swd_sparks(c, from, 0x8C0DE884u, 76, many, 1);
-    }
+    uint32_t from = IN_FRAME(52);
+    matrix *m = EDIT(matrix, from);
+    swd_face(c, m, &ahead);
+    memcpy(&m->m[12], &place, sizeof place);
+    swd_combine(c, &v->is.at, m, m);
+    int32_t many = (swd_random(c) * 6 >> 15) + 6;
+    ON_STACK(4) swd_sparks(c, from, 0x8C0DE884u, 76, many, 1);
     return 0;
 }
 PORT(8c080820) { c->r[0] = wait_for_end(c, c->r[4]); }
@@ -428,6 +438,7 @@ PORT(8c080820) { c->r[0] = wait_for_end(c, c->r[4]); }
 /* 0x8C080D20, 0x8C080D80 and 0x8C080DC0: its engine stalls, runs again, and a player who tries to start it */
 void swd_stall(kr_ctx *c, uint32_t vehicle) {
     ENTER(0x8c080d20u);
+    FRAME(4);
     struct vehicle *v = EDIT(struct vehicle, vehicle);
     if (v->state & STALLED) return;
     v->state |= STALLED;
@@ -438,6 +449,7 @@ void swd_stall(kr_ctx *c, uint32_t vehicle) {
 PORT(8c080d20) { swd_stall(c, c->r[4]); }
 static void runs_again(kr_ctx *c, uint32_t vehicle) {
     ENTER(0x8c080d80u);
+    FRAME(4);
     struct vehicle *v = EDIT(struct vehicle, vehicle);
     if (!(v->state & STALLED)) return;
     v->state &= (int16_t)~STALLED;
@@ -446,6 +458,7 @@ static void runs_again(kr_ctx *c, uint32_t vehicle) {
 PORT(8c080d80) { runs_again(c, c->r[4]); }
 static void try_to_start(kr_ctx *c, uint32_t vehicle, uint32_t wishes) {
     ENTER(0x8c080dc0u);
+    FRAME(12);
     struct vehicle *v = EDIT(struct vehicle, vehicle);
     v->steer = 0.0f;
     if (!(wishes & 2u)) v->throttle = -120;
@@ -457,6 +470,7 @@ PORT(8c080dc0) { try_to_start(c, c->r[4], c->r[5]); }
 /* 0x8C080F60: takes so much from its strength, a number below 0, and if it is `final` it may end that way. Returns 1 then. */
 static uint32_t weaken(kr_ctx *c, uint32_t vehicle, int32_t by, uint32_t final) {
     ENTER(0x8c080f60u);
+    FRAME(20);
     struct vehicle *v = EDIT(struct vehicle, vehicle);
     int32_t before = (uint16_t)v->is.strength;
     if (by >= 0 || !before || v->state & NEVER_HURT) return 0;
@@ -481,6 +495,7 @@ PORT(8c080f60) { c->r[0] = weaken(c, c->r[4], (int32_t)c->r[5], c->r[6]); }
 /* 0x8C081080: from its shield. Returns what is left of it for its strength. */
 static int32_t take_from_shield(kr_ctx *c, uint32_t vehicle, int32_t by, const vector *place) {
     ENTER(0x8c081080u);
+    FRAME(20);
     struct vehicle *v = EDIT(struct vehicle, vehicle);
     if (v->power == CLOAKED || v->state & NEVER_HURT) return by;
     int32_t now = v->shield + by;
@@ -501,17 +516,20 @@ PORT(8c081080) { c->r[0] = (uint32_t)take_from_shield(c, c->r[4], (int32_t)c->r[
 /* 0x8C081160: from both; 0x8C0811A0: without a place; 0x8C0811C0: with one in the world */
 void swd_hit(kr_ctx *c, uint32_t vehicle, int32_t by, const vector *place, uint32_t final) {
     ENTER(0x8c081160u);
+    FRAME(16);
     int32_t left = take_from_shield(c, vehicle, by, place);
     if (left) weaken(c, vehicle, left, final);
 }
 PORT(8c081160) { swd_hit(c, c->r[4], (int32_t)c->r[5], VIEW(vector, c->r[6]), c->r[7]); }
 void swd_hit_somewhere(kr_ctx *c, uint32_t vehicle, int32_t by, uint32_t final) {
     ENTER(0x8c0811a0u);
+    FRAME(4);
     swd_hit(c, vehicle, by, VIEW(vector, NOWHERE), final);
 }
 PORT(8c0811a0) { swd_hit_somewhere(c, c->r[4], (int32_t)c->r[5], c->r[6]); }
 void swd_hit_at(kr_ctx *c, uint32_t vehicle, int32_t by, const vector *place, uint32_t final) {
     ENTER(0x8c0811c0u);
+    FRAME(32);
     vector there;
     swd_place_back(c, &VIEW(struct object, vehicle)->at, place, &there);
     swd_hit(c, vehicle, by, &there, final);
@@ -521,6 +539,7 @@ PORT(8c0811c0) { swd_hit_at(c, c->r[4], (int32_t)c->r[5], VIEW(vector, c->r[6]),
 /* 0x8C081220: gives it energy or shield. In a match for money it has to pay for that. Returns how much it has then. */
 int32_t swd_fill_up(kr_ctx *c, uint32_t vehicle, uint32_t energy, int32_t by) {
     ENTER(0x8c081220u);
+    FRAME(32);
     struct vehicle *v = EDIT(struct vehicle, vehicle);
     if (v->state & WILL_BURST) return 0;
     if (v->is.number < 0) {
@@ -557,6 +576,7 @@ static void earn(int32_t player, int32_t much) { *EDIT(int32_t, EARNED + (MODE =
 enum { BY_SPECIAL = 1, BY_WEAPON = 2 };             /* how */
 static int32_t count_hit(kr_ctx *c, uint32_t vehicle, uint32_t from, int32_t by, uint32_t how) {
     ENTER(0x8c081360u);
+    FRAME(112);
     struct vehicle *v = EDIT(struct vehicle, vehicle), *f = EDIT(struct vehicle, from);
     int32_t player = ~f->is.number;
     if (by <= 0) return 0;
@@ -588,7 +608,7 @@ static int32_t count_hit(kr_ctx *c, uint32_t vehicle, uint32_t from, int32_t by,
             SPEND(72);
             return 0;
         }
-        int32_t much = (VIEW(struct profile, swd_profile_of(player))->rank + 1) * 100;
+        int32_t much = (VIEW(struct profile, swd_profile_of(player))->difficulty + 1) * 100;
         earn(player, much);
         swd_float_number(c, much, vehicle + 0x50u, 0x8C0DE8A0u);
         SPEND(117);
@@ -600,25 +620,23 @@ static int32_t count_hit(kr_ctx *c, uint32_t vehicle, uint32_t from, int32_t by,
     if (!how) {
         if (f->hits <= 7) f->hits++;
     } else if (f->hits) {
-        int32_t more = f->hits * (VIEW(struct profile, swd_profile_of(player))->rank + 1) * 10;
+        int32_t more = f->hits * (VIEW(struct profile, swd_profile_of(player))->difficulty + 1) * 10;
         if (FOR_MONEY) {
             earn(player, more);
             const float *to = &VIEW(struct object, f->camera)->at.m[12], *at = &v->is.at.m[12];
-            WITH_ROOM(flies, sizeof(vector)) {
-                *EDIT(vector, flies) = (vector){(to[0] - at[0]) * 0.03125f, (to[1] - at[1]) * 0.03125f, (to[2] - at[2]) * 0.03125f};
-                swd_float_number(c, more, vehicle + 0x50u, flies);
-            }
+            uint32_t flies = IN_FRAME(64);
+            *EDIT(vector, flies) = (vector){(to[0] - at[0]) * 0.03125f, (to[1] - at[1]) * 0.03125f, (to[2] - at[2]) * 0.03125f};
+            swd_float_number(c, more, vehicle + 0x50u, flies);
             swd_play(c, *VIEW(uint32_t, SOUNDS), 24, 0, 0);
         }
-        WITH_ROOM(text, 64) {
-            swd_print(c, text, 0x8C0DE8ACu, 2, (uint32_t[]){swd_name_of(c, from), f->hits});
-            swd_say(c, text);
-        }
+        uint32_t text = IN_FRAME(0);
+        swd_print(c, text, 0x8C0DE8ACu, 2, (uint32_t[]){swd_name_of(c, from), f->hits});
+        ON_STACK(12) swd_say(c, text);
         f->hits = 0;
         f->force_hits++;
         by += more;
     }
-    return by * (VIEW(struct profile, swd_profile_of(player))->force + 1);
+    return by * (VIEW(struct profile, swd_profile_of(player))->damage + 1);
 }
 PORT(8c081360) { c->r[0] = (uint32_t)count_hit(c, c->r[4], c->r[5], (int32_t)c->r[6], c->r[7]); }
 
@@ -626,6 +644,7 @@ PORT(8c081360) { c->r[0] = (uint32_t)count_hit(c, c->r[4], c->r[5], (int32_t)c->
  * strength. */
 int32_t swd_take(kr_ctx *c, uint32_t vehicle, int32_t by, int32_t through, const vector *place) {
     ENTER(0x8c081660u);
+    FRAME(20);
     int32_t strength = (uint16_t)VIEW(struct vehicle, vehicle)->is.strength;
     int32_t straight = by * through / 100, rest = by - straight;
     if (straight >= strength) {
@@ -641,6 +660,7 @@ PORT(8c081660) { c->r[0] = (uint32_t)swd_take(c, c->r[4], (int32_t)c->r[5], (int
 /* 0x8C0816E0: someone hits it. In a match for money that is worth something. */
 void swd_hit_by(kr_ctx *c, uint32_t vehicle, uint32_t from, int32_t by, int32_t through, uint32_t how, const vector *place) {
     ENTER(0x8c0816e0u);
+    FRAME(28);
     if (from) by = count_hit(c, vehicle, from, by, how);
     int32_t took = swd_take(c, vehicle, by, through, place);
     if (!took || !from || from == vehicle || !FOR_MONEY || VIEW(struct object, from)->number >= 0) return;
@@ -691,6 +711,7 @@ PORT(8c081ba0) { c->r[0] = charge(c, c->r[4], (int32_t)c->r[5], c->r[6]); }
 /* 0x8C081E60: and for a player, who hears it */
 static uint32_t charge_for_player(kr_ctx *c, uint32_t vehicle, int32_t weapon, uint32_t now) {
     ENTER(0x8c081e60u);
+    FRAME(24);
     struct vehicle *v = EDIT(struct vehicle, vehicle);
     int quarter = quarter_begins(now);
     if (quarter < 0) {
@@ -717,6 +738,7 @@ static int32_t patience(kr_ctx *c, int32_t rest) {
 /* 0x8C081C60: what the computer has decided to fire */
 void swd_fire_as_wished(kr_ctx *c, uint32_t vehicle) {
     ENTER(0x8c081c60u);
+    FRAME(44);
     struct vehicle *v = EDIT(struct vehicle, vehicle);
     struct object *w = v->weapon ? EDIT(struct object, v->weapon) : NULL;
     if (w && w->number) {
@@ -754,6 +776,7 @@ PORT(8c081c60) { swd_fire_as_wished(c, c->r[4]); }
 /* 0x8C083540: aims at something else: at the next one by its number, or if `after` is 0 at what is most ahead */
 void swd_aim(kr_ctx *c, uint32_t vehicle, int32_t after) {
     ENTER(0x8c083540u);
+    FRAME(136);
     struct vehicle *v = EDIT(struct vehicle, vehicle);
     int32_t team = *VIEW(int8_t, TEAMS + (uint32_t)~(int32_t)v->is.number), number = 15;
     matrix back;
@@ -852,6 +875,7 @@ static void take_moves(kr_ctx *c, struct vehicle *v, const struct pad *p) {
 /* 0x8C081FC0: a player's buttons, but for driving, and the bars on the screen */
 static void take_buttons(kr_ctx *c, uint32_t vehicle, uint32_t pad) {
     ENTER(0x8c081fc0u);
+    FRAME(40);
     struct vehicle *v = EDIT(struct vehicle, vehicle);
     const struct pad *p = VIEW(struct pad, pad);
     uint32_t held = p->held, options = *VIEW(uint32_t, OPTIONS);
@@ -922,6 +946,7 @@ PORT(8c081fc0) { take_buttons(c, c->r[4], c->r[5]); }
 /* 0x8C0826E0: what its power does to a shot: -2 if that flies back, -1 if it is swallowed, 0 if nothing */
 static int32_t against_shot(kr_ctx *c, uint32_t vehicle, uint32_t shot) {
     ENTER(0x8c0826e0u);
+    FRAME(28);
     struct vehicle *v = EDIT(struct vehicle, vehicle);
     struct shot *s = EDIT(struct shot, shot);
     if (v->power == SENDS_SHOTS_BACK) {
@@ -1063,6 +1088,7 @@ static int32_t thing_hits(kr_ctx *c, uint32_t vehicle, uint32_t part, uint32_t o
 /* 0x8C0827E0: a contact of a vehicle, or of something that hangs on it */
 int32_t swd_touch(kr_ctx *c, uint32_t vehicle, uint32_t part, uint32_t contact) {
     ENTER(0x8c0827e0u);
+    FRAME(100);
     const struct contact *k = VIEW(struct contact, contact);
     uint8_t kind = VIEW(struct object, k->other_part)->kind;
     if (kind == A_WEAPON || kind == 9) return 0;
@@ -1087,6 +1113,7 @@ PORT(8c0827e0) { c->r[0] = (uint32_t)swd_touch(c, c->r[4], c->r[5], c->r[6]); }
 /* 0x8C082FC0: everything but the driving itself. Returns what its driver wants (driving.c). */
 uint32_t swd_live(kr_ctx *c, uint32_t vehicle, uint32_t first) {
     ENTER(0x8c082fc0u);
+    FRAME(24);
     struct vehicle *v = EDIT(struct vehicle, vehicle);
     uint32_t wishes = 0, pad = 0;
     int by_player = v->is.number < 0 && MODE != 5;
@@ -1127,6 +1154,7 @@ PORT(8c082fc0) { c->r[0] = swd_live(c, c->r[4], c->r[5]); }
 /* 0x8C080120: when it is taken away */
 void swd_end_vehicle(kr_ctx *c, uint32_t vehicle) {
     ENTER(0x8c080120u);
+    FRAME(8);
     swd_forget_way(c, vehicle + offsetof(struct vehicle, way));
     swd_stop_sound(c, VIEW(struct object, vehicle)->sound);
 }
@@ -1135,6 +1163,7 @@ PORT(8c080120) { swd_end_vehicle(c, c->r[4]); }
 /* 0x8C0832E0: the method of a vehicle that has none of its own */
 PORT(8c0832e0) {
     ENTER(0x8c0832e0u);
+    FRAME(12);
     uint32_t vehicle = c->r[4], argument = c->r[6], result = 0;
     switch (c->r[5]) {
     case MAKE: {

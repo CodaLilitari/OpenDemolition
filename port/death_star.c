@@ -22,6 +22,7 @@
 /* 0x8C099960: the arena itself */
 PORT(8c099960) {
     ENTER(0x8c099960u);
+    FRAME(8);
     uint32_t object = c->r[4], message = c->r[5];
     if (message == TAKEN) {
         swd_weapon_is_taken(object, c->r[6], LIES_THERE);
@@ -60,6 +61,7 @@ enum { DIVES, LEVELS_OUT, ATTACKS, CHANGES_LANE, CLIMBS, FLIES_OFF };
 /* 0x8C099A60: drops a weapon, but not if it was shot down on its way there or back */
 static void drop_weapon(kr_ctx *c, uint32_t fighter) {
     ENTER(0x8c099a60u);
+    FRAME(28);
     const struct object *f = VIEW(struct object, fighter);
     if (f->what != ATTACKS && f->what != CHANGES_LANE) return;
     if (swd_all_lie_there(LIES_THERE)) return;
@@ -73,6 +75,7 @@ PORT(8c099a60) { drop_weapon(c, c->r[4]); }
 /* 0x8C099B20: axes that face where something flies, but level, and lean to the side */
 static void lean(kr_ctx *c, matrix *result, vector *ahead, float angle) {
     ENTER(0x8c099b20u);
+    FRAME(156);
     matrix facing, leaning;
     swd_no_turn(c, &facing);
     swd_no_turn(c, &leaning);
@@ -91,6 +94,7 @@ PORT(8c099b20) { lean(c, EDIT(matrix, c->r[4]), EDIT(vector, c->r[5]), kr_f(c, 4
 /* 0x8C099BC0: how it comes into the trench, in two curves */
 static void plan_dive(kr_ctx *c, struct fighter *f) {
     ENTER(0x8c099bc0u);
+    FRAME(184);
     const vector at = *PLACE_IN(&f->is.at), *goal = &f->goal;
     vector away = {goal->x - at.x, goal->y - at.y, goal->z - at.z}, ahead;
     swd_direction(c, &away, &ahead);
@@ -109,6 +113,7 @@ PORT(8c099bc0) { plan_dive(c, EDIT(struct fighter, c->r[4])); }
 /* 0x8C099E20: and out of it again */
 static void plan_climb(kr_ctx *c, struct fighter *f) {
     ENTER(0x8c099e20u);
+    FRAME(200);
     const float fast = 67.05599f;
     const vector at = *PLACE_IN(&f->is.at), *goal = &f->goal;
     vector away = {goal->x - at.x, goal->y - at.y, goal->z - at.z}, ahead;
@@ -132,6 +137,7 @@ PORT(8c099e20) { plan_climb(c, EDIT(struct fighter, c->r[4])); }
 /* 0x8C09A100: over to the other lane, with a roll */
 static void plan_change(kr_ctx *c, struct fighter *f) {
     ENTER(0x8c09a100u);
+    FRAME(72);
     float z = f->is.at.m[14];
     int left = f->is.at.m[8] > 0.0f ? (f->lane ^ 1) != 0 : f->lane != 0;
     struct both way[2] = {{z, (f->lane ? -3.0f : 3.0f) + z}, {0.0f, left ? -4096.0f : 4096.0f}};
@@ -144,15 +150,14 @@ PORT(8c09a100) { plan_change(c, EDIT(struct fighter, c->r[4])); }
 /* 0x8C09A1E0: its guns, which fire in turns. others[0] is where the second one is, and counts the shots in `what`. */
 static int32_t fighter_gun(kr_ctx *c, uint32_t gun, uint32_t message, uint32_t argument) {
     ENTER(0x8c09a1e0u);
+    FRAME(32);
     struct object *g = EDIT(struct object, gun);
     if (message == BEGIN) {
-        WITH_ROOM(piece, 4) {
-            uint32_t on = swd_find_mark(c, argument, 0x8001u, piece);
-            if (on) {
-                uint32_t second = swd_make_empty(c, sizeof(struct object));
-                swd_hang_on_piece(c, on, *VIEW(uint32_t, piece), second);
-                g->others[0] = second;
-            }
+        uint32_t piece = IN_FRAME(0), on = swd_find_mark(c, argument, 0x8001u, piece);
+        if (on) {
+            uint32_t second = swd_make_empty(c, sizeof(struct object));
+            swd_hang_on_piece(c, on, *VIEW(uint32_t, piece), second);
+            g->others[0] = second;
         }
         return 0;
     }
@@ -273,17 +278,15 @@ static void go_on_attacking(kr_ctx *c, uint32_t fighter, struct fighter *f) {
 }
 static void begin_fighter(kr_ctx *c, uint32_t fighter, struct fighter *f) {
     f->is.flags &= ~(uint32_t)GONE;
-    WITH_ROOM(piece, 4) {
-        uint32_t on = swd_find_mark(c, fighter, 0x8000u, piece);
-        uint32_t gun = swd_make_with_method(c, 0x8C09A1E0u, THE_KIT, NONE, WITH_MOVEMENT);
-        struct object *g = EDIT(struct object, gun);
-        g->number = f->is.number;
-        g->what = 0;
-        g->flags |= GONE;
-        swd_send(c, gun, BEGIN, fighter);
-        swd_hang_on_piece(c, on, *VIEW(uint32_t, piece), gun);
-        f->gun = gun;
-    }
+    uint32_t piece = IN_FRAME(120), on = swd_find_mark(c, fighter, 0x8000u, piece);
+    uint32_t gun = swd_make_with_method(c, 0x8C09A1E0u, THE_KIT, NONE, WITH_MOVEMENT);
+    struct object *g = EDIT(struct object, gun);
+    g->number = f->is.number;
+    g->what = 0;
+    g->flags |= GONE;
+    swd_send(c, gun, BEGIN, fighter);
+    swd_hang_on_piece(c, on, *VIEW(uint32_t, piece), gun);
+    f->gun = gun;
     if (swd_has_movement(c, fighter)) f->is.flags |= MOVES;
     f->is.sound = (uint8_t)swd_play(c, SOUNDS_OF(fighter), 0, FOLLOWS | RISES_AND_FALLS, place_address(fighter));
     swd_set_volume(c, f->is.sound, 4.0f);
@@ -291,11 +294,9 @@ static void begin_fighter(kr_ctx *c, uint32_t fighter, struct fighter *f) {
 static void fighter_touches(kr_ctx *c, uint32_t fighter, struct fighter *f, const struct contact *t) {
     const struct object *other = VIEW(struct object, t->other);
     if (other->kind != A_VEHICLE) return;
-    vector push = {f->drift.x, 0.0f, 0.0f}, place;
-    WITH_ROOM(room, sizeof(struct touch)) {
-        swd_find_touch_of_other(c, fighter, t, room);
-        place = VIEW(struct touch, room)->place;
-    }
+    uint32_t touch = IN_FRAME(48);
+    swd_find_touch_of_other(c, fighter, t, touch);
+    vector push = {f->drift.x, 0.0f, 0.0f}, place = VIEW(struct touch, touch)->place;
     swd_place(c, &other->at, &place, &place);
     swd_push_in_world(c, t->other, &push, &place);
     swd_hit_at(c, t->other, other->number < 0 ? -25 : -10, PLACE_IN(&f->is.at), 1);
@@ -303,6 +304,7 @@ static void fighter_touches(kr_ctx *c, uint32_t fighter, struct fighter *f, cons
 /* 0x8C09A3C0 */
 static int32_t fighter(kr_ctx *c, uint32_t fighter, uint32_t message, uint32_t argument) {
     ENTER(0x8c09a3c0u);
+    FRAME(160);
     struct fighter *f = message == HOW_LARGE ? NULL : EDIT(struct fighter, fighter);
     uint32_t has_burst = 0;
     switch (message) {
@@ -350,6 +352,7 @@ PORT(8c09a3c0) { c->r[0] = (uint32_t)fighter(c, c->r[4], c->r[5], c->r[6]); }
 /* 0x8C09AAE0: one like an example */
 static uint32_t fighter_like(kr_ctx *c, uint32_t example) {
     ENTER(0x8c09aae0u);
+    FRAME(12);
     const struct object *e = VIEW(struct object, example);
     uint32_t fighter = swd_make_with_method(c, 0x8C09A3C0u, e->kit, e->piece, WITH_MOVEMENT);
     struct object *f = EDIT(struct object, fighter);
@@ -427,6 +430,7 @@ static void send_fighters(kr_ctx *c, uint32_t end) {
 }
 static uint32_t fighters(kr_ctx *c, uint32_t end, uint32_t message) {
     ENTER(0x8c09ac00u);
+    FRAME(48);
     if (message == MAKE) {                         /* `end` is a kit then. */
         uint32_t made = swd_make_empty(c, sizeof(struct object));
         EDIT(struct object, made)->kit = end;
@@ -515,6 +519,7 @@ static void begin_fire(kr_ctx *c, uint32_t beam, struct beam *b) {
 }
 static int32_t beam(kr_ctx *c, uint32_t beam, uint32_t message, uint32_t argument) {
     ENTER(0x8c09af80u);
+    FRAME(44);
     struct beam *b = message == HOW_LARGE ? NULL : EDIT(struct beam, beam);
     switch (message) {
     case TICK:
@@ -574,18 +579,18 @@ PORT(8c09af80) { c->r[0] = (uint32_t)beam(c, c->r[4], c->r[5], c->r[6]); }
 #define SPARKS_FLY 0x8C0DEB10u                      /* vector */
 PORT(8c09b440) {
     ENTER(0x8c09b440u);
+    FRAME(104);
     uint32_t box = c->r[4];
     const struct contact *t = c->r[5] == TOUCHES ? VIEW(struct contact, c->r[6]) : NULL;
     if (t && VIEW(struct object, t->other)->kind == A_VEHICLE) {
         const struct object *vehicle = VIEW(struct object, t->other);
         swd_hit_somewhere(c, t->other, -1, 1);
         if (!(swd_random(c) & 15)) {
-            WITH_ROOM(room, sizeof(struct touch)) {
-                vector place;                       /* The game works it out, but the sparks come from the vehicle's middle. */
-                swd_find_touch_of_other(c, box, t, room);
-                swd_place(c, &vehicle->at, &VIEW(struct touch, room)->place, &place);
-            }
-            swd_sparks(c, t->other + 32u, SPARKS_FLY, 77, 12, 1);
+            vector place;                           /* The game works it out, but the sparks come from the vehicle's middle. */
+            uint32_t touch = IN_FRAME(0);
+            swd_find_touch_of_other(c, box, t, touch);
+            swd_place(c, &vehicle->at, &VIEW(struct touch, touch)->place, &place);
+            ON_STACK(4) swd_sparks(c, t->other + 32u, SPARKS_FLY, 77, 12, 1);
             if (vehicle->number < 0) swd_flash(c, place_address(t->other), 0x08008000u);
             swd_play(c, *VIEW(uint32_t, SOUNDS), 51, 0, place_address(t->other));
         }
@@ -738,6 +743,7 @@ static void change_size(kr_ctx *c, uint32_t laser, struct laser *l) {
 }
 static int32_t laser(kr_ctx *c, uint32_t laser, uint32_t message, uint32_t argument) {
     ENTER(0x8c09b500u);
+    FRAME(52);
     struct laser *l = message == HOW_LARGE ? NULL : EDIT(struct laser, laser);
     switch (message) {
     case TICK:
@@ -871,6 +877,7 @@ static uint32_t target_for_tower(kr_ctx *c, const vector *from) {
 }
 PORT(8c09bc20) {
     ENTER(0x8c09bc20u);
+    FRAME(184);
     uint32_t gun = c->r[4], message = c->r[5];
     struct object *g = EDIT(struct object, gun);
     if (message == TICK) {
@@ -886,10 +893,8 @@ PORT(8c09bc20) {
             g->others[1] = target;
             swd_is_told_now(c, gun);
             swd_set_timer(c, gun, 600);
-            WITH_ROOM(room, sizeof(vector)) {
-                *EDIT(vector, room) = place;
-                swd_set_volume(c, swd_play(c, *VIEW(uint32_t, SOUNDS), 45, 0, room), 2.0f);
-            }
+            *EDIT(vector, IN_FRAME(0)) = place;
+            swd_set_volume(c, swd_play(c, *VIEW(uint32_t, SOUNDS), 45, 0, IN_FRAME(0)), 2.0f);
         } else {
             swd_set_timer(c, gun, 8);
         }
@@ -911,6 +916,7 @@ PORT(8c09bc20) {
 /* 0x8C09C380: the tower */
 PORT(8c09c380) {
     ENTER(0x8c09c380u);
+    FRAME(12);
     uint32_t tower = c->r[4];
     if (c->r[5] == BEGIN) {
         swd_begin_gun(c, tower, 0x8C09BC20u);
@@ -955,6 +961,7 @@ static void pass_tunnel(kr_ctx *c, uint32_t vehicle, struct vehicle *v, const st
 }
 static int32_t tunnel(kr_ctx *c, uint32_t passage, uint32_t message) {
     ENTER(0x8c09c480u);
+    FRAME(84);
     struct object *p = EDIT(struct object, passage);
     uint32_t vehicle = p->others[0];
     struct vehicle *v = EDIT(struct vehicle, vehicle);
@@ -1006,6 +1013,7 @@ PORT(8c09c480) { c->r[0] = (uint32_t)tunnel(c, c->r[4], c->r[5]); }
 /* 0x8C09CB40: a puff of smoke. `place` is how far it goes in a tick. */
 PORT(8c09cb40) {
     ENTER(0x8c09cb40u);
+    FRAME(4);
     c->r[0] = (uint32_t)swd_flies_on(c, c->r[4], c->r[5], REACHED);
 }
 static uint32_t make_puff(kr_ctx *c, float size) {
@@ -1025,6 +1033,7 @@ static int32_t *ticks_left(uint32_t smoke) { return EDIT(int32_t, own_place_addr
 /* 0x8C09CBE0: smoke out of a tunnel, ever less */
 static int32_t tunnel_smoke(kr_ctx *c, uint32_t smoke, uint32_t message) {
     ENTER(0x8c09cbe0u);
+    FRAME(40);
     struct object *s = EDIT(struct object, smoke);
     if (message == TICK) {
         if (swd_random(c) * 180 / 32768 < *ticks_left(smoke)) {
@@ -1122,6 +1131,7 @@ static void make_smoke(kr_ctx *c, uint32_t ramp, struct object *r) {
 }
 PORT(8c09cdc0) {
     ENTER(0x8c09cdc0u);
+    FRAME(240);
     uint32_t ramp = c->r[4], argument = c->r[6];
     struct object *r = EDIT(struct object, ramp);
     switch (c->r[5]) {
@@ -1162,6 +1172,7 @@ PORT(8c09cdc0) {
 /* 0x8C09D3A0: the smoke that comes out of it. How long until the next puff is kept in `full_strength`. */
 static int32_t vent_smoke(kr_ctx *c, uint32_t smoke, uint32_t message) {
     ENTER(0x8c09d3a0u);
+    FRAME(60);
     struct object *s = EDIT(struct object, smoke);
     if (message == TIME_IS_UP) {
         swd_delete_anywhere(c, smoke);
@@ -1192,6 +1203,7 @@ PORT(8c09d3a0) { c->r[0] = (uint32_t)vent_smoke(c, c->r[4], c->r[5]); }
 /* 0x8C09D5A0 */
 PORT(8c09d5a0) {
     ENTER(0x8c09d5a0u);
+    FRAME(88);
     uint32_t vent = c->r[4], argument = c->r[6];
     struct object *v = EDIT(struct object, vent);
     switch (c->r[5]) {
@@ -1237,6 +1249,7 @@ PORT(8c09d5a0) {
 /* 0x8C09D700: numbers up to 43 give energy, the others shield. */
 static int32_t charger(kr_ctx *c, uint32_t station, uint32_t message, uint32_t argument) {
     ENTER(0x8c09d700u);
+    FRAME(36);
     static const struct station_costs costs = {.same = 34, .burst = 20, .used = 20, .other = 26};
     int16_t number = message == HOW_LARGE ? 0 : VIEW(struct object, station)->number;
     if (message != BEGIN) return swd_usual_station(c, station, message, argument, number <= 43, 1, costs);
@@ -1250,6 +1263,7 @@ PORT(8c09d700) { c->r[0] = (uint32_t)charger(c, c->r[4], c->r[5], c->r[6]); }
 enum { HAS_GONE, IS_THERE, GOES };                              /* `what` */
 static int32_t bridge(kr_ctx *c, uint32_t bridge, uint32_t message, uint32_t argument) {
     ENTER(0x8c09dfe0u);
+    FRAME(16);
     struct object *b = EDIT(struct object, bridge);
     switch (message) {
     case BEGIN: {                                   /* Its two parts are seen from as far as all of it. */
@@ -1328,6 +1342,7 @@ enum { THE_FIELD = 9, THROWING_FIELD = 10 };                    /* numbers of th
 /* 0x8C09D920: a field that has just come */
 PORT(8c09d920) {
     ENTER(0x8c09d920u);
+    FRAME(8);
     uint32_t field = c->r[4];
     if (c->r[5] == REACHED) {
         swd_begin_movement(c, field, 0);
@@ -1338,6 +1353,7 @@ PORT(8c09d920) {
 /* 0x8C09D960: one that throws, for three seconds */
 PORT(8c09d960) {
     ENTER(0x8c09d960u);
+    FRAME(16);
     uint32_t field = c->r[4], message = c->r[5];
     struct object *f = EDIT(struct object, field);
     if (message == REACHED && f->what == 0) {
@@ -1433,6 +1449,7 @@ static void raise_field(kr_ctx *c, uint32_t generator, struct generator *g) {
 }
 static int32_t generator(kr_ctx *c, uint32_t generator, uint32_t message, uint32_t argument) {
     ENTER(0x8c09da00u);
+    FRAME(108);
     struct generator *g = message == HOW_LARGE ? NULL : EDIT(struct generator, generator);
     switch (message) {
     case BEGIN:

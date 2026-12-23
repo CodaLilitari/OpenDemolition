@@ -12,11 +12,8 @@
 
 /* ---- palettes ------------------------------------------------------------------------------------------------------------------ */
 
-#define PALETTE_RAM  0x8C2FBDE8u                    /* uint32_t[1024]: what the chip gets */
 #define NEXT_256     0x8C0EB2CCu                    /* int32_t: from here on there is room for palettes of up to 256 colours, */
 #define NEXT_16      0x8C0EB2D0u                    /* and below here for those with 16 */
-#define ONLY_THERE   0x8C0EB2E4u                    /* int32_t: if it is not below 0, every palette goes there, */
-#define ONLY_SO_MANY 0x8C0EB2E8u                    /* and as many of its colours */
 
 /* 0x8C0BC860 */
 static void forget_palettes(kr_ctx *c) {
@@ -43,26 +40,29 @@ uint32_t swd_next_palette(kr_ctx *c, int32_t colours, uint32_t *first) {
 PORT(8c0bc9a0) { c->r[0] = swd_next_palette(c, (int32_t)c->r[4], EDIT(uint32_t, c->r[5])); }
 
 /* 0x8C0BCA20, 0x8C0BCA40 and 0x8C0BCA60 */
-PORT(8c0bca20) {
+void swd_use_palettes(kr_ctx *c) {
     ENTER(0x8c0bca20u);
+    FRAME(4);
     c->r[4] = PALETTE_RAM;
     CALL(0x8C0C3A54u);                              /* Kamui gives it to the chip with the next frame. */
 }
-PORT(8c0bca40) {
+void swd_blacken_palettes(kr_ctx *c) {
     ENTER(0x8c0bca40u);
     for (uint32_t i = 0; i < 256; i++) {
         if (i) SPEND(4);
         *EDIT(uint32_t, PALETTE_RAM + 4u * i) = 0;
     }
 }
-PORT(8c0bca60) {
+PORT(8c0bca20) { swd_use_palettes(c); }
+PORT(8c0bca40) { swd_blacken_palettes(c); }
+void swd_copy_colours(kr_ctx *c, int32_t to, int32_t from, int32_t count) {
     ENTER(0x8c0bca60u);
-    uint32_t to = PALETTE_RAM + 4u * c->r[4], from = PALETTE_RAM + 4u * c->r[5];
-    for (int32_t i = 0, count = (int32_t)c->r[6]; i < count; i++) {
+    for (int32_t i = 0; i < count; i++) {
         if (i) SPEND(5);
-        *EDIT(uint32_t, to + 4u * (uint32_t)i) = *VIEW(uint32_t, from + 4u * (uint32_t)i);
+        *EDIT(uint32_t, PALETTE_RAM + 4u * (uint32_t)(to + i)) = *VIEW(uint32_t, PALETTE_RAM + 4u * (uint32_t)(from + i));
     }
 }
+PORT(8c0bca60) { swd_copy_colours(c, (int32_t)c->r[4], (int32_t)c->r[5], (int32_t)c->r[6]); }
 
 /* ---- textures ------------------------------------------------------------------------------------------------------------------- */
 
@@ -85,15 +85,18 @@ void swd_free_texture(kr_ctx *c, uint32_t texture) {
     c->r[4] = texture;
     CALL(0x8C0C39E0u);
 }
-/* 0x8C0BC8A0: the last one */
-PORT(8c0bc8a0) {
+/* 0x8C0BC8A0 */
+void swd_free_last_texture(kr_ctx *c) {
     ENTER(0x8c0bc8a0u);
+    FRAME(8);
     int32_t *count = EDIT(int32_t, TEXTURE_COUNT);
     swd_free_texture(c, TEXTURES + 32u * (uint32_t)--*count);
 }
+PORT(8c0bc8a0) { swd_free_last_texture(c); }
 /* 0x8C0BC8E0 */
 static void free_textures(kr_ctx *c) {
     ENTER(0x8c0bc8e0u);
+    FRAME(28);
     for (int32_t i = *VIEW(int32_t, KEPT_TEXTURES); i < *VIEW(int32_t, TEXTURE_COUNT);) {
         swd_free_texture(c, TEXTURES + 32u * (uint32_t)i);
         if (++i < *VIEW(int32_t, TEXTURE_COUNT)) SPEND(7);
@@ -102,19 +105,29 @@ static void free_textures(kr_ctx *c) {
 }
 PORT(8c0bc8e0) { free_textures(c); }
 /* 0x8C0BC880 and 0x8C0BC940 */
-PORT(8c0bc880) {
+void swd_keep_textures(kr_ctx *c, uint32_t count) {
     ENTER(0x8c0bc880u);
-    *EDIT(uint32_t, KEPT_TEXTURES) = c->r[4];
+    *EDIT(uint32_t, KEPT_TEXTURES) = count;
 }
-PORT(8c0bc940) {
+PORT(8c0bc880) { swd_keep_textures(c, c->r[4]); }
+void swd_forget_textures(kr_ctx *c) {
     ENTER(0x8c0bc940u);
+    FRAME(4);
     forget_palettes(c);
     free_textures(c);
+}
+PORT(8c0bc940) { swd_forget_textures(c); }
+
+void swd_note_texture_memory(kr_ctx *c) {
+    c->r[4] = 0x8C1B6AE4u;
+    c->r[5] = 0x8C1B60D0u;
+    CALL(0x8C0C3C38u);
 }
 
 /* 0x8C0BD5A0 */
 void swd_load_texture(kr_ctx *c, uint32_t texture, uint32_t pixels, uint32_t kind, uint32_t width, uint32_t height) {
     ENTER(0x8c0bd5a0u);
+    FRAME(16);
     c->r[4] = texture;
     c->r[5] = width;
     c->r[6] = height;
@@ -122,9 +135,7 @@ void swd_load_texture(kr_ctx *c, uint32_t texture, uint32_t pixels, uint32_t kin
     CALL(0x8C0C1FA0u);                              /* makes room in the chip's memory */
     *EDIT(uint32_t, LAST_ERROR) = c->r[0];
     if (c->r[0]) {
-        c->r[4] = 0x8C1B6AE4u;
-        c->r[5] = 0x8C1B60D0u;
-        CALL(0x8C0C3C38u);                          /* how much there was, for somebody who looked into that */
+        swd_note_texture_memory(c);
         kr_trapa(c, 0u, 0x8C0BD5CAu);
     }
     c->r[4] = texture;
@@ -146,9 +157,6 @@ struct chunk {
     uint32_t kind;
     uint16_t width, height;                         /* `width` is how many colours a palette has. */
 };
-#define PICTURE_KIND   0x8C2EFDC8u                  /* uint32_t: how the last picture is without what fills it up, if it says so */
-#define PICTURE_WIDTH  0x8C2EFDD8u
-#define PICTURE_HEIGHT 0x8C29FDC0u
 enum { AFTER_HEADER = 16 };
 
 static int is(kr_ctx *c, uint32_t chunk, uint32_t name) {       /* memcmp */
@@ -244,8 +252,8 @@ uint32_t swd_pictures_in(kr_ctx *c, uint32_t file, uint32_t result, int32_t byte
     while (bytes > 0) {
         uint32_t at = file;
         if (file & 3u) {                            /* The header is read from the stack then, and the pixels, wrongly, too. */
-            swd_copy(c, c->r[15], file, AFTER_HEADER);
-            at = c->r[15];
+            swd_copy(c, IN_FRAME(0), file, AFTER_HEADER);
+            at = IN_FRAME(0);
         }
         struct chunk *k = EDIT(struct chunk, at);
         struct picture_in_file *p = EDIT(struct picture_in_file, result);
@@ -279,6 +287,7 @@ PORT(8c0bd160) { c->r[0] = swd_pictures_in(c, c->r[4], c->r[5], (int32_t)c->r[6]
 /* 0x8C0BD4A0 */
 void swd_first_picture_in(kr_ctx *c, uint32_t file, uint32_t result) {
     ENTER(0x8c0bd4a0u);
+    FRAME(36);
     begin_reading();
     for (;;) {
         const struct chunk *k = VIEW(struct chunk, file);
@@ -300,7 +309,7 @@ PORT(8c0bd4a0) { swd_first_picture_in(c, c->r[4], c->r[5]); }
 uint32_t swd_load_pictures(kr_ctx *c, uint32_t file, int32_t bytes, uint32_t palette, uint32_t colours, uint32_t textures) {
     static const struct costs costs = {34, 23, 12};
     ENTER(0x8c0bce40u);
-    FRAME(76);
+    FRAME(72);
     begin_reading();
     uint32_t count = 0;
     while (bytes > 0) {
@@ -316,10 +325,10 @@ uint32_t swd_load_pictures(kr_ctx *c, uint32_t file, int32_t bytes, uint32_t pal
             *EDIT(uint32_t, colours) = k->width;
             copy_colours(c, file + AFTER_HEADER, to, so_many);
         } else if (is(c, file, PVRT)) {
-            uint32_t texture = swd_next_texture(c), at = c->r[15];
+            uint32_t texture = swd_next_texture(c), at = IN_FRAME(0);
             swd_pictures_in(c, file, at, (int32_t)(k->bytes + 8u));
             const struct picture_in_file *p = VIEW(struct picture_in_file, at);
-            swd_load_texture(c, texture, p->pixels, p->kind, p->width, p->height);
+            ON_STACK(4) swd_load_texture(c, texture, p->pixels, p->kind, p->width, p->height);
             *EDIT(uint32_t, textures + 4u * count++) = texture;
             note_size(p->width, p->height);
         } else if (is(c, file, IMSZ)) {
@@ -337,15 +346,16 @@ PORT(8c0bce40) {
     *textures += 4u * c->r[0];                      /* The original counts with the argument itself. */
 }
 
-/* 0x8C0705C0: those that every arena uses */
-PORT(8c0705c0) {
+/* 0x8C0705C0: an XWAT in an arena's file (loading.c) */
+void swd_read_water(kr_ctx *c, uint32_t data, int32_t bytes) {
     ENTER(0x8c0705c0u);
-    swd_load_pictures(c, c->r[4], (int32_t)c->r[5], 0x8C1B60C8u, 0x8C1E8780u, 0x8C1B6260u);
+    FRAME(8);
+    swd_load_pictures(c, data, bytes, 0x8C1B60C8u, 0x8C1E8780u, 0x8C1B6260u);
 }
+PORT(8c0705c0) { swd_read_water(c, c->r[4], (int32_t)c->r[5]); }
 
 /* ---- descriptions to begin with ------------------------------------------------------------------------------------------------------ */
 
-enum { INVERSE_ALPHA = 6, ALPHA = 8, ALL = 10, NONE = 11 };     /* what is multiplied with a new colour, and with the old one */
 #define WHITE {1.0f, 1.0f, 1.0f, 1.0f}
 
 static void start_from(uint32_t at, const struct description *t) {
@@ -357,58 +367,62 @@ static void start_from(uint32_t at, const struct description *t) {
 }
 
 /* 0x8C0BD880, 0x8C0BD920, 0x8C0BD9C0 and 0x8C0BDB40: for what is solid, has holes, lets light through, and is flat on the screen */
-PORT(8c0bd880) {
+void swd_describe_solid(kr_ctx *c, uint32_t at) {
     static const struct description solid = {
         .set = 0x13F3FFFFu, .short_places = 1, .depth_test = 4, .culling = 2, .shading = 3, .blend_source = ALL, .blend_target = NONE,
         .clamp = 3, .filter = 1, .mipmap_bias = 4, .texture_effect = 1, .face = WHITE,
     };
     ENTER(0x8c0bd880u);
-    uint32_t at = c->r[4];
+    FRAME(8);
     start_from(at, &solid);
     swd_describe(c, at);
 }
+PORT(8c0bd880) { swd_describe_solid(c, c->r[4]); }
 void swd_describe_with_holes(kr_ctx *c, uint32_t at) {
     static const struct description with_holes = {
         .set = 0x17F3FFFFu, .short_places = 1, .depth_test = 4, .culling = 2, .shading = 3, .blend_source = ALL, .blend_target = NONE,
         .alpha = 1, .clamp = 3, .filter = 1, .mipmap_bias = 3, .texture_effect = 1, .face = WHITE,
     };
     ENTER(0x8c0bd920u);
+    FRAME(8);
     start_from(at, &with_holes);
     EDIT(struct description, at)->unknown_b0[1] = 0;
     swd_describe(c, at);
 }
 PORT(8c0bd920) { swd_describe_with_holes(c, c->r[4]); }
-PORT(8c0bd9c0) {
+void swd_describe_see_through(kr_ctx *c, uint32_t at) {
     static const struct description see_through = {
         .set = 0x13F3FFFFu, .list = 2, .short_places = 1, .depth_test = 6, .culling = 2, .shading = 2, .blend_source = NONE,
         .blend_target = INVERSE_ALPHA, .offset_colour = 1, .alpha = 1, .clamp = 3, .filter = 1, .mipmap_bias = 4, .texture_effect = 3,
         .face = WHITE,
     };
     ENTER(0x8c0bd9c0u);
-    uint32_t at = c->r[4];
+    FRAME(4);
     start_from(at, &see_through);
     swd_describe(c, at);
 }
-PORT(8c0bdb40) {
+PORT(8c0bd9c0) { swd_describe_see_through(c, c->r[4]); }
+void swd_describe_flat(kr_ctx *c, uint32_t at) {
     static const struct description flat = {
         .set = 0x13F3FFFFu, .list = 2, .depth_test = 7, .shading = 2, .no_depth_write = 1, .blend_source = ALPHA,
         .blend_target = INVERSE_ALPHA, .fog = 2, .alpha = 1, .clamp = 3, .filter = 1, .mipmap_bias = 4, .texture_effect = 3,
         .face = WHITE, .unknown_too = WHITE,
     };
     ENTER(0x8c0bdb40u);
-    uint32_t at = c->r[4];
+    FRAME(4);
     start_from(at, &flat);
     swd_describe(c, at);
 }
+PORT(8c0bdb40) { swd_describe_flat(c, c->r[4]); }
 
 /* 0x8C0BDA60: for the sprites of fonts: 0 and 1 cover what is behind them, 2 adds to it, and 3 makes it darker. */
-PORT(8c0bda60) {
+void swd_describe_letters(kr_ctx *c, uint32_t at, uint32_t how) {
     static const struct description sprites = {
         .set = 0x13F3FFFFu, .kind = 2, .list = 2, .short_places = 1, .depth_test = 7, .shading = 2, .no_depth_write = 1, .fog = 2,
         .alpha = 1, .mipmap_bias = 4, .texture_effect = 3, .palette = 240, .face = WHITE, .unknown_too = WHITE,
     };
     ENTER(0x8c0bda60u);
-    uint32_t at = c->r[4], how = c->r[5];
+    FRAME(8);
     struct description *d = EDIT(struct description, at);
     uint32_t source = d->blend_source, target = d->blend_target;
     start_from(at, &sprites);
@@ -417,38 +431,38 @@ PORT(8c0bda60) {
     swd_describe(c, at);
     d->header.words[3] |= 0x1E00000u;               /* the last of all palettes */
 }
+PORT(8c0bda60) { swd_describe_letters(c, c->r[4], c->r[5]); }
 
 /* 0x8C0BD640: what is behind everything has one colour: blue, green, red and alpha. */
 struct corner { uint32_t what; float x, y, z; argb colour; };
-PORT(8c0bd640) {
+void swd_fill_behind(kr_ctx *c, const uint8_t *colour) {
     ENTER(0x8c0bd640u);
-    const uint8_t *colour = kr_port_view(c->r[4], 4);
-    WITH_ROOM(room, 300) {
-        uint32_t corners = room + sizeof(struct description), places = corners + 96u;
-        swd_fill(c, room, 0, sizeof(struct description));
-        struct description *d = EDIT(struct description, room);
-        d->set = 0x13F3FF7Fu;
-        d->colour = 1;
-        d->depth_test = 4;
-        d->shading = 1;
-        d->blend_source = ALL;
-        d->fog = 2;
-        d->mipmap_bias = 4;
-        d->texture_effect = 1;
-        d->face = d->unknown_too = (argb)WHITE;
-        d->always_2 = 2;
-        swd_describe(c, room);
-        c->r[4] = room;
-        CALL(0x8C0C50C8u);
-        argb parts = {(float)colour[3] * 0.003921568859368563f, (float)colour[2] * 0.003921568859368563f,
-                      (float)colour[1] * 0.003921568859368563f, (float)colour[0] * 0.003921568859368563f};
-        struct corner *v = kr_port_edit(corners, 3 * sizeof(struct corner));
-        v[0] = (struct corner){VERTEX, 0.0f, 16.0f, 1.0000000116860974e-07f, parts};
-        v[1] = (struct corner){VERTEX, 639.0f, 16.0f, 1.0000000116860974e-07f, parts};
-        v[2] = (struct corner){LAST_VERTEX, 0.0f, 495.0f, 1.0000000116860974e-07f, parts};
-        for (uint32_t i = 0; i < 3; i++) *EDIT(uint32_t, places + 4u * i) = corners + 32u * i;
-        c->r[4] = places;
-        c->r[5] = 1;
-        CALL(0x8C0C51DCu);
-    }
+    FRAME(312);
+    uint32_t material = IN_FRAME(0), corners = material + sizeof(struct description), places = corners + 96u;
+    swd_fill(c, material, 0, sizeof(struct description));
+    struct description *d = EDIT(struct description, material);
+    d->set = 0x13F3FF7Fu;
+    d->colour = 1;
+    d->depth_test = 4;
+    d->shading = 1;
+    d->blend_source = ALL;
+    d->fog = 2;
+    d->mipmap_bias = 4;
+    d->texture_effect = 1;
+    d->face = d->unknown_too = (argb)WHITE;
+    d->always_2 = 2;
+    swd_describe(c, material);
+    c->r[4] = material;
+    CALL(0x8C0C50C8u);
+    argb parts = {(float)colour[3] * 0.003921568859368563f, (float)colour[2] * 0.003921568859368563f,
+                  (float)colour[1] * 0.003921568859368563f, (float)colour[0] * 0.003921568859368563f};
+    struct corner *v = kr_port_edit(corners, 3 * sizeof(struct corner));
+    v[0] = (struct corner){VERTEX, 0.0f, 16.0f, 1.0000000116860974e-07f, parts};
+    v[1] = (struct corner){VERTEX, 639.0f, 16.0f, 1.0000000116860974e-07f, parts};
+    v[2] = (struct corner){LAST_VERTEX, 0.0f, 495.0f, 1.0000000116860974e-07f, parts};
+    for (uint32_t i = 0; i < 3; i++) *EDIT(uint32_t, places + 4u * i) = corners + 32u * i;
+    c->r[4] = places;
+    c->r[5] = 1;
+    CALL(0x8C0C51DCu);
 }
+PORT(8c0bd640) { swd_fill_behind(c, kr_port_view(c->r[4], 4)); }

@@ -42,10 +42,11 @@ static uint32_t take_node(uint32_t thing) {
 }
 
 /* 0x8C079B60 and 0x8C079BA0: a spare node, and back again */
-PORT(8c079b60) {
+uint32_t swd_take_node(kr_ctx *c, uint32_t thing) {
     ENTER(0x8c079b60u);
-    c->r[0] = take_node(c->r[4]);
+    return take_node(thing);
 }
+PORT(8c079b60) { c->r[0] = swd_take_node(c, c->r[4]); }
 PORT(8c079ba0) {
     ENTER(0x8c079ba0u);
     swd_give_back(c->r[4]);
@@ -119,6 +120,7 @@ PORT(8c077800) { c->r[0] = swd_node_of(c, c->r[4], c->r[5]); }
 PORT(8c077820) { c->r[0] = node_numbered(c, c->r[4], (int32_t)c->r[5], c->r[6]); }
 uint32_t swd_node_numbered(kr_ctx *c, uint32_t list, int32_t number) {
     ENTER(0x8c077860u);
+    FRAME(4);
     return node_numbered(c, list, number, 0);
 }
 PORT(8c077860) { c->r[0] = swd_node_numbered(c, c->r[4], (int32_t)c->r[5]); }
@@ -127,11 +129,13 @@ PORT(8c077880) { c->r[0] = node_with_method(c, c->r[4], c->r[5]); }
 /* 0x8C0778C0, 0x8C0778E0 and 0x8C077900: the thing itself */
 uint32_t swd_numbered(kr_ctx *c, uint32_t list, int32_t number, uint32_t other_than) {
     ENTER(0x8c0778e0u);
+    FRAME(4);
     uint32_t node = node_numbered(c, list, number, other_than);
     return node ? THING_AT(node) : 0;
 }
 static uint32_t with_method(kr_ctx *c, uint32_t list, uint32_t method) {
     ENTER(0x8c077900u);
+    FRAME(4);
     uint32_t node = node_with_method(c, list, method);
     return node ? THING_AT(node) : 0;
 }
@@ -199,20 +203,21 @@ int32_t swd_send(kr_ctx *c, uint32_t object, uint32_t message, uint32_t argument
 }
 
 /* 0x8C078620: time has passed */
-PORT(8c078620) {
+void swd_tell_time(kr_ctx *c, uint32_t time) {
     ENTER(0x8c078620u);
-    uint32_t time = c->r[4];
+    FRAME(12);
     EACH_NODE(node, TOLD, 13) {
         uint32_t thing = THING_AT(node);
         if (!thing) return;
         swd_send(c, thing, TICK, time);
     }
 }
+PORT(8c078620) { swd_tell_time(c, c->r[4]); }
 
 /* 0x8C078660: the timers that are up by now */
-PORT(8c078660) {
+void swd_look_at_timers(kr_ctx *c, uint32_t now) {
     ENTER(0x8c078660u);
-    uint32_t now = c->r[4];
+    FRAME(24);
     while (VIEW(struct list, TIMERS)->last != TIMERS) {
         uint32_t node = VIEW(struct list, TIMERS)->first, thing = THING_AT(node);
         if (VIEW(struct node, node)->time > now || !thing) return;
@@ -222,10 +227,12 @@ PORT(8c078660) {
         if (VIEW(struct list, TIMERS)->last != TIMERS) SPEND(30);
     }
 }
+PORT(8c078660) { swd_look_at_timers(c, c->r[4]); }
 
 /* 0x8C0780A0: a new timer for an object, in so many frames */
 void swd_set_timer(kr_ctx *c, uint32_t object, uint32_t ticks) {
     ENTER(0x8c0780a0u);
+    FRAME(16);
     if (VIEW(struct object, object)->flags & HAS_TIMER) swd_remove(c, TIMERS, object);
     uint32_t node = take_node(object), time = ticks + *VIEW(uint32_t, NOW);
     EDIT(struct object, object)->flags |= HAS_TIMER;
@@ -253,47 +260,54 @@ static void leave(kr_ctx *c, uint32_t object, uint32_t flag, uint32_t list) {
 }
 void swd_no_timer(kr_ctx *c, uint32_t object) {
     ENTER(0x8c078060u);
+    FRAME(4);
     leave(c, object, HAS_TIMER, TIMERS);
 }
 PORT(8c078060) { swd_no_timer(c, c->r[4]); }
 void swd_is_told_now(kr_ctx *c, uint32_t object) {
     ENTER(0x8c077fa0u);
+    FRAME(4);
     EDIT(struct object, object)->flags |= IS_TOLD;
     swd_add(c, TOLD, object);
 }
 PORT(8c077fa0) { swd_is_told_now(c, c->r[4]); }
 void swd_is_not_told(kr_ctx *c, uint32_t object) {
     ENTER(0x8c077fc0u);
+    FRAME(4);
     leave(c, object, IS_TOLD, TOLD);
 }
 PORT(8c077fc0) { swd_is_not_told(c, c->r[4]); }
 void swd_moves_now(kr_ctx *c, uint32_t object) {
     ENTER(0x8c078000u);
+    FRAME(4);
     EDIT(struct object, object)->flags |= MOVES;
     swd_add(c, MOVING, object);
 }
 PORT(8c078000) { swd_moves_now(c, c->r[4]); }
 void swd_moves_no_more(kr_ctx *c, uint32_t object) {
     ENTER(0x8c078020u);
+    FRAME(4);
     leave(c, object, MOVES, MOVING);
 }
 PORT(8c078020) { swd_moves_no_more(c, c->r[4]); }
 
 /* 0x8C077960: tells everything in a list something, until one gives an answer. The game forgets to say what the answer of
  * an empty list is, so it is what the last one was. */
-static int32_t tell(kr_ctx *c, uint32_t list, uint32_t message, uint32_t argument) {
+int32_t swd_tell(kr_ctx *c, uint32_t list, uint32_t message, uint32_t argument) {
     ENTER(0x8c077960u);
+    FRAME(16);
     EACH_NODE(node, list, 28) {
         c->r[0] = (uint32_t)swd_send(c, THING_AT(node), message, argument);
         if (c->r[0]) break;
     }
     return (int32_t)c->r[0];
 }
-PORT(8c077960) { tell(c, c->r[4], c->r[5], c->r[6]); }
+PORT(8c077960) { swd_tell(c, c->r[4], c->r[5], c->r[6]); }
 
 /* 0x8C0779C0: calls a routine for every node, until it returns something */
 static uint32_t call_for_each(kr_ctx *c, uint32_t list, uint32_t routine, uint32_t argument) {
     ENTER(0x8c0779c0u);
+    FRAME(16);
     EACH_NODE(node, list, 8) {
         c->r[4] = node;
         c->r[5] = argument;
@@ -309,6 +323,7 @@ PORT(8c0779c0) { c->r[0] = call_for_each(c, c->r[4], c->r[5], c->r[6]); }
 /* 0x8C0783C0, 0x8C078420 and 0x8C0784A0: the node of a thing, the thing with a number, and the one with a method */
 static uint32_t tree_node_of(kr_ctx *c, uint32_t tree, uint32_t thing) {
     ENTER(0x8c0783c0u);
+    FRAME(12);
     for (;; tree = VIEW(struct tree, tree)->high) {
         if (VIEW(struct tree, tree)->kind == LEAF) return swd_node_of(c, LEAF_LIST(tree), thing);
         uint32_t node = tree_node_of(c, VIEW(struct tree, tree)->low, thing);
@@ -318,6 +333,7 @@ static uint32_t tree_node_of(kr_ctx *c, uint32_t tree, uint32_t thing) {
 }
 static uint32_t tree_numbered(kr_ctx *c, uint32_t tree, int32_t number, uint32_t other_than) {
     ENTER(0x8c078420u);
+    FRAME(16);
     for (;; tree = VIEW(struct tree, tree)->high) {
         if (VIEW(struct tree, tree)->kind == LEAF) return swd_numbered(c, LEAF_LIST(tree), number, other_than);
         uint32_t thing = tree_numbered(c, VIEW(struct tree, tree)->low, number, other_than);
@@ -327,6 +343,7 @@ static uint32_t tree_numbered(kr_ctx *c, uint32_t tree, int32_t number, uint32_t
 }
 static uint32_t tree_with_method(kr_ctx *c, uint32_t tree, uint32_t method) {
     ENTER(0x8c0784a0u);
+    FRAME(12);
     for (;; tree = VIEW(struct tree, tree)->high) {
         if (VIEW(struct tree, tree)->kind == LEAF) return with_method(c, LEAF_LIST(tree), method);
         uint32_t thing = tree_with_method(c, VIEW(struct tree, tree)->low, method);
@@ -341,12 +358,14 @@ PORT(8c0784a0) { c->r[0] = tree_with_method(c, c->r[4], c->r[5]); }
 /* 0x8C078500 and 0x8C078580: tell() and call_for_each() for a tree */
 static int32_t tell_tree(kr_ctx *c, uint32_t tree, uint32_t message, uint32_t argument) {
     ENTER(0x8c078500u);
+    FRAME(24);
     const struct tree *t = VIEW(struct tree, tree);
-    if (t->kind == LEAF) return tell(c, LEAF_LIST(tree), message, argument);
+    if (t->kind == LEAF) return swd_tell(c, LEAF_LIST(tree), message, argument);
     return tell_tree(c, t->low, message, argument) || tell_tree(c, VIEW(struct tree, tree)->high, message, argument);
 }
 static uint32_t call_for_each_in_tree(kr_ctx *c, uint32_t tree, uint32_t routine, uint32_t argument) {
     ENTER(0x8c078580u);
+    FRAME(20);
     const struct tree *t = VIEW(struct tree, tree);
     if (t->kind == LEAF) return call_for_each(c, LEAF_LIST(tree), routine, argument);
     uint32_t result = call_for_each_in_tree(c, t->low, routine, argument);
@@ -371,6 +390,7 @@ static uint32_t in_box(kr_ctx *c, uint32_t list, int32_t from, int32_t to, const
 }
 static uint32_t in_box_in_tree(kr_ctx *c, uint32_t tree, int32_t from, int32_t to, const struct limits *b) {
     ENTER(0x8c078c00u);
+    FRAME(24);
     const struct tree *t = VIEW(struct tree, tree);
     uint32_t kind = t->kind, thing = 0;
     int32_t at = t->at;
@@ -391,6 +411,7 @@ PORT(8c078c00) {
 /* 0x8C0789C0 */
 uint32_t swd_node_anywhere(kr_ctx *c, uint32_t thing) {
     ENTER(0x8c0789c0u);
+    FRAME(8);
     uint32_t node = swd_node_of(c, ALL, thing), tree = *VIEW(uint32_t, TREE);
     return node || !tree ? node : tree_node_of(c, tree, thing);
 }
@@ -399,11 +420,13 @@ PORT(8c0789c0) { c->r[0] = swd_node_anywhere(c, c->r[4]); }
 /* 0x8C078A20: only in the tree, and 0x8C078A80 */
 uint32_t swd_numbered_in_tree(kr_ctx *c, int32_t number) {
     ENTER(0x8c078a20u);
+    FRAME(4);
     return tree_numbered(c, *VIEW(uint32_t, TREE), number, 0);
 }
 PORT(8c078a20) { c->r[0] = swd_numbered_in_tree(c, (int32_t)c->r[4]); }
 uint32_t swd_numbered_anywhere(kr_ctx *c, int32_t number) {
     ENTER(0x8c078a80u);
+    FRAME(8);
     uint32_t thing = swd_numbered(c, ALL, number, 0);
     return thing ? thing : tree_numbered(c, *VIEW(uint32_t, TREE), number, 0);
 }

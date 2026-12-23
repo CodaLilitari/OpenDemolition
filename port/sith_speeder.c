@@ -100,6 +100,7 @@ static int32_t hit(kr_ctx *c, uint32_t saber, uint32_t contact) {
 /* 0x8C0B8240: `argument` is the vehicle, when it begins. */
 static int32_t saber(kr_ctx *c, uint32_t object, uint32_t message, uint32_t argument) {
     ENTER(0x8c0b8240u);
+    FRAME(24);
     switch (message) {
     case HOW_LARGE:
         return sizeof(struct shot);
@@ -136,6 +137,7 @@ static void begin(kr_ctx *c, uint32_t vehicle) {
 /* 0x8C0B8580 */
 static int32_t sith_speeder(kr_ctx *c, uint32_t vehicle, uint32_t message, uint32_t argument) {
     ENTER(0x8c0b8580u);
+    FRAME(16);
     const struct vehicle *v = VIEW(struct vehicle, vehicle);
     switch (message) {
     case MAKE:

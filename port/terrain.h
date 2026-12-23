@@ -5,13 +5,16 @@
 #ifndef SWD_TERRAIN_H
 #define SWD_TERRAIN_H
 
-#include "maths.h"
+#include "graphics.h"
 
 #include <stddef.h>
 
 #define BLOCKS       0x8C1F6580u                    /* [x / 64][z / 64], with a border of flat blocks */
 #define LIQUID       0x8C1F1A70u                    /* the height of water or lava, */
 #define LIQUID_END   0x8C1EC9E4u                    /* and there is none beyond this z */
+
+void swd_clear_map(kr_ctx *c);                      /* no arena yet: the same flat block everywhere */
+void swd_free_blocks(kr_ctx *c);                    /* gives back those of the last arena */
 
 /* Which part of the map belongs to the arena: floats */
 #define CLIPPED     0x8C1F1A60u                     /* uint32_t: 1 if only what players can see from there is to be drawn */
@@ -22,17 +25,23 @@
 
 /* A kind of ground */
 struct ground {
-    uint32_t unknown[4];
-    uint8_t texture;
-    uint8_t unknown_too[7];
-    int16_t what;                                   /* 0, or something that happens to vehicles there */
-    int16_t soft;                                   /* A slope of it is no wall. */
-    uint8_t unknown_three[2];
+    uint16_t corners[4][2];                         /* of its tile: how far down its texture, and how far across */
+    uint16_t texture;                               /* which one it is on */
+    union {
+        int16_t numbers[6];
+        struct {
+            int16_t unknown[3];
+            int16_t what;                           /* 0, or something that happens to vehicles there */
+            int16_t soft;                           /* A slope of it is no wall. */
+            int16_t unknown_too;
+        };
+    };
     int16_t flags;                                  /* 1: a hole, 2: folded along the other diagonal, 4: nothing below */
     uint32_t turn;
-    uint32_t unknown_four[4];
+    argb colour;                                    /* up to 255 */
 };
 _Static_assert(sizeof(struct ground) == 52 && offsetof(struct ground, flags) == 30, "a kind of ground");
+#define GROUNDS     0x8C1F2AC0u                     /* struct ground[256] */
 #define GROUND_EDGE 7                               /* what: the end of the arena */
 
 /* A cell's word */
@@ -77,5 +86,17 @@ void swd_copy_ground(kr_ctx *c, uint32_t place, uint32_t piece);        /* int16
 void swd_set_water(kr_ctx *c, float height, float end);                 /* from the bottom of the map up, and how far in z (water.c) */
 void swd_draw_water(kr_ctx *c);
 #define NO_GROUND 47.96875f                         /* how far down it goes where there is none */
+
+/* What it is drawn with (surface.c) */
+#define TILE_SIZE     0x8C1F1A48u                   /* uint16_t: how many pixels one kind's picture has in each direction */
+#define TEXTURES      0x8C1F8250u                   /* uint32_t[]: struct texture */
+#define TEXTURE_COUNT 0x8C1F1A6Cu
+#define FIRST_COLOUR  0x8C1EC9F0u                   /* int32_t: of their palette */
+#define ALL_TURNED    0x8C1F902Cu                   /* uint16_t[8][4][2]: the corners of a tile that is a texture of its own, for */
+                                                    /* each way round */
+#define ALL_SHADES    0x8C1F7FC0u                   /* uint32_t[32]: colours, from the darkest to the lightest, */
+#define SHADES_OF_GROUND 0x8C1F96B0u                /* struct shade[32]: and the same once more */
+struct shade { argb parts; uint32_t colour, unused[3]; };                       /* parts: up to 255 */
+static inline const struct shade *swd_shade(uint32_t which) { return VIEW(struct shade, SHADES_OF_GROUND + 32u * which); }
 
 #endif

@@ -8,6 +8,7 @@
  * SPDX-License-Identifier: Apache-2.0 (with the project's AI Attribution Addendum)
  */
 #include "swd_port.h"
+#include "match.h"
 #include "objects.h"
 #include "ways.h"
 
@@ -72,6 +73,7 @@ PORT(8c07d520) { c->r[0] = swd_way_at(c, kr_f(c, 4), kr_f(c, 5)); }
 /* 0x8C07D580: gives all quarters another value that touch a part of the map */
 static void set_value(kr_ctx *c, const struct area *a, uint32_t value, uint32_t square, int32_t x, int32_t z, int32_t size) {
     ENTER(0x8c07d580u);
+    FRAME(44);
     int32_t half = size >> 1;
     for (uint32_t which = 0; which < 4; which++) {
         int32_t at_x = which & 1 ? x + half : x, at_z = which & 2 ? z + half : z;
@@ -88,6 +90,7 @@ PORT(8c07d580) {
 }
 void swd_set_ways(kr_ctx *c, const struct area *a, uint32_t value) {
     ENTER(0x8c07d6e0u);
+    FRAME(12);
     set_value(c, a, value, *VIEW(uint32_t, MAP), 0, 0, 1 << MAP_BITS);
 }
 PORT(8c07d6e0) { swd_set_ways(c, VIEW(struct area, c->r[4]), c->r[5]); }
@@ -95,6 +98,7 @@ PORT(8c07d6e0) { swd_set_ways(c, VIEW(struct area, c->r[4]), c->r[5]); }
 /* 0x8C07D780 and 0x8C07D7E0: look at every square, and do nothing with it */
 static void look_at_all(kr_ctx *c, uint32_t square) {
     ENTER(0x8c07d780u);
+    FRAME(32);
     for (uint32_t which = 0; which < 4; which++) {
         if (which) SPEND(13);
         uint16_t value = *quarter(square, which);
@@ -102,10 +106,12 @@ static void look_at_all(kr_ctx *c, uint32_t square) {
     }
 }
 PORT(8c07d780) { look_at_all(c, c->r[4]); }
-PORT(8c07d7e0) {
+void swd_look_over_ways(kr_ctx *c) {
     ENTER(0x8c07d7e0u);
+    FRAME(4);
     look_at_all(c, *VIEW(uint32_t, MAP));
 }
+PORT(8c07d7e0) { swd_look_over_ways(c); }
 
 /* ---- steps ------------------------------------------------------------------------------------------------------- */
 
@@ -187,6 +193,7 @@ static uint32_t on_side(kr_ctx *c, uint32_t step, uint16_t side, uint32_t list) 
 /* 0x8C07DA40: a list of the quarters one can go to */
 static uint32_t neighbours(kr_ctx *c, uint32_t step) {
     ENTER(0x8c07da40u);
+    FRAME(36);
     const struct step *s = VIEW(struct step, step);
     uint32_t list = 0, sides = value_of(s);
     if (!sides) sides = WEST_SIDE | EAST_SIDE | SOUTH_SIDE | NORTH_SIDE;
@@ -240,6 +247,7 @@ PORT(8c07d840) { unmark(c, c->r[4]); }
 /* 0x8C07DD00: what it takes at least from the middle of a step to a place */
 static int32_t at_least(kr_ctx *c, uint32_t step, int32_t x, int32_t z) {
     ENTER(0x8c07dd00u);
+    FRAME(8);
     const struct step *s = VIEW(struct step, step);
     int32_t half = (1 << s->bits) / 2, by_x = s->x + half - x, by_z = s->z + half - z;
     return whole(swd_root(c, (float)(by_x * by_x + by_z * by_z))) * 128;
@@ -256,6 +264,7 @@ static uint32_t open_step_at(kr_ctx *c, const vector *place) {
 }
 static uint32_t begin_search(kr_ctx *c, const vector *from, const vector *to) {
     ENTER(0x8c07dd60u);
+    FRAME(24);
     *EDIT(uint32_t, FREE_STEPS) = FIRST_STEP;
     for (uint32_t i = 0; i < STEPS; i++) {
         uint32_t step = FIRST_STEP + i * sizeof(struct step);
@@ -289,6 +298,7 @@ static int same_quarter(uint32_t a, uint32_t b) {
 enum { ALL_OR_NOTHING = 1, COUNT_STEPS = 2 };       /* how: a part of a way will not do; `limit` is steps, not time */
 static int32_t search(kr_ctx *c, uint32_t limit, uint32_t how) {
     ENTER(0x8c07de60u);
+    FRAME(40);
     uint32_t start = swd_timer(c), to_do = *VIEW(uint32_t, TO_DO), was_there = 0, goal = *VIEW(uint32_t, GOAL);
     int32_t result = -1;
     while (to_do) {
@@ -361,6 +371,7 @@ PORT(8c07de60) { c->r[0] = (uint32_t)search(c, c->r[4], c->r[5]); }
 struct way_point { uint16_t x, z; };
 static uint32_t make_way(kr_ctx *c, const vector *to) {
     ENTER(0x8c07e080u);
+    FRAME(32);
     uint32_t step = *VIEW(uint32_t, TO_DO), count = 0;
     for (uint32_t s = VIEW(struct step, step)->from; s; s = VIEW(struct step, s)->from) {
         if (count) SPEND(4);
@@ -385,6 +396,7 @@ PORT(8c07e080) { c->r[0] = make_way(c, VIEW(vector, c->r[4])); }
 /* 0x8C07E1A0: all of it. Returns the way, or 0. */
 uint32_t swd_find_way(kr_ctx *c, const vector *from, const vector *to, uint32_t limit, uint32_t how) {
     ENTER(0x8c07e1a0u);
+    FRAME(20);
     if (!begin_search(c, from, to)) return 0;
     int32_t result = search(c, limit, how);
     unmark(c, *VIEW(uint32_t, TO_DO));
@@ -396,10 +408,10 @@ PORT(8c07e1a0) { c->r[0] = swd_find_way(c, VIEW(vector, c->r[4]), VIEW(vector, c
 /* ---- going along one ------------------------------------------------------------------------------------------------ */
 
 /* 0x8C092540: where the game must always go the same way, it does not look at the clock. */
-#define MUST_REPEAT 0x8C1E94F0u                     /* uint32_t */
 static uint32_t find_soon(kr_ctx *c, const vector *from, const vector *to, uint32_t limit, uint32_t how) {
     ENTER(0x8c092540u);
-    int repeats = *VIEW(uint32_t, MUST_REPEAT) != 0;
+    FRAME(4);
+    int repeats = *VIEW(uint32_t, RECORDED) != 0;
     return swd_find_way(c, from, to, repeats ? limit >> 11 : limit, repeats ? how | COUNT_STEPS : how);
 }
 PORT(8c092540) { c->r[0] = find_soon(c, VIEW(vector, c->r[4]), VIEW(vector, c->r[5]), c->r[6], c->r[7]); }
@@ -407,6 +419,7 @@ PORT(8c092540) { c->r[0] = find_soon(c, VIEW(vector, c->r[4]), VIEW(vector, c->r
 /* 0x8C0922A0: has these points from now on. Returns whether there are any. */
 static int32_t set_points(kr_ctx *c, uint32_t way, uint32_t points) {
     ENTER(0x8c0922a0u);
+    FRAME(12);
     struct way *w = EDIT(struct way, way);
     if (w->points) swd_free(c, w->points);
     w->points = points;
@@ -423,6 +436,7 @@ PORT(8c0922a0) { c->r[0] = (uint32_t)set_points(c, c->r[4], c->r[5]); }
 /* 0x8C092300: goes to a place from now on, straight on if there is no way */
 void swd_new_way(kr_ctx *c, uint32_t way, const vector *from, const vector *to, uint32_t limit, uint32_t how) {
     ENTER(0x8c092300u);
+    FRAME(12);
     if (set_points(c, way, find_soon(c, from, to, limit, how))) return;
     struct way *w = EDIT(struct way, way);
     w->x = to->x;
@@ -435,6 +449,7 @@ PORT(8c092300) {
 /* 0x8C092340 */
 void swd_forget_way(kr_ctx *c, uint32_t way) {
     ENTER(0x8c092340u);
+    FRAME(8);
     struct way *w = EDIT(struct way, way);
     if (!w->points) return;
     swd_free(c, w->points);
@@ -451,6 +466,7 @@ static uint32_t next_point(struct way *w) {
  * the wrong half of a point, so it finds none, and a point behind a link is 32,768 too far to the east. */
 int32_t swd_follow_way(kr_ctx *c, uint32_t object, uint32_t way, float near) {
     ENTER(0x8c092360u);
+    FRAME(32);
     const matrix *at = &VIEW(struct object, object)->at;
     struct way *w = EDIT(struct way, way);
     if (w->state == 2) near = 1.0f;
@@ -472,6 +488,7 @@ PORT(8c092360) { c->r[0] = (uint32_t)swd_follow_way(c, c->r[4], c->r[5], kr_f(c,
 /* 0x8C092480: when it goes on to the next point, it still looks at the last one for this time. */
 int32_t swd_follow_way_in_world(kr_ctx *c, uint32_t object, uint32_t way, float near) {
     ENTER(0x8c092480u);
+    FRAME(4);
     const matrix *at = &VIEW(struct object, object)->at;
     struct way *w = EDIT(struct way, way);
     float x = w->x - at->m[12], z = w->z - at->m[14];

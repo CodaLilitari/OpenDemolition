@@ -23,6 +23,7 @@
 /* 0x8C09E320: a ring on the water */
 static uint32_t ring(kr_ctx *c, uint32_t kit, const vector *place, uint32_t piece) {
     ENTER(0x8c09e320u);
+    FRAME(12);
     uint32_t object = swd_make(c, kit, piece, sizeof(struct object), WITH_MOVEMENT);
     struct object *o = EDIT(struct object, object);
     o->kind = 7;
@@ -49,6 +50,7 @@ static void lie_flat(kr_ctx *c, uint32_t ring) {                /* turned any wa
 /* 0x8C09E3A0: a drop that flies up. `place` is how far in a tick. */
 static int32_t drop(kr_ctx *c, uint32_t drop, uint32_t message, uint32_t ticks) {
     ENTER(0x8c09e3a0u);
+    FRAME(44);
     struct object *d = EDIT(struct object, drop);
     if (message == TICK) {
         vector *at = swd_at(drop);
@@ -113,6 +115,7 @@ static void struggle(kr_ctx *c, uint32_t vehicle) {
 }
 static int32_t swamp(kr_ctx *c, uint32_t swamp, uint32_t message, uint32_t ticks) {
     ENTER(0x8c09e460u);
+    FRAME(104);
     struct swamp *s = EDIT(struct swamp, swamp);
     uint32_t vehicle = s->is.others[0];
     if (message != TICK) return 0;
@@ -182,6 +185,7 @@ static void is_in_swamp(kr_ctx *c, uint32_t vehicle) {
 }
 PORT(8c09e940) {
     ENTER(0x8c09e940u);
+    FRAME(24);
     uint32_t arena = c->r[4], message = c->r[5], argument = c->r[6];
     if (message == MAKE) {
         swd_set_water(c, 4.21875f, 32767.0f);
@@ -204,6 +208,7 @@ static const struct passes UNDER_THE_ROOTS = {
 PORT(8c09ed60) { c->r[0] = (uint32_t)swd_pass(c, &UNDER_THE_ROOTS, c->r[4], c->r[5]); }
 PORT(8c09efe0) {
     ENTER(0x8c09efe0u);
+    FRAME(228);
     swd_two_gates(c, c->r[4], c->r[5], c->r[6], &UNDER_THE_ROOTS, 97, 512, 1);
     c->r[0] = 0;
 }
@@ -211,6 +216,7 @@ PORT(8c09efe0) {
 /* 0x8C09EB20: the stations: number 33 gives energy. Their lamps are a part of them. */
 static int32_t station(kr_ctx *c, uint32_t station, uint32_t message, uint32_t argument) {
     ENTER(0x8c09eb20u);
+    FRAME(32);
     static const struct station_costs costs = {.same = 36, .burst = 18, .used = 0, .other = 0};
     struct station *s = message == HOW_LARGE ? NULL : EDIT(struct station, station);
     uint32_t energy = s && s->is.number == 33;
@@ -285,6 +291,7 @@ static void hunt(kr_ctx *c, uint32_t bat, struct bat *b) {
 }
 static int32_t bat(kr_ctx *c, uint32_t bat, uint32_t message, uint32_t argument) {
     ENTER(0x8c09f3c0u);
+    FRAME(244);
     struct bat *b = EDIT(struct bat, bat);
     if (message == TICK) {
         vector *at = swd_at(bat);
@@ -318,13 +325,11 @@ static int32_t bat(kr_ctx *c, uint32_t bat, uint32_t message, uint32_t argument)
             return 0;
         }
         matrix m;
-        vector place;
         swd_copy_blocks(c, &m, VIEW(matrix, swd_in_world(c, bat)), 4);
         vector push = {m.m[8] * 0.0625f, m.m[9] * 0.0625f, m.m[10] * 0.0625f};
-        WITH_ROOM(room, sizeof(struct touch)) {
-            swd_find_touch_of_other(c, bat, t, room);
-            place = VIEW(struct touch, room)->place;
-        }
+        uint32_t touch = IN_FRAME(12);
+        swd_find_touch_of_other(c, bat, t, touch);
+        vector place = VIEW(struct touch, touch)->place;
         swd_place(c, &other->at, &place, &place);
         swd_push_in_world(c, t->other, &push, &place);
         if (other->number < 0) swd_rumble_once(c, ~other->number, 20);
@@ -344,6 +349,7 @@ PORT(8c09f3c0) { c->r[0] = (uint32_t)bat(c, c->r[4], c->r[5], c->r[6]); }
 /* 0x8C09F940: the hive. Three come out of it when it is gone. */
 PORT(8c09f940) {
     ENTER(0x8c09f940u);
+    FRAME(48);
     uint32_t hive = c->r[4], message = c->r[5], argument = c->r[6];
     struct object *h = EDIT(struct object, hive);
     if (message == BEGIN) {
@@ -407,6 +413,7 @@ static void begin_flying(kr_ctx *c, uint32_t bat, struct flying_bat *b) {
 }
 static int32_t flying_bat(kr_ctx *c, uint32_t bat, uint32_t message) {
     ENTER(0x8c0a05a0u);
+    FRAME(108);
     if (message == HOW_LARGE) return sizeof(struct flying_bat);
     struct flying_bat *b = EDIT(struct flying_bat, bat);
     if (message == TICK) {
@@ -436,6 +443,7 @@ PORT(8c0a05a0) { c->r[0] = (uint32_t)flying_bat(c, c->r[4], c->r[5]); }
 /* 0x8C09FB80: the shield that shows for a moment */
 static int32_t shield(kr_ctx *c, uint32_t shield, uint32_t message) {
     ENTER(0x8c09fb80u);
+    FRAME(8);
     if (message != REACHED) return 0;
     EDIT(struct object, swd_parent(c, shield))->flags &= ~(uint32_t)TOUCHES_SOMETHING;
     swd_stop_sound(c, VIEW(struct object, shield)->sound);
@@ -448,6 +456,7 @@ PORT(8c09fb80) { c->r[0] = (uint32_t)shield(c, c->r[4], c->r[5]); }
 /* 0x8C09FBE0: shows it, towards a place that is seen from the dwelling */
 static void show_shield(kr_ctx *c, uint32_t dwelling, const vector *from, uint32_t piece) {
     ENTER(0x8c09fbe0u);
+    FRAME(68);
     static const vector size = {5.0f, 7.0f, 5.0f};
     struct object *d = EDIT(struct object, dwelling);
     if (d->flags & TOUCHES_SOMETHING) {
@@ -475,6 +484,7 @@ PORT(8c09fbe0) { show_shield(c, c->r[4], VIEW(vector, c->r[5]), c->r[6] & 0xFFFF
 /* 0x8C09FD40: what guns fire at it flies back to who has fired it. */
 PORT(8c09fd40) {
     ENTER(0x8c09fd40u);
+    FRAME(76);
     uint32_t dwelling = c->r[4];
     const struct contact *t = c->r[5] == TOUCHES ? VIEW(struct contact, c->r[6]) : NULL;
     if (t && VIEW(struct object, t->other)->kind == A_SHOT && swd_is_zone(t->bounds)) {
@@ -525,12 +535,11 @@ static void creature_hits(kr_ctx *c, uint32_t creature, struct animal *k, const 
     matrix m;
     swd_copy_blocks(c, &m, VIEW(matrix, swd_in_world(c, creature)), 4);
     float up = k->is.phase == 0 ? -0.052083336f : -0.013020834f;
-    WITH_ROOM(room, sizeof(struct touch)) {         /* Nothing comes of this place. */
-        swd_find_touch_of_other(c, creature, t, room);
-        vector place = VIEW(struct touch, room)->place;
-        place = (vector){place.x * 0.5f, place.y * 0.5f, place.z * 0.5f};
-        swd_place(c, &v->is.at, &place, &place);
-    }
+    uint32_t touch = IN_FRAME(60);
+    swd_find_touch_of_other(c, creature, t, touch);
+    vector place = VIEW(struct touch, touch)->place;
+    place = (vector){place.x * 0.5f, place.y * 0.5f, place.z * 0.5f};
+    swd_place(c, &v->is.at, &place, &place);        /* Nothing comes of this place. */
     v->speed.y += up;
     if (k->is.phase) return;
     if (v->is.number < 0) swd_rumble_once(c, ~v->is.number, 20);
@@ -567,6 +576,7 @@ static void begin_creature(kr_ctx *c, uint32_t creature, struct animal *k) {
 /* 0x8C09FEE0 */
 static int32_t creature(kr_ctx *c, uint32_t creature, uint32_t message, uint32_t argument) {
     ENTER(0x8c09fee0u);
+    FRAME(320);
     struct animal *k = message == HOW_LARGE ? NULL : EDIT(struct animal, creature);
     switch (message) {
     case TICK:
@@ -606,6 +616,7 @@ PORT(8c09fee0) { c->r[0] = (uint32_t)creature(c, c->r[4], c->r[5], c->r[6]); }
 /* 0x8C0A08E0: a wreck of an A-wing. Three weapons fly out of it. */
 PORT(8c0a08e0) {
     ENTER(0x8c0a08e0u);
+    FRAME(36);
     uint32_t wing = c->r[4], message = c->r[5], argument = c->r[6];
     if (message != WRECKED) {
         swd_usual_target(c, wing, message, argument);
@@ -628,6 +639,7 @@ PORT(8c0a08e0) {
 /* 0x8C0A0A20: a tree, 100 to 105. When it falls, what has the number 29 farther on goes with it. */
 PORT(8c0a0a20) {
     ENTER(0x8c0a0a20u);
+    FRAME(8);
     uint32_t tree = c->r[4], message = c->r[5], argument = c->r[6];
     if (message != WRECKED) {
         swd_usual_target(c, tree, message, argument);

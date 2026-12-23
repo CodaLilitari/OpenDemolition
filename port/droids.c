@@ -34,6 +34,7 @@ _Static_assert(sizeof(struct floating) == 208 && sizeof(struct walking) == 204, 
 /* 0x8C07BF40: the one that lies most straight away from somebody */
 static uint32_t away_from(kr_ctx *c, uint32_t list, uint32_t flags, const vector *place, const vector *other) {
     ENTER(0x8c07bf40u);
+    FRAME(80);
     uint32_t result = 0;
     vector away = {place->x - other->x, place->y - other->y, place->z - other->z}, to;
     float most = 0.0f;
@@ -141,6 +142,7 @@ static void end(kr_ctx *c, uint32_t droid, uint32_t trip) {
 
 static int32_t floating(kr_ctx *c, uint32_t droid, uint32_t message, uint32_t argument) {
     ENTER(0x8c07c020u);
+    FRAME(48);
     struct floating *f = EDIT(struct floating, droid);
     uint32_t trip = droid + (uint32_t)offsetof(struct floating, trip);
     switch (message) {
@@ -183,6 +185,7 @@ PORT(8c07c020) { c->r[0] = (uint32_t)floating(c, c->r[4], c->r[5], c->r[6]); }
 
 static int32_t walking(kr_ctx *c, uint32_t droid, uint32_t message, uint32_t argument) {
     ENTER(0x8c07c4e0u);
+    FRAME(44);
     struct walking *w = EDIT(struct walking, droid);
     uint32_t trip = droid + (uint32_t)offsetof(struct walking, trip), place = place_address(droid);
     switch (message) {
@@ -211,7 +214,7 @@ static int32_t walking(kr_ctx *c, uint32_t droid, uint32_t message, uint32_t arg
         if (!by) return 0;
         EDIT(struct vehicle, by)->final_blows++;
         swd_hide_from_all(c, droid);
-        if (*VIEW(uint32_t, OPTIONS) & 0x800000u) {
+        if (*VIEW(uint32_t, OPTIONS) & OPTION_GUNGANS_BURST) {
             swd_flash(c, place_address(droid), 0x2FFFFFFu);
             swd_play(c, sounds_of(droid), 2, 0x3C0000u, place);
             swd_delete_anywhere(c, droid);

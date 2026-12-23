@@ -8,10 +8,11 @@
  * SPDX-License-Identifier: Apache-2.0 (with the project's AI Attribution Addendum)
  */
 #include "swd_port.h"
+#include "frame.h"
+#include "match.h"
 #include "text.h"
 
 enum { LEFT = 0, RIGHT = 1, MIDDLE = 2 };           /* align: what of a line is at its place */
-enum { IN_PAIRS = 4 };                              /* flags: outside of here its places and widths are in pairs of pixels */
 
 enum {
     COLOUR = 1,                                     /* and three bytes */
@@ -29,11 +30,7 @@ enum {
 };
 #define BYTES_AFTER   0x8C0E557Cu                   /* uint8_t[32]: how many of the bytes behind each of these belong to it */
 
-#define FACE          0x8C1B7BC0u                   /* struct description: for fonts of no known kind, and for lines */
-#define PALETTE       0x8C1B8660u                   /* int32_t: in colours */
-#define RULE_HEADER   0x8C1B80D0u                   /* 32 bytes: for lines */
-#define TOP           0x8C0E559Cu                   /* float: nothing of a letter shows above this */
-#define IN_WINDOW     0x8C0E540Au                   /* uint8_t: places are counted from the corner of a player's window */
+#define FACE          OF_FONTS                      /* struct description: for fonts of no known kind, and for lines */
 #define IN_FRONT      5120.0f
 
 static uint8_t byte_at(uint32_t at) { return *VIEW(uint8_t, at); }
@@ -51,7 +48,7 @@ static uint32_t width_of(const struct font *f, uint32_t advanced, const struct l
 }
 
 /* 0x8C056100: of what comes before anything but letters and colours */
-static uint32_t width_ahead(kr_ctx *c, const struct font *f, uint32_t text) {
+uint32_t swd_width_ahead(kr_ctx *c, const struct font *f, uint32_t text) {
     ENTER(0x8c056100u);
     if (!text) return 0;
     uint8_t first = VIEW(struct font_file, f->file)->first;
@@ -69,10 +66,10 @@ static uint32_t width_ahead(kr_ctx *c, const struct font *f, uint32_t text) {
     }
     return width_of(f, advanced, last);
 }
-PORT(8c056100) { c->r[0] = width_ahead(c, VIEW(struct font, c->r[4]), c->r[5]); }
+PORT(8c056100) { c->r[0] = swd_width_ahead(c, VIEW(struct font, c->r[4]), c->r[5]); }
 
 /* 0x8C056020: of the whole first line */
-static uint32_t line_width(kr_ctx *c, const struct font *f, uint32_t text) {
+uint32_t swd_line_width(kr_ctx *c, const struct font *f, uint32_t text) {
     ENTER(0x8c056020u);
     if (!text) return 0;
     uint8_t first = VIEW(struct font_file, f->file)->first;
@@ -90,7 +87,7 @@ static uint32_t line_width(kr_ctx *c, const struct font *f, uint32_t text) {
     }
     return width_of(f, advanced, last);
 }
-PORT(8c056020) { c->r[0] = line_width(c, VIEW(struct font, c->r[4]), c->r[5]); }
+PORT(8c056020) { c->r[0] = swd_line_width(c, VIEW(struct font, c->r[4]), c->r[5]); }
 
 /* 0x8C0561A0: breaks a text into lines of a width. Returns how many it became. */
 uint32_t swd_break_lines(kr_ctx *c, const struct font *f, uint32_t text, uint32_t result, int32_t width) {
@@ -160,8 +157,9 @@ struct sprite_rest { float c_y, c_depth, d_x, d_y; uint32_t unused, a, b, c; };
 struct patch { float u, v, width, height; };        /* of a texture, from 0 to 255 */
 static void make_letter(kr_ctx *c, uint32_t queue, struct patch p, float x, float y, float width, float height) {
     ENTER(0x8c0562c0u);
+    FRAME(28);
     p = (struct patch){p.u * 0.003921569f, p.v * 0.003921569f, p.width * 0.003921569f, p.height * 0.003921569f};
-    float top = *VIEW(float, TOP);
+    float top = *VIEW(float, TEXT_TOP);
     if (top > 0.0f && top > y) {
         if (top > y + height) return;
         float hidden = (top - y) / height;
@@ -189,7 +187,7 @@ PORT(8c0562c0) {
 
 /* A line, one pixel thick. Returns the next queue. */
 static uint32_t send_rule(kr_ctx *c, uint32_t queue, uint32_t colour, float x, float y, float right, float bottom) {
-    memcpy(QUEUE(struct vertex, queue), VIEW(struct vertex, RULE_HEADER), 32);
+    memcpy(QUEUE(struct vertex, queue), VIEW(struct vertex, HEADER_OF(PLAIN_LIGHT)), 32);
     SEND(queue);
     queue += 32u;
     for (int i = 0; i < 4; i++, queue += 32u) {
@@ -236,10 +234,10 @@ static void begin_line(kr_ctx *c, const struct font *f, struct pen *p, uint32_t 
     if (p->align == LEFT) {
         p->x = p->left;
     } else if (p->align == RIGHT) {
-        int32_t width = (int32_t)width_ahead(c, f, rest);
+        int32_t width = (int32_t)swd_width_ahead(c, f, rest);
         p->x = p->left + p->line_width - (f->flags & IN_PAIRS ? width + width : width);
     } else if (p->align == MIDDLE) {
-        float free = (float)(p->line_width - (int32_t)width_ahead(c, f, rest));
+        float free = (float)(p->line_width - (int32_t)swd_width_ahead(c, f, rest));
         p->x = whole(f->flags & IN_PAIRS ? (float)p->left + free : free * 0.5f + (float)p->left);
     }
 }
@@ -271,22 +269,23 @@ static uint32_t send_font_header(kr_ctx *c, uint32_t queue, const struct font *f
 /* 0x8C056760: with places in pixels */
 static void draw_text(kr_ctx *c, uint32_t font, uint32_t text, int32_t x, int32_t y) {
     ENTER(0x8c056760u);
+    FRAME(124);
     struct font *f = EDIT(struct font, font);
     const struct font_file *file = VIEW(struct font_file, f->file);
     int in_pairs = f->flags & IN_PAIRS;
     struct pen p = {.x = x, .y = y, .left = x, .tab = in_pairs ? f->tab + f->tab : f->tab, .align = f->align};
 
-    uint32_t kind = f->kind & ~1u, description = kind == 0x42 ? 0x8C1B7E00u : kind == 0 ? 0x8C1B7C80u :
-                    kind == 0x22 || kind == 0x62 ? 0x8C1B7D40u : FACE;
+    uint32_t kind = f->kind & ~1u, description = kind == 0x42 ? OF_FONTS + 3 * 192u : kind == 0 ? OF_FONTS + 192u :
+                    kind == 0x22 || kind == 0x62 ? OF_FONTS + 2 * 192u : FACE;
     struct description *d = EDIT(struct description, description);
     begin_line(c, f, &p, text);
     d->set = 0x80000u;
-    d->palette = *VIEW(int32_t, PALETTE) >> 4;
+    d->palette = *VIEW(int32_t, GREYS) >> 4;
     d->texture = font + offsetof(struct font, texture);
     take_colour(f, &d->face, 1);
     swd_describe(c, description);
     d->header.words[3] |= 0x01E00000u;
-    if (*VIEW(uint8_t, IN_WINDOW)) d->header.words[1] = (d->header.words[1] & 0x1FFFFFFFu) | 0xC0000000u;
+    if (IN_MENUS) d->header.words[1] = (d->header.words[1] & 0x1FFFFFFFu) | 0xC0000000u;
 
     uint32_t queue = swd_open_queue(c, LATE);
     struct font *opening = QUEUE(struct font, queue);
@@ -333,12 +332,12 @@ static void draw_text(kr_ctx *c, uint32_t font, uint32_t text, int32_t x, int32_
             break;
         }
         case BACK_HALF: {
-            float width = (float)(int32_t)width_ahead(c, f, text);
+            float width = (float)(int32_t)swd_width_ahead(c, f, text);
             p.x = whole((float)p.x - (in_pairs ? width : 0.5f * width));
             break;
         }
         case BACK: {
-            int32_t width = (int32_t)width_ahead(c, f, text);
+            int32_t width = (int32_t)swd_width_ahead(c, f, text);
             p.x -= in_pairs ? width + width : width;
             break;
         }
@@ -349,7 +348,7 @@ static void draw_text(kr_ctx *c, uint32_t font, uint32_t text, int32_t x, int32_
             p.y = y + (byte_at(text++) << (in_pairs ? 1 : 0));
             break;
         case TAB:                                   /* The next one is counted from here, */
-            p.x = (p.x - p.left + p.tab) / p.tab * p.tab + p.left;
+            p.x = swd_quotient(c, p.x - p.left + p.tab, p.tab) * p.tab + p.left;
             p.left = p.x;                           /* because lines begin here now, as the next but one has it. */
             break;
         case NEW_LINE:
@@ -398,6 +397,7 @@ PORT(8c056760) { draw_text(c, c->r[4], c->r[5], (int32_t)c->r[6], (int32_t)c->r[
 /* 0x8C057600 and 0x8C057660: with places as the font counts them */
 void swd_draw_text_at(kr_ctx *c, uint32_t font, uint32_t text, int32_t x, int32_t y) {
     ENTER(0x8c057600u);
+    FRAME(4);
     if (VIEW(struct font, font)->flags & IN_PAIRS) {
         x += x;
         y += y;
@@ -408,29 +408,31 @@ PORT(8c057600) { swd_draw_text_at(c, c->r[4], c->r[5], (int32_t)c->r[6], (int32_
 PORT(8c057660) { swd_draw_text_at(c, c->r[4], c->r[5], (int32_t)c->r[6], (int32_t)c->r[7]); }
 
 /* 0x8C057380: in a player's window, if there is one */
-static void draw_text_in_window(kr_ctx *c, uint32_t font, uint32_t text, int32_t x, int32_t y) {
+void swd_draw_text_in_window(kr_ctx *c, uint32_t font, uint32_t text, int32_t x, int32_t y) {
     ENTER(0x8c057380u);
+    FRAME(4);
     if (VIEW(struct font, font)->flags & IN_PAIRS) {
         x += x;
         y += y;
     }
-    if (*VIEW(uint8_t, IN_WINDOW)) {
+    if (IN_MENUS) {
         const spot *corner = &VIEW(struct window, WINDOW)->corner;
         x = whole((float)x + corner->x);
         y = whole((float)y + corner->y);
     }
     draw_text(c, font, text, x, y);
 }
-PORT(8c057380) { draw_text_in_window(c, c->r[4], c->r[5], (int32_t)c->r[6], (int32_t)c->r[7]); }
+PORT(8c057380) { swd_draw_text_in_window(c, c->r[4], c->r[5], (int32_t)c->r[6], (int32_t)c->r[7]); }
 
 /* 0x8C0573E0: in a box, aligned in both directions, with a shadow if it is wanted */
 enum { IN_BOX_BOTTOM = 4, IN_BOX_MIDDLE = 8, SHADOW = 64 };     /* and how far away it is in the next two times four bits */
-static void draw_text_in_box(kr_ctx *c, uint32_t font, uint32_t text, const int16_t *box, uint32_t how) {
+void swd_draw_text_in_box(kr_ctx *c, uint32_t font, uint32_t text, const int16_t *box, uint32_t how) {
     ENTER(0x8c0573e0u);
+    FRAME(32);
     struct font *f = EDIT(struct font, font);
     int32_t x = box[0], y = box[1];
-    if ((how & 3u) == RIGHT) x += box[2] - (int32_t)line_width(c, f, text);
-    if ((how & 3u) == MIDDLE) x += (box[2] - (int32_t)line_width(c, f, text)) / 2;
+    if ((how & 3u) == RIGHT) x += box[2] - (int32_t)swd_line_width(c, f, text);
+    if ((how & 3u) == MIDDLE) x += (box[2] - (int32_t)swd_line_width(c, f, text)) / 2;
     uint8_t height = VIEW(struct font_file, f->file)->height;
     int32_t free = box[3] - (f->flags & IN_PAIRS ? height >> 1 : height);
     if ((how & 12u) == IN_BOX_BOTTOM) y += free;
@@ -439,20 +441,35 @@ static void draw_text_in_box(kr_ctx *c, uint32_t font, uint32_t text, const int1
         uint8_t colour[4];
         memcpy(colour, &f->set_red, 4);
         f->set_red = f->set_green = f->set_blue = 0;
-        draw_text_in_window(c, font, text, (int32_t)(how >> 8 & 15u) + x, (int32_t)(how >> 12 & 15u) + y);
+        swd_draw_text_in_window(c, font, text, (int32_t)(how >> 8 & 15u) + x, (int32_t)(how >> 12 & 15u) + y);
         memcpy(&f->set_red, colour, 4);
         *EDIT(float, NEXT_ON_TOP) += 2.0f;
     }
-    draw_text_in_window(c, font, text, x, y);
+    swd_draw_text_in_window(c, font, text, x, y);
 }
-PORT(8c0573e0) { draw_text_in_box(c, c->r[4], c->r[5], kr_port_view(c->r[6], 8), c->r[7]); }
-/* 0x8C0576A0, which only passes this on, is where the native Online menu writes its own lines (native/swd_online.c). */
+PORT(8c0573e0) { swd_draw_text_in_box(c, c->r[4], c->r[5], kr_port_view(c->r[6], 8), c->r[7]); }
+/* 0x8C0576A0 only passes this on. The native Online menu stands in front of this one, and writes a line of its own when the main
+ * menu calls it (native/swd_online.c, page_main.c). */
+void swd_write(kr_ctx *c, uint32_t font, uint32_t text, const int16_t *box, uint32_t how) {
+    ENTER(0x8c0576a0u);
+    FRAME(4);
+    swd_draw_text_in_box(c, font, text, box, how);
+}
+PORT(8c0576a0) { swd_write(c, c->r[4], c->r[5], kr_port_view(c->r[6], 8), c->r[7]); }
+
+/* 0x8C055D40 */
+void swd_set_opacity(kr_ctx *c, uint32_t font, uint32_t alpha) {
+    ENTER(0x8c055d40u);
+    EDIT(struct font, font)->set_alpha = (uint8_t)alpha;
+}
+PORT(8c055d40) { swd_set_opacity(c, c->r[4], c->r[5]); }
 
 /* ---- fonts ---------------------------------------------------------------------------------------------------------- */
 
 /* 0x8C055DE0: a font from a file, which stays in memory */
-static uint32_t make_font(kr_ctx *c, uint32_t file, uint32_t kind) {
+uint32_t swd_make_font(kr_ctx *c, uint32_t file, uint32_t kind) {
     ENTER(0x8c055de0u);
+    FRAME(40);
     uint32_t font = swd_allocate(c, sizeof(struct font)), chunk = file + VIEW(struct font_file, file)->texture;
     struct font *f = EDIT(struct font, font);
     f->file = file;
@@ -464,16 +481,13 @@ static uint32_t make_font(kr_ctx *c, uint32_t file, uint32_t kind) {
     f->align = LEFT;
     f->flags = 0;
     f->kind = kind;
-    struct picture_in_file p;
-    WITH_ROOM(room, sizeof p) {
-        swd_first_picture_in(c, chunk, room);
-        p = *VIEW(struct picture_in_file, room);
-    }
+    swd_first_picture_in(c, chunk, IN_FRAME(0));
+    struct picture_in_file p = *VIEW(struct picture_in_file, IN_FRAME(0));
     uint32_t texture = font + (uint32_t)offsetof(struct font, texture);
-    swd_load_texture(c, texture, p.pixels, p.kind, p.width, p.height);
+    ON_STACK(4) swd_load_texture(c, texture, p.pixels, p.kind, p.width, p.height);
     struct description *face = EDIT(struct description, FACE);
     face->set = 0x80000u;                           /* only the palette and the texture */
-    face->palette = *VIEW(int32_t, PALETTE) >> 4;
+    face->palette = *VIEW(int32_t, GREYS) >> 4;
     face->texture = texture;
     swd_describe(c, FACE);
     face->header.words[3] |= 0x1E00000u;            /* the last of all palettes */
@@ -484,26 +498,28 @@ static uint32_t make_font(kr_ctx *c, uint32_t file, uint32_t kind) {
     }
     return font;
 }
-PORT(8c055de0) { c->r[0] = make_font(c, c->r[4], c->r[5]); }
+PORT(8c055de0) { c->r[0] = swd_make_font(c, c->r[4], c->r[5]); }
 
 /* 0x8C055EE0 and 0x8C055F00: without its file, and with it */
-static void free_font(kr_ctx *c, uint32_t font) {
+void swd_free_font_only(kr_ctx *c, uint32_t font) {
     ENTER(0x8c055ee0u);
+    FRAME(8);
     swd_free_texture(c, font + (uint32_t)offsetof(struct font, texture));
     swd_free(c, font);
 }
 void swd_free_font(kr_ctx *c, uint32_t font) {
     ENTER(0x8c055f00u);
+    FRAME(8);
     swd_free(c, VIEW(struct font, font)->file);
-    free_font(c, font);
+    swd_free_font_only(c, font);
 }
-PORT(8c055ee0) { free_font(c, c->r[4]); }
+PORT(8c055ee0) { swd_free_font_only(c, c->r[4]); }
 PORT(8c055f00) { swd_free_font(c, c->r[4]); }
 
-/* 0x8C055D60: makes one twice as large on the screen. */
-PORT(8c055d60) {
+/* 0x8C055D60 */
+void swd_double_font(kr_ctx *c, uint32_t font) {
     ENTER(0x8c055d60u);
-    struct font *f = EDIT(struct font, c->r[4]);
+    struct font *f = EDIT(struct font, font);
     struct font_file *file = EDIT(struct font_file, f->file);
     file->height = (uint8_t)(file->height * 2);
     file->line = (uint8_t)(file->line * 2);
@@ -517,29 +533,32 @@ PORT(8c055d60) {
         l->width = (uint8_t)(l->width * 2);
     }
 }
+PORT(8c055d60) { swd_double_font(c, c->r[4]); }
 
 /* ---- a message that is typed letter by letter ------------------------------------------------------------------ */
 
 #define TEXT offsetof(struct message, text)
 
 /* 0x8C0576C0 */
-PORT(8c0576c0) {
+void swd_begin_message(kr_ctx *c, uint32_t at, uint32_t text, int32_t x, int32_t y, uint32_t flags) {
     ENTER(0x8c0576c0u);
-    uint32_t at = c->r[4], x = c->r[6], y = c->r[7];
-    uint8_t flags = *VIEW(uint8_t, c->r[15]);
+    FRAME(20);
     c->r[4] = at + TEXT;
+    c->r[5] = text;
     CALL(0x8C0CD518u);                              /* copies the text */
     struct message *m = EDIT(struct message, at);
     m->typed = 0;
     m->left = 512;
     m->x = (int16_t)x;
     m->y = (int16_t)y;
-    m->flags = flags;
+    m->flags = (uint8_t)flags;
 }
+PORT(8c0576c0) { swd_begin_message(c, c->r[4], c->r[5], (int32_t)c->r[6], (int32_t)c->r[7], *VIEW(uint32_t, c->r[15])); }
 
 /* 0x8C057700: shows it as far as it is typed, with a blinking cursor. Returns 0 once it is over. */
 uint32_t swd_show_message(kr_ctx *c, uint32_t at, uint32_t font, int32_t time) {
     ENTER(0x8c057700u);
+    FRAME(60);
     struct message *m = EDIT(struct message, at);
     if (!m->left) return 0;
     const spot *corner = &VIEW(struct window, WINDOW)->corner;
@@ -558,7 +577,7 @@ uint32_t swd_show_message(kr_ctx *c, uint32_t at, uint32_t font, int32_t time) {
     while (m->flags & CENTRED) {
         uint32_t end = swd_find_byte(c, line, NEW_LINE);
         if (!end) break;
-        int32_t middle = x - (int32_t)width_ahead(c, f, line) / 2;
+        int32_t middle = x - (int32_t)swd_width_ahead(c, f, line) / 2;
         *EDIT(uint8_t, end) = 0;
         int last = (int32_t)(end - cursor) > 0;
         if (last) {
@@ -572,7 +591,7 @@ uint32_t swd_show_message(kr_ctx *c, uint32_t at, uint32_t font, int32_t time) {
         y += VIEW(struct font_file, f->file)->line;
         SPEND(47);
     }
-    if (m->flags & CENTRED) x -= (int32_t)width_ahead(c, f, line) / 2;
+    if (m->flags & CENTRED) x -= (int32_t)swd_width_ahead(c, f, line) / 2;
     *EDIT(uint8_t, cursor) = sign;
     *EDIT(uint8_t, cursor + 1u) = 0;
     swd_draw_text_at(c, font, line, x, y);

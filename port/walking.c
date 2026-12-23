@@ -73,10 +73,8 @@ static float find_ground(kr_ctx *c, uint32_t vehicle, const struct way_to_walk *
         if (l->last != second + 1) {
             l->last = (uint8_t)(second + 1);
             uint32_t sounds = VIEW(struct kit, v->is.kit)->sounds;
-            WITH_ROOM(place, sizeof(vector)) {
-                *EDIT(vector, place) = feet[second];
-                swd_play(c, sounds, how->one_foot ? 1 : (uint32_t)second, 0, place);
-            }
+            *EDIT(vector, IN_FRAME(0)) = feet[second];
+            swd_play(c, sounds, how->one_foot ? 1 : (uint32_t)second, 0, IN_FRAME(0));
         }
     }
     return deepest;

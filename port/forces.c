@@ -19,6 +19,7 @@ static void look_at_speed(kr_ctx *c, float x, uint32_t at) {
 /* 0x8C071580: the spin as a matrix, which takes a point of the vehicle to how that moves, with the vehicle's own speed */
 void swd_motion(kr_ctx *c, uint32_t vehicle, matrix *result) {
     ENTER(0x8c071580u);
+    FRAME(16);
     const struct vehicle *v = VIEW(struct vehicle, vehicle);
     ENTER(0x8c0cd3d4u);                             /* It is cleared byte by byte. */
     for (int i = 1; i < 64; i++) SPEND(5);
@@ -38,6 +39,7 @@ static void go(kr_ctx *c, struct vehicle *v) {
 /* 0x8C0716A0: moves something by its speed and its spin for one tick */
 void swd_drift(kr_ctx *c, uint32_t object) {
     ENTER(0x8c0716a0u);
+    FRAME(12);
     struct vehicle *v = EDIT(struct vehicle, object);
     swd_turn_a_little(c, &v->is.at, v->spin.x, v->spin.y, v->spin.z);
     look_at_speed(c, v->speed.x, 0x8C0716D2u);
@@ -48,6 +50,7 @@ PORT(8c0716a0) { swd_drift(c, c->r[4]); }
 /* 0x8C071720 */
 void swd_push_and_go(kr_ctx *c, uint32_t vehicle, const vector *push, const vector *turn) {
     ENTER(0x8c071720u);
+    FRAME(12);
     struct vehicle *v = EDIT(struct vehicle, vehicle);
     look_at_speed(c, push->x, 0x8C071736u);
     v->speed.x += push->x;
@@ -64,6 +67,7 @@ PORT(8c071720) { swd_push_and_go(c, c->r[4], VIEW(vector, c->r[5]), VIEW(vector,
 /* 0x8C071860 */
 void swd_push(kr_ctx *c, uint32_t vehicle, const vector *push, const vector *place) {
     ENTER(0x8c071860u);
+    FRAME(36);
     struct vehicle *v = EDIT(struct vehicle, vehicle);
     vector in_world;
     swd_turn(c, &v->is.at, push, &in_world);
@@ -80,6 +84,7 @@ PORT(8c071860) { swd_push(c, c->r[4], VIEW(vector, c->r[5]), VIEW(vector, c->r[6
 /* 0x8C071940 */
 void swd_push_in_world(kr_ctx *c, uint32_t vehicle, const vector *push, const vector *place) {
     ENTER(0x8c071940u);
+    FRAME(32);
     struct vehicle *v = EDIT(struct vehicle, vehicle);
     const float *middle = &v->is.at.m[12];
     vector lever = {place->x - middle[0], place->y - middle[1], place->z - middle[2]};
@@ -99,6 +104,7 @@ PORT(8c071940) { swd_push_in_world(c, c->r[4], VIEW(vector, c->r[5]), VIEW(vecto
 /* 0x8C071CE0: away from what it touches, if it still moves towards that */
 void swd_bounce_off(kr_ctx *c, uint32_t vehicle, uint32_t touch) {
     ENTER(0x8c071ce0u);
+    FRAME(28);
     if (!touch) return;
     const struct vehicle *v = VIEW(struct vehicle, vehicle);
     const struct touch *t = VIEW(struct touch, touch);

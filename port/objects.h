@@ -45,6 +45,7 @@ enum { LEAF, DIVIDES_X, DIVIDES_Z, JOINS };
 #define LEAF_LIST(tree) ((tree) + 4u)
 
 uint32_t swd_add(kr_ctx *c, uint32_t list, uint32_t thing);                     /* at the end; returns its node */
+uint32_t swd_take_node(kr_ctx *c, uint32_t thing);                              /* one that is in no list yet */
 void swd_remove(kr_ctx *c, uint32_t list, uint32_t thing);
 void swd_empty(kr_ctx *c, uint32_t list);                                       /* The things themselves stay. */
 void swd_give_back(uint32_t node);                                              /* a node that is not needed any more */
@@ -144,7 +145,8 @@ static inline const struct piece *piece_of(uint32_t kit, uint32_t number) {
     return VIEW(struct piece, VIEW(struct kit, kit)->pieces + 28u + 36u * number);
 }
 
-uint32_t swd_next_number(kr_ctx *c, uint32_t at);                               /* files.c: takes four bytes of a chunk */
+uint32_t swd_unpack_kit(kr_ctx *c, uint32_t content, uint32_t movements);       /* kits.c: from a file's BIN */
+void swd_free_kit(kr_ctx *c, uint32_t kit);
 uint32_t swd_make(kr_ctx *c, uint32_t kit, uint32_t piece, uint32_t bytes, uint32_t how);        /* 0 if it is nothing */
 uint32_t swd_make_with_method(kr_ctx *c, uint32_t method, uint32_t kit, uint32_t piece, uint32_t how);
 uint32_t swd_make_like(kr_ctx *c, uint32_t example);
@@ -152,7 +154,19 @@ uint32_t swd_make_empty(kr_ctx *c, uint32_t bytes);
 uint32_t swd_make_alone(kr_ctx *c, uint32_t kit, uint32_t piece, uint32_t bytes);                /* `piece`: where that is */
 uint32_t swd_resize(kr_ctx *c, uint32_t object, uint32_t bytes);                /* Returns where it is now. */
 void swd_strip(kr_ctx *c, uint32_t object);                                     /* no models any more and nothing that hangs on it */
+/* A frame of the match, tick by tick. All of it is told how much time has passed, then the timers that are up by now, */
+void swd_tell_time(kr_ctx *c, uint32_t time);
+int32_t swd_tell(kr_ctx *c, uint32_t list, uint32_t message, uint32_t argument);        /* everything in it, until one answers */
+void swd_look_at_timers(kr_ctx *c, uint32_t now);
+void swd_let_all_meet(kr_ctx *c);                   /* and what touches something */
+void swd_look_from_object(kr_ctx *c, uint32_t object, int32_t away);            /* swd_look_from where it is */
+void swd_draw_scene(kr_ctx *c);                     /* all that one sees from there */
+
+void swd_begin_objects(kr_ctx *c);                  /* before an arena is loaded, */
+void swd_end_objects(kr_ctx *c);                    /* and when it is left */
+void swd_load_kits(kr_ctx *c, uint32_t path, uint32_t result, uint32_t wanted); /* of a file: a bit for each, the first one lowest */
 void swd_free_objects(kr_ctx *c, uint32_t object);                              /* it, those beside it and what hangs on them */
+void swd_delete_list(kr_ctx *c, uint32_t list);                                 /* all that is in it */
 enum {                                              /* how */
     WITH_NEXT = 1, ALONE = 2, WITH_MOVEMENT = 8, WITHOUT_OPTIONS = 0x20, IN_PLACE = 0x40, WITH_SMOOTH_MOVEMENT = 0x80
 };
@@ -173,10 +187,14 @@ void swd_moves_now(kr_ctx *c, uint32_t object);                                 
 void swd_moves_no_more(kr_ctx *c, uint32_t object);
 void swd_begin_again(kr_ctx *c, uint32_t object);                               /* its movement */
 void swd_begin_movement(kr_ctx *c, uint32_t object, uint32_t which);            /* another one, and of all that hangs on it */
+void swd_begin_own_movement(kr_ctx *c, uint32_t object, uint32_t which);        /* only its own */
 void swd_begin_movement_at(kr_ctx *c, uint32_t object, uint32_t which, uint32_t time);          /* as if it had begun then */
 void swd_go_over_to(kr_ctx *c, uint32_t object, uint32_t which, uint32_t ticks);                /* and takes so long to get into it */
+int32_t swd_move_smoothly(kr_ctx *c, uint32_t object, float now);                       /* on, if it moves smoothly */
+void swd_tell_when_there(kr_ctx *c, uint32_t object);                           /* REACHED, as soon as it is where it goes to now */
 void swd_go_over_to_at(kr_ctx *c, uint32_t object, uint32_t which, uint32_t time, uint32_t ticks);      /* for swd_move_on */
 void swd_moves_smoothly(kr_ctx *c, uint32_t object);                            /* from now on, with what hangs on it */
+void swd_move_all(kr_ctx *c, uint32_t frame);       /* all that moves by the time of the match */
 void swd_move_on(kr_ctx *c, uint32_t object, float now);                        /* by a time of its own */
 void swd_place_between(kr_ctx *c, uint32_t object, float now);                  /* only it, and where that is */
 int swd_has_movement(kr_ctx *c, uint32_t object);                               /* or anything beside it or on it */
@@ -199,6 +217,7 @@ uint32_t swd_model_of(kr_ctx *c, uint32_t kit, uint32_t piece);                 
 uint32_t swd_picture_of(kr_ctx *c, uint32_t object);
 void swd_change_models(kr_ctx *c, uint32_t object, uint32_t set, uint32_t clear, uint32_t glow);        /* flags of all of its models */
 void swd_add_far_model(kr_ctx *c, uint32_t object);
+void swd_add_far_models(kr_ctx *c, uint32_t object);                            /* and to all that hangs on it */
 uint32_t swd_part(kr_ctx *c, uint32_t object, int32_t number);                  /* what hangs on it, or 0 */
 uint32_t swd_parent(kr_ctx *c, uint32_t object);
 uint32_t swd_topmost(kr_ctx *c, uint32_t object);

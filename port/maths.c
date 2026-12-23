@@ -43,6 +43,7 @@ PORT(8c0bed00) { kr_setf(c, 0, swd_unit(c, VIEW(vector, c->r[4]), EDIT(vector, c
 /* 0x8C0BED80, and 0x8C0BED60, which passes the result on */
 float swd_unit_of(kr_ctx *c, const vector *v, vector *unit) {
     ENTER(0x8c0bed80u);
+    FRAME(4);
     return swd_unit(c, v, unit);
 }
 PORT(8c0bed80) { swd_unit_of(c, VIEW(vector, c->r[4]), EDIT(vector, c->r[5])); }
@@ -59,6 +60,7 @@ PORT(8c070a00) { kr_setf(c, 0, swd_squared(c, VIEW(vector, c->r[4]))); }
 /* 0x8C0709C0 and 0x8C070A40 */
 float swd_length(kr_ctx *c, const vector *v) {
     ENTER(0x8c0709c0u);
+    FRAME(12);
     return swd_root(c, swd_squared(c, v));
 }
 PORT(8c0709c0) { kr_setf(c, 0, swd_length(c, VIEW(vector, c->r[4]))); }
@@ -74,6 +76,7 @@ PORT(8c070a80) {
 /* 0x8C070AE0: from one place to another */
 float swd_distance(kr_ctx *c, const vector *a, const vector *b) {
     ENTER(0x8c070ae0u);
+    FRAME(20);
     vector between = {a->x - b->x, a->y - b->y, a->z - b->z};
     return swd_length(c, &between);
 }
@@ -95,6 +98,7 @@ float swd_direction(kr_ctx *c, const vector *v, vector *unit) {
 PORT(8c070b20) { kr_setf(c, 0, swd_direction(c, VIEW(vector, c->r[4]), EDIT(vector, c->r[5]))); }
 float swd_direction_of(kr_ctx *c, const vector *v, vector *unit) {
     ENTER(0x8c070b80u);
+    FRAME(4);
     return swd_direction(c, v, unit);
 }
 PORT(8c070b80) { kr_setf(c, 0, swd_direction_of(c, VIEW(vector, c->r[4]), EDIT(vector, c->r[5]))); }
@@ -102,6 +106,7 @@ PORT(8c070b80) { kr_setf(c, 0, swd_direction_of(c, VIEW(vector, c->r[4]), EDIT(v
 /* 0x8C070BA0: which way it is from one place to another */
 void swd_direction_to(kr_ctx *c, vector *unit, const vector *from, const vector *to) {
     ENTER(0x8c070ba0u);
+    FRAME(20);
     vector between = {to->x - from->x, to->y - from->y, to->z - from->z};
     swd_direction(c, &between, unit);
 }
@@ -164,14 +169,17 @@ PORT(8c0bee60) { c->r[0] = (uint32_t)swd_angle(c, kr_f(c, 4), kr_f(c, 5)); }
 /* 0x8C070C40: how far a matrix is turned around x, 0x8C070C60 around y, 0x8C070C80 around z */
 int32_t swd_turn_x(kr_ctx *c, const matrix *m) {
     ENTER(0x8c070c40u);
+    FRAME(4);
     return (int16_t)-swd_angle(c, m->m[9], m->m[10]);
 }
 int32_t swd_turn_y(kr_ctx *c, const matrix *m) {
     ENTER(0x8c070c60u);
+    FRAME(4);
     return (int16_t)swd_angle(c, m->m[8], m->m[10]);
 }
 int32_t swd_turn_z(kr_ctx *c, const matrix *m) {
     ENTER(0x8c070c80u);
+    FRAME(4);
     return (int16_t)-swd_angle(c, m->m[1], m->m[0]);
 }
 PORT(8c070c40) { c->r[0] = (uint32_t)swd_turn_x(c, VIEW(matrix, c->r[4])); }
@@ -227,6 +235,7 @@ PORT(8c0bf960) { swd_transpose(c, VIEW(matrix, c->r[4]), EDIT(matrix, c->r[5]));
 /* 0x8C0BF3C0, 0x8C0BF420 and 0x8C0BF480: from the world's directions to a thing's own */
 void swd_turn_back(kr_ctx *c, const matrix *m, const vector *v, vector *result) {
     ENTER(0x8c0bf3c0u);
+    FRAME(76);
     ENTER(0x8c0bf960u);
     *result = turned_back_by(m, v);
 }
@@ -258,6 +267,7 @@ PORT(8c0bfc20) { swd_box_turned(c, VIEW(matrix, c->r[4]), VIEW(vector, c->r[5]),
 /* 0x8C070D20: no turn, at the origin */
 void swd_no_turn(kr_ctx *c, matrix *m) {
     ENTER(0x8c070d20u);
+    FRAME(8);
     ENTER(0x8c0d9232u);                             /* the compiler's copy of a structure: 16 bytes, four times */
     SPEND(12);
     for (int i = 0; i < 3; i++) SPEND(13);
@@ -357,6 +367,7 @@ static matrix copied(kr_ctx *c, const matrix *m) {
 /* 0x8C0BEEE0: turned by b and then by a. The result keeps the place it had. */
 void swd_turn_both(kr_ctx *c, const matrix *first, const matrix *second, matrix *result) {
     ENTER(0x8c0beee0u);
+    FRAME(184);
     matrix a = copied(c, first), b = copied(c, second);
     for (int row = 0; row < 3; row++) {
         vector v = turned_by(&a, (const vector *)(const void *)&b.m[row * 4]);
@@ -369,6 +380,7 @@ PORT(8c0beee0) { swd_turn_both(c, VIEW(matrix, c->r[4]), VIEW(matrix, c->r[5]), 
 /* 0x8C0BF060: turned by b and then back by a, that is, b as a sees it */
 void swd_turn_seen_from(kr_ctx *c, const matrix *a, const matrix *second, matrix *result) {
     ENTER(0x8c0bf060u);
+    FRAME(168);
     matrix b = copied(c, second), back;
     swd_transpose(c, a, &back);
     for (int row = 0; row < 3; row++) {
@@ -393,6 +405,7 @@ void swd_copy_turn(kr_ctx *c, matrix *to, const matrix *from, unsigned each, uns
 /* 0x8C0BF1C0: m turned by its own axes as `by` says; 0x8C0BF200 puts the result in `by` instead */
 void swd_turn_own(kr_ctx *c, matrix *m, const matrix *by) {
     ENTER(0x8c0bf1c0u);
+    FRAME(72);
     matrix both = {{0}};
     swd_turn_both(c, m, by, &both);
     swd_copy_turn(c, m, &both, 5, 14);
@@ -400,6 +413,7 @@ void swd_turn_own(kr_ctx *c, matrix *m, const matrix *by) {
 PORT(8c0bf1c0) { swd_turn_own(c, EDIT(matrix, c->r[4]), VIEW(matrix, c->r[5])); }
 void swd_turn_world(kr_ctx *c, const matrix *by, matrix *m) {
     ENTER(0x8c0bf200u);
+    FRAME(72);
     matrix both = {{0}};
     swd_turn_both(c, by, m, &both);
     swd_copy_turn(c, m, &both, 5, 14);
@@ -426,6 +440,7 @@ PORT(8c0bf9c0) {
 /* 0x8C070D40: the way back. The result's last column is that of a matrix without a turn. */
 void swd_back(kr_ctx *c, const matrix *m, matrix *result) {
     ENTER(0x8c070d40u);
+    FRAME(36);
     swd_no_turn(c, result);
     swd_transpose(c, m, result);
     vector place = {m->m[12], m->m[13], m->m[14]};
@@ -440,6 +455,7 @@ PORT(8c070d40) {
 /* 0x8C070DC0: b as a sees it, with its place */
 void swd_seen_from(kr_ctx *c, const matrix *a, const matrix *b, matrix *result) {
     ENTER(0x8c070dc0u);
+    FRAME(16);
     swd_turn_seen_from(c, a, b, result);
     swd_place_back(c, a, (const vector *)(const void *)&b->m[12], place_of(result));
 }
@@ -448,6 +464,7 @@ PORT(8c070dc0) { swd_seen_from(c, VIEW(matrix, c->r[4]), VIEW(matrix, c->r[5]), 
 /* 0x8C070CA0: the three angles of a matrix */
 void swd_angles_of(kr_ctx *c, const matrix *m, vector *angles) {
     ENTER(0x8c070ca0u);
+    FRAME(72);
     matrix left = copied(c, m);
     angles->y = (float)swd_turn_y(c, &left);
     swd_turn_around_y(c, whole(-angles->y), &left);
@@ -461,6 +478,7 @@ PORT(8c070ca0) { swd_angles_of(c, VIEW(matrix, c->r[4]), EDIT(vector, c->r[5]));
  * keeps its direction. */
 void swd_straighten(kr_ctx *c, matrix *m) {
     ENTER(0x8c0bfaa0u);
+    FRAME(76);
     float *a = m->m;
     vector y = {a[1], a[5], a[9]};
     vector z = {a[4] * a[9] - a[8] * a[5], a[8] * a[1] - a[0] * a[9], a[0] * a[5] - a[4] * a[1]}, unit;
@@ -476,6 +494,7 @@ PORT(8c0bfaa0) { swd_straighten(c, EDIT(matrix, c->r[4])); }
 /* 0x8C0BFBA0: a small turn around its own axes, by so much that the sines are the angles */
 void swd_turn_a_little(kr_ctx *c, matrix *m, float x, float y, float z) {
     ENTER(0x8c0bfba0u);
+    FRAME(68);
     matrix little = {{1.0f, z, -y, 0, -z, 1.0f, x, 0, y, -x, 1.0f, 0, 0, 0, 0, 0}};
     swd_turn_own(c, m, &little);
 }
@@ -495,6 +514,7 @@ static vector across(const vector *a, const vector *b) {
 /* 0x8C070F60: looks along `ahead`, without leaning to a side */
 void swd_face(kr_ctx *c, matrix *m, const vector *ahead) {
     ENTER(0x8c070f60u);
+    FRAME(60);
     vector z = *ahead, x = {1.0f, 0.0f, 0.0f};
     if (z.z != 0.0f || z.x != 0.0f) {
         x = (vector){z.z, 0.0f, -z.x};
@@ -511,6 +531,7 @@ PORT(8c070f60) {
 /* 0x8C070E00: something flat that stands upright and is turned to the viewer: only up and down stay as they are */
 void swd_keep_upright(kr_ctx *c, matrix *m) {
     ENTER(0x8c070e00u);
+    FRAME(12);
     float *a = m->m, length = swd_root(c, a[0] * a[0] + a[2] * a[2]);
     float cos = a[0] * (1.0f / length), sin = a[2] * (1.0f / length), above = a[1];
     if (0.0f > a[5]) cos = -cos;
@@ -526,6 +547,7 @@ PORT(8c070e00) { swd_keep_upright(c, EDIT(matrix, c->r[4])); }
 /* 0x8C070E80: stands on a slope: `up` is where the slope faces */
 void swd_stand(kr_ctx *c, matrix *m, const vector *up) {
     ENTER(0x8c070e80u);
+    FRAME(60);
     vector y = {-up->x, -up->y, -up->z}, x = {1.0f, 0.0f, 0.0f};
     if (up->y != 0.0f || up->x != 0.0f) {
         x = (vector){-up->y, up->x, 0.0f};
@@ -547,6 +569,7 @@ static void stand_facing(kr_ctx *c, matrix *m, const vector *ahead, const vector
 /* 0x8C071040: stands on a slope and looks as far along `ahead` as the slope allows */
 void swd_stand_facing(kr_ctx *c, matrix *m, const vector *ahead, const vector *up) {
     ENTER(0x8c071040u);
+    FRAME(76);
     vector level = {ahead->x, 0.0f, ahead->z};
     if (ahead->x == 0.0f && ahead->y == 0.0f && ahead->z == 0.0f) level.z = 1.0f;
     stand_facing(c, m, &level, up);
@@ -556,6 +579,7 @@ PORT(8c071040) { swd_stand_facing(c, EDIT(matrix, c->r[4]), VIEW(vector, c->r[5]
 /* 0x8C071180: the same for a direction that is never nothing */
 void swd_stand_along(kr_ctx *c, matrix *m, const vector *ahead, const vector *up) {
     ENTER(0x8c071180u);
+    FRAME(76);
     vector to = *ahead;
     stand_facing(c, m, &to, up);
 }

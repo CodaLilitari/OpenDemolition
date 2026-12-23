@@ -28,28 +28,29 @@ _Static_assert(sizeof(struct piece) == 20, "a piece");
 #define NOT_CACHED 0x8C0EB304u                      /* set if the store is never in the CPU's cache */
 
 /* 0x8C0B97C0: nothing yet */
-static void begin(kr_ctx *c) {
+void swd_empty_trees(kr_ctx *c) {
     ENTER(0x8c0b97c0u);
     *EDIT(uint32_t, LATE) = STORE | 0x20000000u;    /* past the cache, as the store queues go */
     *EDIT(uint32_t, PIECE_COUNT) = 0;
     *EDIT(uint32_t, TREES + 4u) = 0;
     *EDIT(uint32_t, TREES) = 0;
 }
-PORT(8c0b97c0) { begin(c); }
+PORT(8c0b97c0) { swd_empty_trees(c); }
 
 /* 0x8C0B9780 */
-static void choose_tree(kr_ctx *c, uint32_t tree) {
+void swd_choose_tree(kr_ctx *c, uint32_t tree) {
     ENTER(0x8c0b9780u);
     *EDIT(uint32_t, TREE) = TREES + tree * 4u;
     *EDIT(uint32_t, TREE_BEGAN + tree * 4u) = *VIEW(uint32_t, LATE);
 }
-PORT(8c0b9780) { choose_tree(c, c->r[4]); }
+PORT(8c0b9780) { swd_choose_tree(c, c->r[4]); }
 
 static int16_t block_at(uint32_t address) { return (int16_t)((address - STORE) / 32u); }
 
 /* 0x8C0B9680: what has been written from one place in the store to another is one piece */
 void swd_keep(kr_ctx *c, uint32_t from, uint32_t to, float nearness) {
     ENTER(0x8c0b9680u);
+    FRAME(8);
     to = (to & 0x00FFFFFFu) | (from & 0xFF000000u);
     if (to == from) return;
     uint32_t link = *VIEW(uint32_t, TREE);
@@ -71,8 +72,9 @@ void swd_keep(kr_ctx *c, uint32_t from, uint32_t to, float nearness) {
 PORT(8c0b9680) { swd_keep(c, c->r[4], c->r[5], kr_f(c, 4)); }
 
 /* 0x8C0B9800: sends a tree. */
-static void send_tree(kr_ctx *c, uint32_t tree) {
+void swd_send_tree(kr_ctx *c, uint32_t tree) {
     ENTER(0x8c0b9800u);
+    FRAME(36);
     uint32_t at = *VIEW(uint32_t, TREES + tree * 4u), place = place_in(SEE_THROUGH);
     if (!*VIEW(uint32_t, NOT_CACHED)) CALL(0x8C02DD78u);            /* writes the CPU's cache to memory */
     uint32_t queue = swd_open_queue(c, place), waiting = WAITING;
@@ -105,4 +107,4 @@ static void send_tree(kr_ctx *c, uint32_t tree) {
     swd_close_queue(place, queue);
     *EDIT(uint32_t, TREES + tree * 4u) = 0;
 }
-PORT(8c0b9800) { send_tree(c, c->r[4]); }
+PORT(8c0b9800) { swd_send_tree(c, c->r[4]); }

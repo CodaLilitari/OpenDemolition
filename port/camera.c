@@ -73,6 +73,7 @@ PORT(8c08c9c0) { next_stretch(c, c->r[4]); }
 /* 0x8C08CD40 and 0x8C08CD60 */
 static void set_flight(kr_ctx *c, uint32_t flight, uint32_t points, uint32_t turns) {
     ENTER(0x8c08cd40u);
+    FRAME(4);
     struct flight *f = EDIT(struct flight, flight);
     f->points = points;
     f->turns = turns;
@@ -82,6 +83,7 @@ static void set_flight(kr_ctx *c, uint32_t flight, uint32_t points, uint32_t tur
 }
 static void free_flight(kr_ctx *c, uint32_t flight) {
     ENTER(0x8c08cd60u);
+    FRAME(16);
     struct flight *f = EDIT(struct flight, flight);
     swd_free(c, f->points);
     f->points = 0;
@@ -98,6 +100,7 @@ static float on_curve(float three, float two, float one, float none, float t) {
 }
 static int fly_on(kr_ctx *c, vector *place, vector *turn, uint32_t flight, uint32_t ticks) {
     ENTER(0x8c08cda0u);
+    FRAME(20);
     struct flight *f = EDIT(struct flight, flight);
     f->time = (uint16_t)(f->time + ticks);
     uint32_t time = f->time;
@@ -131,6 +134,7 @@ PORT(8c08cda0) {
 /* 0x8C08C600 */
 void swd_look_at(kr_ctx *c, uint32_t object, float x, float y, float z) {
     ENTER(0x8c08c600u);
+    FRAME(24);
     struct object *o = EDIT(struct object, object);
     float dx = x - o->at.m[12], dy = y - o->at.m[13], dz = z - o->at.m[14];
     o->angles.y = (float)swd_angle(c, dx, dz);
@@ -204,6 +208,7 @@ static void follow(kr_ctx *c, uint32_t camera, struct camera *k, uint32_t ticks)
 /* 0x8C08C000 */
 PORT(8c08c000) {
     ENTER(0x8c08c000u);
+    FRAME(84);
     uint32_t camera = c->r[4];
     struct camera *k = EDIT(struct camera, camera);
     switch (c->r[5]) {
@@ -229,6 +234,7 @@ PORT(8c08c000) {
 /* 0x8C08C440, 0x8C08C500, 0x8C08C5A0 and 0x8C08C680 */
 void swd_set_view(kr_ctx *c, uint32_t camera) {
     ENTER(0x8c08c440u);
+    FRAME(4);
     struct camera *k = EDIT(struct camera, camera);
     uint32_t views = *VIEW(uint32_t, VIEW_COUNT);
     if (views <= 3) {
@@ -239,6 +245,7 @@ void swd_set_view(kr_ctx *c, uint32_t camera) {
 }
 void swd_camera_follows(kr_ctx *c, uint32_t camera) {
     ENTER(0x8c08c500u);
+    FRAME(4);
     struct camera *k = EDIT(struct camera, camera);
     uint32_t views = *VIEW(uint32_t, VIEW_COUNT);
     k->aside = 0.0f;
@@ -249,6 +256,7 @@ void swd_camera_follows(kr_ctx *c, uint32_t camera) {
 }
 uint32_t swd_make_camera(kr_ctx *c, uint32_t vehicle, int32_t strength) {
     ENTER(0x8c08c5a0u);
+    FRAME(16);
     uint32_t camera = swd_make_empty(c, sizeof(struct camera));
     struct camera *k = EDIT(struct camera, camera);
     k->vehicle = vehicle;
@@ -260,6 +268,7 @@ uint32_t swd_make_camera(kr_ctx *c, uint32_t vehicle, int32_t strength) {
 }
 void swd_camera_jumps(kr_ctx *c, uint32_t camera) {
     ENTER(0x8c08c680u);
+    FRAME(16);
     struct camera *k = EDIT(struct camera, camera);
     const matrix *there = VIEW(matrix, swd_in_world(c, k->vehicle));
     vector way = direction((uint32_t)whole((float)swd_turn_y(c, there) + k->aside), k->up);
@@ -282,6 +291,7 @@ static struct flight_turn turn_to(kr_ctx *c, const vector *v) {
 }
 void swd_begin_flight(kr_ctx *c, uint32_t camera, uint32_t points, uint32_t directions) {
     ENTER(0x8c08c740u);
+    FRAME(72);
     struct camera *k = EDIT(struct camera, camera);
     uint32_t flight = camera + (uint32_t)offsetof(struct camera, flight), turns = 0;
     if (k->is.flags & IN_FLIGHT) free_flight(c, flight);
@@ -306,6 +316,7 @@ PORT(8c08c740) { swd_begin_flight(c, c->r[4], c->r[5], c->r[6]); }
 /* 0x8C079F80 */
 void swd_fly_to(kr_ctx *c, uint32_t camera, uint32_t object, int32_t ticks, uint32_t ahead) {
     ENTER(0x8c079f80u);
+    FRAME(80);
     uint32_t points = swd_allocate(c, 3 * sizeof(struct flight_point));
     const struct camera *k = VIEW(struct camera, camera);
     vector from = k->is.place, to = VIEW(struct object, object)->place;
@@ -315,12 +326,10 @@ void swd_fly_to(kr_ctx *c, uint32_t camera, uint32_t object, int32_t ticks, uint
                                   (to.z - from.z) * 0.5f + from.z}, (float)ticks};
     p[2] = (struct flight_point){to, 0.0f};
     const struct object *v = VIEW(struct object, k->vehicle);
-    WITH_ROOM(room, 48) {
-        struct { vector v; float unused; } *look = kr_port_edit(room, 48);
-        look[0].v = (vector){k->is.at.m[8], k->is.at.m[9], k->is.at.m[10]};
-        look[2].v = (vector){v->at.m[12] - to.x, v->at.m[13] - to.y, v->at.m[14] - to.z};
-        look[1].v = ahead ? (vector){to.x - p[1].place.x, to.y - p[1].place.y, to.z - p[1].place.z} : look[2].v;
-        swd_begin_flight(c, camera, points, room);
-    }
+    struct { vector v; float unused; } *look = kr_port_edit(IN_FRAME(0), 48);
+    look[0].v = (vector){k->is.at.m[8], k->is.at.m[9], k->is.at.m[10]};
+    look[2].v = (vector){v->at.m[12] - to.x, v->at.m[13] - to.y, v->at.m[14] - to.z};
+    look[1].v = ahead ? (vector){to.x - p[1].place.x, to.y - p[1].place.y, to.z - p[1].place.z} : look[2].v;
+    swd_begin_flight(c, camera, points, IN_FRAME(0));
 }
 PORT(8c079f80) { swd_fly_to(c, c->r[4], c->r[5], (int32_t)c->r[6], c->r[7]); }

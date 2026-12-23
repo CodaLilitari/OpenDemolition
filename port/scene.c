@@ -52,6 +52,7 @@ static void draw_beside(kr_ctx *c, uint32_t object, const matrix *parent);
  * pulls at points of others. What is not a bone is drawn. Returns where the points of the next bone go. */
 static uint32_t pull(kr_ctx *c, uint32_t object, const matrix *parent, uint32_t points, const matrix *view) {
     ENTER(0x8c074440u);
+    FRAME(152);
     int drawn = 0;
     for (;;) {
         matrix m;
@@ -95,6 +96,7 @@ PORT(8c074440) { c->r[0] = pull(c, c->r[4], VIEW(matrix, c->r[5]), c->r[6], VIEW
  * nothing with them any more (0x8C074720). */
 static uint32_t make_skin(kr_ctx *c, uint32_t object, const matrix *m) {
     ENTER(0x8c074660u);
+    FRAME(24);
     const struct model *model = model_of(object);
     const struct shape *s = VIEW(struct shape, model->shape);
     uint32_t weights = s->weights, points = swd_allocate(c, s->points << 4);
@@ -124,6 +126,7 @@ struct shadow { uint32_t model; matrix at; float width, length; };
 /* 0x8C08D0A0: puts it on whatever is under the object */
 void swd_place_shadow(kr_ctx *c, uint32_t object) {
     ENTER(0x8c08d0a0u);
+    FRAME(196);
     struct shadow *s = EDIT(struct shadow, VIEW(struct object, object)->shadow);
     const matrix *m = VIEW(matrix, swd_in_world(c, object));
     uint32_t kind = swd_ground_of_cell_at(c, m->m[12], m->m[14]);
@@ -161,6 +164,7 @@ PORT(8c08d0a0) { swd_place_shadow(c, c->r[4]); }
 /* 0x8C08D2C0: not where it would be under water */
 static void draw_shadow(kr_ctx *c, uint32_t shadow) {
     ENTER(0x8c08d2c0u);
+    FRAME(72);
     const struct shadow *s = VIEW(struct shadow, shadow);
     if (!(s->at.m[14] > *VIEW(float, LIQUID_END)) && !(*VIEW(float, LIQUID) > s->at.m[13])) return;
     matrix m;
@@ -172,6 +176,7 @@ PORT(8c08d2c0) { draw_shadow(c, c->r[4]); }
 /* 0x8C08D020, 0x8C08D320 and 0x8C08D060: makes one of a model, gives it to an object, and gives it back */
 static uint32_t make_shadow(kr_ctx *c, uint32_t model, float width, float length) {
     ENTER(0x8c08d020u);
+    FRAME(16);
     uint32_t shadow = swd_allocate(c, sizeof(struct shadow));
     struct shadow *s = EDIT(struct shadow, shadow);
     s->model = model;
@@ -182,11 +187,13 @@ static uint32_t make_shadow(kr_ctx *c, uint32_t model, float width, float length
 PORT(8c08d020) { c->r[0] = make_shadow(c, c->r[4], kr_f(c, 4), kr_f(c, 5)); }
 static void give_shadow(kr_ctx *c, uint32_t object, uint32_t model) {
     ENTER(0x8c08d320u);
+    FRAME(8);
     EDIT(struct object, object)->shadow = make_shadow(c, model, 1.0f, 1.0f);
 }
 PORT(8c08d320) { give_shadow(c, c->r[4], c->r[5]); }
 void swd_free_shadow(kr_ctx *c, uint32_t shadow) {
     ENTER(0x8c08d060u);
+    FRAME(8);
     if (!shadow) return;
     swd_free_model(c, VIEW(struct shadow, shadow)->model);
     swd_free(c, shadow);
@@ -196,6 +203,7 @@ PORT(8c08d060) { swd_free_shadow(c, c->r[4]); }
 /* 0x8C08D340: as large as its boxes reach to the east and the north, or as itself if it has no bounds */
 static void give_shadow_of_size(kr_ctx *c, uint32_t object, uint32_t model) {
     ENTER(0x8c08d340u);
+    FRAME(64);
     struct object *o = EDIT(struct object, object);
     float width = o->radius, length = o->radius;
     int first = 1;
@@ -218,16 +226,19 @@ PORT(8c08d340) { give_shadow_of_size(c, c->r[4], c->r[5]); }
 /* 0x8C08D4A0, 0x8C08D4E0 and 0x8C08D520 */
 void swd_give_shadow(kr_ctx *c, uint32_t object) {
     ENTER(0x8c08d4a0u);
+    FRAME(8);
     give_shadow_of_size(c, object, swd_model_of(c, *VIEW(uint32_t, KITS), 0));
 }
 void swd_give_flat_shadow(kr_ctx *c, uint32_t object) {
     ENTER(0x8c08d4e0u);
+    FRAME(8);
     uint32_t model = swd_model_of(c, *VIEW(uint32_t, KITS), 1);
     EDIT(struct model, model)->flags |= FLAT;
     give_shadow_of_size(c, object, model);
 }
 int swd_give_own_shadow(kr_ctx *c, uint32_t object) {
     ENTER(0x8c08d520u);
+    FRAME(12);
     const struct object *o = VIEW(struct object, object);
     uint32_t piece = swd_piece_for(c, o->kit, o->piece, IS_SHADOW);
     if (!piece) return 0;
@@ -243,6 +254,7 @@ PORT(8c08d520) { c->r[0] = (uint32_t)swd_give_own_shadow(c, c->r[4]); }
 /* 0x8C074740: an object that hangs on another, and those beside it */
 static void draw_beside(kr_ctx *c, uint32_t object, const matrix *parent) {
     ENTER(0x8c074740u);
+    FRAME(164);
     for (;;) {
         const struct object *o = VIEW(struct object, object);
         if (!(o->flags & UNSEEN)) {
@@ -271,6 +283,7 @@ PORT(8c074740) { draw_beside(c, c->r[4], VIEW(matrix, c->r[5])); }
 /* 0x8C0748A0: from far away. `m` is where it is before the camera. */
 static void draw_far(kr_ctx *c, uint32_t object, matrix *m) {
     ENTER(0x8c0748a0u);
+    FRAME(92);
     const struct object *o = VIEW(struct object, object);
     if (o->far_model) {
         if (o->flags & (FACES_US | FAR_FACES_US)) face_camera(c, o, m, NO_TURN);
@@ -291,17 +304,17 @@ static void draw_far(kr_ctx *c, uint32_t object, matrix *m) {
 PORT(8c0748a0) { draw_far(c, c->r[4], EDIT(matrix, c->r[5])); }
 
 /* 0x8C0749E0: one that hangs on nothing */
-#define SHADES 0x8C1F96C0u                          /* 32 bytes for each of the ground's: the first three are its colour */
 static void draw_object(kr_ctx *c, uint32_t object) {
     ENTER(0x8c0749e0u);
+    FRAME(160);
     const struct object *o = VIEW(struct object, object);
     if (o->flags & UNSEEN || !swd_visible(c, PLACE_IN(&o->at), o->radius)) return;
     matrix m;
     swd_combine(c, VIEW(matrix, VIEW_MATRIX), &o->at, &m);
     if (!(o->radius + FAR_OFF > m.m[14])) return;
     if (o->flags & LIT_BY_GROUND) {
-        const uint8_t *colour = VIEW(uint8_t, SHADES + ((swd_shade_at(c, o->at.m[12], o->at.m[14]) & 255u) << 5));
-        swd_light_always(c, colour[2], colour[1], colour[0]);
+        uint32_t colour = swd_shade(swd_shade_at(c, o->at.m[12], o->at.m[14]) & 255u)->colour;
+        swd_light_always(c, colour >> 16 & 255u, colour >> 8 & 255u, colour & 255u);
     } else {
         swd_light_always(c, 64, 64, 64);
     }
@@ -336,10 +349,12 @@ PORT(8c0749e0) { draw_object(c, c->r[4]); }
 /* 0x8C077F60 and 0x8C078180 */
 void swd_draw_all(kr_ctx *c, uint32_t list) {
     ENTER(0x8c077f60u);
+    FRAME(12);
     EACH_NODE(node, list, 6) draw_object(c, THING_AT(node));
 }
 void swd_draw_tree(kr_ctx *c, uint32_t tree, const float *x, const float *z) {
     ENTER(0x8c078180u);
+    FRAME(36);
     const struct tree *t = VIEW(struct tree, tree);
     if (t->kind == LEAF) {
         swd_draw_all(c, LEAF_LIST(tree));
@@ -373,6 +388,7 @@ static float least(float a, float b) { return b > a ? a : b; }
 static float most(float a, float b) { return a > b ? a : b; }
 static void draw_tree_in_view(kr_ctx *c) {
     ENTER(0x8c0786e0u);
+    FRAME(64);
     uint32_t tree = *VIEW(uint32_t, TREE);
     if (!tree) return;
     int32_t width = *VIEW(int32_t, VIEW_WIDTH), away = *VIEW(int32_t, VIEW_AWAY);
@@ -391,6 +407,7 @@ PORT(8c0786e0) { draw_tree_in_view(c); }
 /* 0x8C079DC0: a moon, or whatever else hangs in the sky. Where it is only depends on where the camera looks. */
 static void draw_in_sky(kr_ctx *c, uint32_t object) {
     ENTER(0x8c079dc0u);
+    FRAME(12);
     struct object *o = EDIT(struct object, object);
     vector place;
     swd_turn(c, VIEW(matrix, VIEW_MATRIX), &o->angles, &place);
@@ -402,8 +419,9 @@ static void draw_in_sky(kr_ctx *c, uint32_t object) {
 PORT(8c079dc0) { draw_in_sky(c, c->r[4]); }
 
 /* 0x8C078800 */
-PORT(8c078800) {
+void swd_draw_scene(kr_ctx *c) {
     ENTER(0x8c078800u);
+    FRAME(20);
     *EDIT(uint32_t, TIME_TAKEN) = swd_timer(c);
     if (!(*VIEW(uint32_t, LEFT_OUT) & NO_SKY)) swd_draw_sky(c);
     c->r[4] = *VIEW(uint32_t, 0x8C21439Cu);
@@ -421,12 +439,14 @@ PORT(8c078800) {
     uint32_t in_sky = *VIEW(uint32_t, IN_SKY);
     if (!(*VIEW(uint32_t, LEFT_OUT) & NO_OBJECTS) && in_sky) draw_in_sky(c, in_sky);
 }
+PORT(8c078800) { swd_draw_scene(c); }
 
 /* 0x8C079CC0: the sun, or what an arena has instead: something large, always in the same direction and hardly nearer than anything
  * can be seen. Its angles say which direction. */
 #define SUN 0x8C2143A0u                             /* vector: where the light comes from */
 PORT(8c079cc0) {
     ENTER(0x8c079cc0u);
+    FRAME(16);
     uint32_t object = c->r[4], message = c->r[5], argument = c->r[6];
     struct object *o = EDIT(struct object, object);
     c->r[0] = 0;

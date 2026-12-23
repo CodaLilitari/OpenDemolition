@@ -7,13 +7,11 @@
  * SPDX-License-Identifier: Apache-2.0 (with the project's AI Attribution Addendum)
  */
 #include "swd_port.h"
+#include "loading.h"
 #include "terrain.h"
 
 #include <math.h>
 
-#define FAR_COLOUR  0x8C1F7F90u                     /* uint8_t[3], from the arena's file */
-#define FAR_WATER   0x8C1B7980u                     /* struct description */
-#define NEAR_WATER  0x8C1B7A40u
 #define TICKS       0x8C0E53FCu                     /* int32_t: time goes by */
 
 #define MOST        32                              /* corners of the net in each direction */
@@ -35,6 +33,7 @@ PORT(8c055a00) { swd_set_water(c, kr_f(c, 4), kr_f(c, 5)); }
  * side to side or, if the camera leans too much for that, from top to bottom. The strip is between two of these. */
 static void far_water(kr_ctx *c, const vector *down, float under) {
     ENTER(0x8c054960u);
+    FRAME(68);
     const struct window *w = VIEW(struct window, WINDOW);
     const uint8_t *rgb = kr_port_view(FAR_COLOUR, 3);
     uint32_t colour = 0xB0000000u | (uint32_t)rgb[0] << 16 | (uint32_t)rgb[1] << 8 | rgb[2];
@@ -92,6 +91,7 @@ static void send_corner(kr_ctx *c, uint32_t queue, uint32_t control, float x, fl
  * edges of the net come from whatever lies next to it in memory. */
 static void near_water(kr_ctx *c, const vector *down, float under) {
     ENTER(0x8c054c80u);
+    FRAME(292);
     const struct window *w = VIEW(struct window, WINDOW);
     const matrix *camera = VIEW(matrix, CAMERA);
     float x_seen[4], z_seen[4];
@@ -188,6 +188,7 @@ PORT(8c054c80) { near_water(c, VIEW(vector, c->r[4]), kr_f(c, 4)); }
 /* 0x8C055980: all of it, unless the camera is far above it or looks away */
 void swd_draw_water(kr_ctx *c) {
     ENTER(0x8c055980u);
+    FRAME(24);
     const matrix *camera = VIEW(matrix, CAMERA);
     vector down = {camera->m[1], camera->m[5], camera->m[9]};
     float under = *VIEW(float, LIQUID) - camera->m[13];

@@ -4,11 +4,13 @@ The reference runs of check_startup.py end soon after an arena has been loaded. 
 aims for a minute or two, by dice that always fall the same way, and the computer's vehicles do what they do then. In a few
 of them more happens than that (port_calls.py)."""
 
+import check_saves
 import port_calls
+import port_menus
 
 FRAME_CYCLES = 200_000_000 // 60
 MENU = "90:0008,96:0000,300:0008,306:0000,420:0040,426:0000,480:0004,486:0000"     # to the main menu
-UP, DOWN, LEFT, RIGHT, A, B, X, Y = 0x0010, 0x0020, 0x0040, 0x0080, 0x0004, 0x0002, 0x0400, 0x0200
+START, UP, DOWN, LEFT, RIGHT, A, B, X, Y = 0x0008, 0x0010, 0x0020, 0x0040, 0x0080, 0x0004, 0x0002, 0x0400, 0x0200
 
 
 def presses(*changes):
@@ -60,6 +62,35 @@ def together(players, mode=0, arena=0, seed=1, first=4800, last=9800):
     return ",".join(script)
 
 
+def and_then(script, *others):
+    return ",".join([script, *(change for changes in others for change in changes)])
+
+
+def of_port_b(changes):
+    return ["B" + change for change in changes]
+
+
+def until_they_end():
+    """What comes after a match, and while it is paused"""
+    return {
+        # The music and the effects are set; he does not want to end the match, and then he does. From the title he goes on to the menus,
+        # where he is not asked about memory units again.
+        "quits": (8000, and_then(one_player(0, arena=1, craft=3, last=0), presses(
+            (5000, START), (5060, UP), (5100, RIGHT), (5300, LEFT), (5500, DOWN), (5540, LEFT), (5580, A), (5620, A), (5660, A), (5700, LEFT),
+            (5740, A), (7300, START)))),
+        # Two of them, one after the other
+        "splits": (6600, and_then(together(2, 0, arena=4, seed=660, last=4800), presses(
+            (5000, START), (5060, UP), (5100, RIGHT), (5140, RIGHT), (5180, LEFT), (5220, START)),
+            of_port_b(presses((5400, START), (5460, UP), (5500, UP), (5540, LEFT), (5760, START))), ["5900:0010:808000ff", "6200:0000:80800000"])),
+        # High Stakes to the end, with a stake for the next match, and without another one
+        "stakes2": (9800, and_then(one_player(2, arena=1, craft=1, last=0), presses((6400, A), (6500, LEFT), (6540, LEFT)),
+                                   ["6600:0080", "6700:0000"], presses((6740, A)))),
+        "stakes3": (7500, and_then(one_player(2, arena=0, craft=2, last=0), presses((6400, Y))), "4700 8c080720([8c20c150]);"),
+        # His vehicle is wrecked, he does not want another try, and then the main menu has the last match once more, with X.
+        "replays": (9000, and_then(one_player(0, arena=1, craft=3, last=0), presses((6400, Y), (7100, X))), "4700 8c080720([8c20c150]);"),
+    }
+
+
 def with_vehicles(arena, seed, vehicles, more=()):
     """a battle in which these five drive, by their numbers (port/vehicles.h), the player's first: also those that a player
     has to win before the menus offer them. It is chosen like any other, and then what the menus leave for the match is
@@ -93,6 +124,11 @@ def runs():
         "hunt6": (9800, together(2, 4, arena=6, seed=620)),
         **{f"hunt{k}": (9800, together(2, 4, arena=k, seed=620+k)) for k in (0,1,2,3,4,5,7)},
         "three3": (9800, together(3, arena=3, seed=630)),
+        "stakes4": (9800, together(2, 3, arena=1, seed=720)),
+        "tournament2": (9800, together(2, 2, arena=1, seed=730)),
+        # Hunts last three minutes. After them it says how good one was, and with A begins the next one.
+        "droids": (17600, and_then(one_player(3, arena=1, craft=2, seed=700, last=15400), presses((16000, A), (16400, A)))),
+        "droids2": (17600, and_then(together(2, 4, arena=2, seed=710, last=15400), presses((16000, A), (16400, A)))),
         "wait0": (18000, one_player(0, arena=0, craft=2, last=0)),
         "wait4": (18000, one_player(0, arena=4, craft=3, last=0)),
         "vehicles1": with_vehicles(1, 501, (0, 1, 2, 3, 4)),
@@ -101,9 +137,15 @@ def runs():
         "vehicles5": with_vehicles(5, 505, (11, 9, 3, 0, 8)),
         "vehicles6": with_vehicles(6, 503, (10, 11, 12, 5, 6)),
         "vehicles7": with_vehicles(7, 506, (12, 2, 4, 7, 10)),
-    } | {name: with_calls(battle()) for name, battle in port_calls.BATTLES.items()}
+    } | until_they_end() | {name: with_calls(battle()) for name, battle in port_calls.BATTLES.items()}
 
 
 def cases():
     return {name: (frames * FRAME_CYCLES, {"KR_MAPLE_SCRIPT": script} | ({"PORT_CHECK_CALL": calls[0]} if calls else {}))
-            for name, (frames, script, *calls) in runs().items()}
+            for name, (frames, script, *calls) in runs().items()} | {
+        # The game makes its save on a new memory unit, and finds that at its next start.
+        "saves1": (check_saves.CREATE_RUN, {"KR_MAPLE_SCRIPT": check_saves.CREATE_SCRIPT, "KR_MAPLE_MEMORY": ""}),
+        # In the end that is deleted, and all there is for the unit's own screen is shown there.
+        "saves2": (check_saves.LOAD_RUN, {"KR_MAPLE_SCRIPT": check_saves.check.START, "KR_MAPLE_MEMORY": "saves1", "PORT_CHECK_CALL":
+                                          " ".join(f"{240 + 5 * i} 8c0b93a0({i},1);" for i in range(5)) + " 265 8c0b8b20(0,8c0db718);"}),
+    } | port_menus.cases()

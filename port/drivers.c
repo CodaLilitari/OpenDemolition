@@ -19,8 +19,6 @@
 #include <math.h>
 #include <stdlib.h>
 
-enum { FREES_ITSELF, FINDS_A_WAY, HUNTS, COLLECTS, STARTS };                    /* what a vehicle does */
-
 #define ALMOST_FULL 383                             /* of 512, */
 #define LOW 169                                     /* and a third */
 #define A_WAY_TAKES 8680u                           /* so long the search for a way may take */
@@ -42,6 +40,7 @@ static void goes_ahead(struct vehicle *v) {
 /* 0x8C07B4E0 and 0x8C07B560: where vehicles begin, the nearest such place and the farthest */
 static uint32_t nearest_start(kr_ctx *c, const vector *place) {
     ENTER(0x8c07b4e0u);
+    FRAME(32);
     uint32_t result = 0;
     float best = 32767.0f;
     EACH_NODE(node, EXAMPLES, 20) {
@@ -56,6 +55,7 @@ static uint32_t nearest_start(kr_ctx *c, const vector *place) {
 }
 static uint32_t farthest_start(kr_ctx *c, const vector *place) {
     ENTER(0x8c07b560u);
+    FRAME(32);
     uint32_t result = 0;
     float best = 0.0f;
     EACH_NODE(node, EXAMPLES, 20) {
@@ -74,6 +74,7 @@ PORT(8c07b560) { c->r[0] = farthest_start(c, VIEW(vector, c->r[4])); }
 /* 0x8C07B5E0: the nearest thing in a list that is good for something and can be seen */
 uint32_t swd_nearest_good_for(kr_ctx *c, uint32_t list, uint32_t flags, const vector *place) {
     ENTER(0x8c07b5e0u);
+    FRAME(36);
     uint32_t result = 0;
     float best = 2048.0f;
     EACH_NODE(node, list, 25) {
@@ -130,6 +131,7 @@ static void wish_to_fire(kr_ctx *c, uint32_t vehicle, uint32_t ticks) {
 /* 0x8C07B660: once it is on open ground, it is there for the others, too */
 static void find_a_way(kr_ctx *c, uint32_t vehicle) {
     ENTER(0x8c07b660u);
+    FRAME(12);
     struct vehicle *v = EDIT(struct vehicle, vehicle);
     if (swd_way_at(c, v->is.at.m[12], v->is.at.m[14])) {
         swd_new_way(c, way_of(vehicle), place_of(vehicle), place_of(v->target), A_WAY_TAKES, 0);
@@ -159,6 +161,7 @@ static int looks_around(const struct vehicle *v, uint32_t ticks) {
 /* 0x8C07B720. Two random numbers are drawn and not used; once they may have kept it from aiming too well. */
 static void hunt(kr_ctx *c, uint32_t vehicle) {
     ENTER(0x8c07b720u);
+    FRAME(48);
     struct vehicle *v = EDIT(struct vehicle, vehicle);
     uint32_t ticks = *VIEW(uint32_t, FRAMES) - v->is.phase;
     if (looks_around(v, ticks)) {
@@ -198,6 +201,7 @@ static uint32_t choose_goal(kr_ctx *c, uint32_t vehicle) {
 /* 0x8C07B980 */
 static void collect(kr_ctx *c, uint32_t vehicle) {
     ENTER(0x8c07b980u);
+    FRAME(60);
     struct vehicle *v = EDIT(struct vehicle, vehicle);
     uint32_t ticks = *VIEW(uint32_t, FRAMES) - v->is.phase, goal = v->goal;
     uint32_t good_for = goal ? VIEW(struct object, goal)->flags : 0;
@@ -238,6 +242,7 @@ PORT(8c07b980) { collect(c, c->r[4]); }
 /* 0x8C07BEA0 */
 void swd_decide(kr_ctx *c, uint32_t vehicle) {
     ENTER(0x8c07bea0u);
+    FRAME(4);
     switch (VIEW(struct object, vehicle)->what) {
     case FINDS_A_WAY: find_a_way(c, vehicle); break;
     case HUNTS: hunt(c, vehicle); break;
@@ -251,15 +256,14 @@ PORT(8c07bea0) { swd_decide(c, c->r[4]); }
 
 #define SO_MANY_TO_FIND 0x8C1E8800u                 /* int16_t: at a time, */
 #define FOUND_NOW       0x8C20C16Cu                 /* uint32_t: and so many there are */
-#define LEFT_TO_COME    0x8C20C130u                 /* int8_t[]: how often one of the computer's vehicles comes back, from number 1 on */
 #define TIMES           0x8C0ED2ACu                 /* uint32_t */
-#define WON             0x8C0E5409u                 /* uint8_t */
 #define DROID_KIT       (KITS + 4u * 14u)
 #define CAMERA_LEAVES   0x2000000u                  /* flag of a camera: the match is over for it */
 
 /* 0x8C07CA40: more to pick up, each at a place that has nothing now */
 static void add_things(kr_ctx *c) {
     ENTER(0x8c07ca40u);
+    FRAME(36);
     uint32_t *found = EDIT(uint32_t, FOUND_NOW);
     while (*found < (uint32_t)(int32_t)*VIEW(int16_t, SO_MANY_TO_FIND)) {
         int32_t chance = swd_random(c);
@@ -273,6 +277,7 @@ PORT(8c07ca40) { add_things(c); }
 /* 0x8C07CB00: where they come back as long as there are any left */
 static void bring_back(kr_ctx *c) {
     ENTER(0x8c07cb00u);
+    FRAME(36);
     for (int32_t number = 1; number <= 6; number++) {
         if (number > 1) SPEND(55);
         int8_t *left = EDIT(int8_t, LEFT_TO_COME + (uint32_t)number - 1u);
@@ -290,11 +295,12 @@ PORT(8c07cb00) { bring_back(c); }
 /* 0x8C07CBE0: six droids (droids.c), each as far away as a vehicle can begin */
 static void bring_droids(kr_ctx *c) {
     ENTER(0x8c07cbe0u);
+    FRAME(28);
     for (int32_t number = 1; number <= 6; number++) {
         if (number > 1) SPEND(58);
         if (swd_of_kind(c, ALL, A_DROID, number)) continue;
         uint32_t start = farthest_start(c, place_of(player(0)));
-        int walks = (*VIEW(uint32_t, OPTIONS) & 0xC00000u) != 0;
+        int walks = (*VIEW(uint32_t, OPTIONS) & OPTION_GUNGANS) != 0;
         uint32_t droid = swd_make_with_method(c, walks ? WALKING_DROID : FLYING_DROID, *VIEW(uint32_t, DROID_KIT), walks ? 61 : 0,
                                               WITH_MOVEMENT | WITH_SMOOTH_MOVEMENT);
         struct object *d = EDIT(struct object, droid);
@@ -345,9 +351,10 @@ static void sort(kr_ctx *c, struct near_one *near, int32_t count) {
 
 void swd_direct(kr_ctx *c) {
     ENTER(0x8c07ccc0u);
+    FRAME(216);
     struct near_one near[16];                       /* those that could hunt */
     int32_t count = 0, hunters = 0, others = 0, players = 0;
-    int32_t most = *VIEW(uint32_t, OPTIONS) & 0x20000u ? 3 : *VIEW(uint8_t, DIFFICULTY) ? 2 : 1;
+    int32_t most = *VIEW(uint32_t, OPTIONS) & OPTION_TRAP ? 3 : *VIEW(uint8_t, DIFFICULTY) ? 2 : 1;
     uint32_t teams = 0, nearest = 0;
     float least = -1.0f;                            /* So none is ever nearer: see below. */
     uint32_t times = ++*EDIT(uint32_t, TIMES);
@@ -444,7 +451,7 @@ void swd_direct(kr_ctx *c) {
     if (!others) {
         EDIT(struct object, VIEW(struct vehicle, player(0))->camera)->flags |= CAMERA_LEAVES;
         if (player(1)) EDIT(struct object, VIEW(struct vehicle, player(1))->camera)->flags |= CAMERA_LEAVES;
-        *EDIT(uint8_t, WON) = 1;
+        *EDIT(uint8_t, HAS_WON) = 1;
         *EDIT(uint32_t, NEARLY_OVER) = 1;
     }
     if (MODE != 5) return;

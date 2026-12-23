@@ -30,6 +30,7 @@ enum { TORPEDO = 41, STRONG_TORPEDO = 45, BEAM_PART = 48, BEAM_TIP = 49, BEAM = 
 /* 0x8C086DC0: the two weaker ones spin: `angles` has the cosine and the sine of how far in a tick. */
 static int32_t torpedo(kr_ctx *c, uint32_t shot, uint32_t message, uint32_t argument) {
     ENTER(0x8c086dc0u);
+    FRAME(76);
     if (message == TOUCHES) return swd_shot_ends(c, shot, argument ? VIEW(struct contact, argument) : NULL, BURST, SOUND_BANG);
     if (message != TICK) return 0;
     struct shot *s = EDIT(struct shot, shot);
@@ -98,11 +99,10 @@ static void part_touches(kr_ctx *c, uint32_t part, const struct contact *contact
 }
 static int32_t beam_part(kr_ctx *c, uint32_t part, uint32_t message, uint32_t argument) {
     ENTER(0x8c086800u);
-    WITH_ROOM(room, 208) {
-        UNSET_ROOM(room, 208);
-        if (message == TOUCHES) part_touches(c, part, VIEW(struct contact, argument), room + 4u);
-        else if (message == HURT) swd_hurt(c, part, argument);
-    }
+    FRAME(204);
+    UNSET_ROOM(IN_FRAME(0), 204);
+    if (message == TOUCHES) part_touches(c, part, VIEW(struct contact, argument), IN_FRAME(0));
+    else if (message == HURT) swd_hurt(c, part, argument);
     return 0;
 }
 PORT(8c086800) { c->r[0] = (uint32_t)beam_part(c, c->r[4], c->r[5], c->r[6]); }
@@ -126,6 +126,7 @@ static void place_parts(kr_ctx *c, struct beam *b, uint32_t beam) {
 }
 static int32_t beam(kr_ctx *c, uint32_t object, uint32_t message, uint32_t argument) {
     ENTER(0x8c086a00u);
+    FRAME(136);
     struct beam *b = EDIT(struct beam, object);
     switch (message) {
     case TICK:
@@ -276,10 +277,8 @@ static void fire_beam(kr_ctx *c, uint32_t weapon, uint32_t vehicle) {
     }
     swd_set_timer(c, object, 3);
     b->weapon = weapon;
-    WITH_ROOM(place, sizeof(vector)) {
-        *EDIT(vector, place) = *PLACE_IN(&there);
-        swd_play(c, *VIEW(uint32_t, SOUNDS), SOUND_BEAM, 0, place);
-    }
+    *EDIT(vector, IN_FRAME(48)) = *PLACE_IN(&there);
+    swd_play(c, *VIEW(uint32_t, SOUNDS), SOUND_BEAM, 0, IN_FRAME(48));
 }
 
 static void fire_torpedo(kr_ctx *c, uint32_t weapon, uint32_t vehicle, uint32_t charge) {
@@ -343,6 +342,7 @@ static int32_t would_hit(kr_ctx *c, uint32_t vehicle) {
 /* 0x8C086F20 */
 static int32_t weapon(kr_ctx *c, uint32_t object, uint32_t message, uint32_t argument) {
     ENTER(0x8c086f20u);
+    FRAME(128);
     if (message == WOULD_HIT) return would_hit(c, argument);
     if (message != FIRE) return 0;
     uint32_t charge = swd_charge(argument);

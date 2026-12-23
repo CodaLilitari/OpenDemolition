@@ -28,6 +28,7 @@ static int32_t team_of(int32_t player) { return *VIEW(int8_t, TEAMS + (uint32_t)
  * nor to anyone in the team of who threw it. Returns whether there is one. */
 static int aim_at_next(kr_ctx *c, uint32_t ball) {
     ENTER(0x8c0b5300u);
+    FRAME(52);
     struct shot *b = EDIT(struct shot, ball);
     int32_t thrower = VIEW(struct object, b->owner)->number, team = thrower >= 0 ? -1 : team_of(thrower);
     uint32_t nearest = 0;
@@ -53,6 +54,7 @@ PORT(8c0b5300) { c->r[0] = (uint32_t)aim_at_next(c, c->r[4]); }
 /* 0x8C0B5420: what is left of it falls down. */
 static void break_ball(kr_ctx *c, uint32_t ball) {
     ENTER(0x8c0b5420u);
+    FRAME(24);
     const struct shot *b = VIEW(struct shot, ball);
     uint32_t rest = swd_make(c, b->is.kit, A_BROKEN_BALL, sizeof(struct part), 0);
     struct part *p = EDIT(struct part, rest);
@@ -135,6 +137,7 @@ static int32_t hit(kr_ctx *c, uint32_t ball, uint32_t other) {
 /* 0x8C0B5540 */
 static int32_t ball(kr_ctx *c, uint32_t object, uint32_t message, uint32_t argument) {
     ENTER(0x8c0b5540u);
+    FRAME(44);
     return message == TICK ? fly(c, object) : message == TOUCHES ? hit(c, object, VIEW(struct contact, argument)->other) : 0;
 }
 PORT(8c0b5540) { c->r[0] = (uint32_t)ball(c, c->r[4], c->r[5], c->r[6]); }
@@ -147,6 +150,7 @@ enum { STANDS_UP = 1, AIMS = 3, SITS_DOWN = 5, SITS = 7 };
 /* 0x8C0B5840 */
 PORT(8c0b5840) {
     ENTER(0x8c0b5840u);
+    FRAME(8);
     uint32_t gunner = c->r[4], message = c->r[5];
     struct object *g = EDIT(struct object, gunner);
     int32_t result = 0;
@@ -228,6 +232,7 @@ static void throw(kr_ctx *c, uint32_t vehicle) {
 /* 0x8C0B58E0 */
 static int32_t swoop(kr_ctx *c, uint32_t vehicle, uint32_t message, uint32_t argument) {
     ENTER(0x8c0b58e0u);
+    FRAME(60);
     switch (message) {
     case MAKE: {
         uint32_t made = swd_make(c, vehicle, 0, BYTES_ON_TWO + 4u, WITH_SMOOTH_MOVEMENT);

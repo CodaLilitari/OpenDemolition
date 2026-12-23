@@ -71,6 +71,7 @@ uint32_t swd_quake(kr_ctx *c, float strength, float less) {
 /* 0x8C07ABE0: the method of one that shakes everybody */
 PORT(8c07abe0) {
     ENTER(0x8c07abe0u);
+    FRAME(40);
     uint32_t object = c->r[4];
     c->r[0] = 0;
     if (c->r[5] != TIME_IS_UP) return;
@@ -83,6 +84,7 @@ PORT(8c07abe0) {
 /* 0x8C07AD20: the method of one that shakes one player. It begins with that player's vehicle. */
 PORT(8c07ad20) {
     ENTER(0x8c07ad20u);
+    FRAME(4);
     uint32_t object = c->r[4], message = c->r[5], argument = c->r[6];
     struct quake *q = message == HOW_LARGE ? NULL : EDIT(struct quake, object);
     c->r[0] = 0;
@@ -123,6 +125,7 @@ uint32_t swd_growing_quake(kr_ctx *c, float strength, float more) {
 }
 PORT(8c09c900) {
     ENTER(0x8c09c900u);
+    FRAME(36);
     uint32_t object = c->r[4];
     if (c->r[5] != TIME_IS_UP) {
         c->r[0] = 0;

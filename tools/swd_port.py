@@ -26,20 +26,34 @@ GAME = port.Game(
     routines="symbols/swd_us_v1.001-routines.csv",
     names=("symbols/swd_us_v1.001.csv",),
     replaced=tuple(f"native/{name}-us-v1.001.csv" for name in ("pad", "seed", "files", "backup", "online")),
+    behind=(0x8C069020, 0x8C0576A0),        # the main menu, and how its lines are written: native/swd_online.c adds one
+    not_reached=(0x8C0974E0,                # the end of 8c0971a0
+                 0x8C0515B4, 0x8C057194, 0x8C074EB4,                    # Each of these begins with the last words of the one before it,
+                 0x8C05B340, 0x8C090100),   # and only what nobody calls knows any of the five.
     cases=cases,
     frame=0x8C04D8C0,                       # it asks for a controller reading
     # What an interrupt leaves behind that says what it interrupted: the stack pointer, and all registers on the stack
     # that interrupts have for themselves. The disc library's task keeps the float registers of what it interrupts too,
-    # and the multiplier's result, and nine more tasks of it begin with those that the game had when it made them.
+    # and the multiplier's result, and nine more tasks of it begin with the registers that the game had when it made them,
+    # and with what lay on the stack. So does what a library keeps about the flash memory: it asks where the settings are in
+    # it, and as there is none (docs of Katana, kr_bios.c), nobody answers.
     leftovers=((0x8C02EB3C, 0x8C02EB40), (0x8C335528, 0x8C336528), (0x8C3869B4, 0x8C3869BC), (0x8C3869C0, 0x8C386A00),
+               (0x8C38512C, 0x8C385134), (0x8C38513C, 0x8C385144),
+               (0x8C37CDFC, 0x8C37EDFC),                            # stacks for the eight memory units that there can be
                *((task + low, task + high) for task in range(0x8C386A70, 0x8C386A70 + 9 * 0x124, 0x124)
-                 for low, high in ((0x44, 0x4C), (0x50, 0x94)))),
+                 for low, high in ((0x18, 0x30), (0x44, 0x4C), (0x50, 0x94), (0x9C, 0x100)))),
+    # The game itself: from the start to the end, and from the menus to a match and back; the menus, as a whole and as long as one
+    # goes from page to page
+    waits=(0x8C04EA60, 0x8C050B80, 0x8C06A7C0, 0x8C06A340),
     # A flash is not told how large what is to be seen is (port/effects.c), and a beam does not know where it touches what has
-    # no box (port/torpedoes.c).
-    unset=(0x8C08EE40, 0x8C086800),
+    # no box (port/torpedoes.c). The sky's polygons keep a field that nobody sets (port/sky.c), and how far a road reaches begins
+    # with what happens to be on the stack (port/crossings.c). Two colours of a slogan have a last byte that nobody sets (port/title.c).
+    stack_matters=(0x8C039FC0,),                                # the libraries' copy
+    unset=(0x8C08EE40, 0x8C086800, 0x8C070240, 0x8C06D940, 0x8C0614A0),
     # Where something faces: the original copies four words, but there are only three.
     spare={0x8C0741A0: (6, 12), 0x8C075FA0: (7, 12), 0x8C0762A0: (7, 12), 0x8C0763A0: (6, 12)},
-    unread={0x8C092C20: (0, 2)},            # objects that are told of a tick, or that their time is up
+    unread={0x8C092C20: (0, 2),             # objects that are told of a tick, or that their time is up
+            0x8C05E6C0: (), 0x8C05E700: ()},                    # draw what is behind a window (DRAWS_BEHIND in port/windows.h)
     idle=((0x8C05A360, "x3 x7 x11 x12 x13 x14 x15"),),      # the sky turns directions: no w comes in and none is used
 )
 

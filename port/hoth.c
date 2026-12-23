@@ -43,6 +43,7 @@ static float somewhere(kr_ctx *c) {
 }
 static int32_t snowfall(kr_ctx *c, uint32_t snow, uint32_t message, uint32_t argument) {
     ENTER(0x8c092980u);
+    FRAME(52);
     if (message == TICK) {
         if (argument) fall(c, snow, argument);
         else SPEND(14);
@@ -68,6 +69,7 @@ PORT(8c092980) { c->r[0] = (uint32_t)snowfall(c, c->r[4], c->r[5], c->r[6]); }
 /* 0x8C092B60: the arena itself. Every four seconds it has the computer decide what its vehicles do. */
 static int32_t hoth(kr_ctx *c, uint32_t arena, uint32_t message) {
     ENTER(0x8c092b60u);
+    FRAME(8);
     if (message == BEGIN && MODE <= 5) {
         uint32_t snow = swd_make_empty(c, sizeof(struct object));
         EDIT(struct object, snow)->method = 0x8C092980u;
@@ -148,6 +150,7 @@ static uint32_t in_sight(kr_ctx *c, const matrix *m) {          /* a vehicle ahe
 }
 static int32_t gunner(kr_ctx *c, uint32_t head, uint32_t message) {
     ENTER(0x8c092c20u);
+    FRAME(240);
     struct head *h = EDIT(struct head, head);
     matrix m;
     if (message == TICK) {
@@ -258,6 +261,7 @@ static void begin_walker(kr_ctx *c, uint32_t walker, struct walker *w) {
 }
 static int32_t walker(kr_ctx *c, uint32_t walker, uint32_t message, uint32_t argument) {
     ENTER(0x8c093380u);
+    FRAME(136);
     struct walker *w = message == HOW_LARGE ? NULL : EDIT(struct walker, walker);
     switch (message) {
     case TICK:
@@ -304,6 +308,7 @@ PORT(8c093380) { c->r[0] = (uint32_t)walker(c, c->r[4], c->r[5], c->r[6]); }
 enum { GIVES_ENERGY = 33, GIVES_SHIELD = 49, GIVES_NOTHING = 50 };
 static int32_t generator(kr_ctx *c, uint32_t station, uint32_t message, uint32_t argument) {
     ENTER(0x8c093800u);
+    FRAME(36);
     static const struct station_costs costs = {.same = 35, .burst = 20, .used = 20, .other = 26};
     int16_t number = message == HOW_LARGE ? 0 : VIEW(struct object, station)->number;
     if (message != BEGIN) return swd_usual_station(c, station, message, argument, number == GIVES_ENERGY, 1, costs);
@@ -332,6 +337,7 @@ struct probe { struct object is; struct journey goes; uint32_t unknown[8]; };
 _Static_assert(sizeof(struct probe) == 244, "a probe droid");
 static int32_t probe_droid(kr_ctx *c, uint32_t probe, uint32_t message, uint32_t argument) {
     ENTER(0x8c094300u);
+    FRAME(96);
     struct probe *p = message == HOW_LARGE ? NULL : EDIT(struct probe, probe);
     switch (message) {
     case TICK: {
@@ -425,6 +431,7 @@ static void put_ground_back(kr_ctx *c, const struct wave *w) {
 }
 static int32_t ground_wave(kr_ctx *c, uint32_t wave, uint32_t message, uint32_t argument) {
     ENTER(0x8c094600u);
+    FRAME(52);
     struct wave *w = EDIT(struct wave, wave);
     if (message == TICK) {
         if (argument && w->time >= 0) move_ground(c, w);
@@ -451,6 +458,7 @@ PORT(8c094600) { c->r[0] = (uint32_t)ground_wave(c, c->r[4], c->r[5], c->r[6]); 
 /* 0x8C094920: a bolt, on its way up. `place` is how far in a tick. */
 PORT(8c094920) {
     ENTER(0x8c094920u);
+    FRAME(4);
     c->r[0] = (uint32_t)swd_flies_on(c, c->r[4], c->r[5], TIME_IS_UP);
 }
 
@@ -491,6 +499,7 @@ static void come_down(kr_ctx *c, uint32_t object, struct piece_of_ship *p) {
 }
 static int32_t falling_piece(kr_ctx *c, uint32_t object, uint32_t message, uint32_t argument) {
     ENTER(0x8c0949c0u);
+    FRAME(44);
     if (message == TICK) come_down(c, object, EDIT(struct piece_of_ship, object));
     else if (message == TOUCHES) swd_hurt_by_shot(c, VIEW(struct contact, argument));
     else if (message == HURT) swd_hurt(c, object, argument);
@@ -603,6 +612,7 @@ static void hurt_cannon(kr_ctx *c, uint32_t cannon, struct cannon *k, int32_t by
 }
 static int32_t ion_cannon(kr_ctx *c, uint32_t cannon, uint32_t message, uint32_t argument) {
     ENTER(0x8c094c20u);
+    FRAME(68);
     struct cannon *k = message == HOW_LARGE ? NULL : EDIT(struct cannon, cannon);
     switch (message) {
     case TICK:
@@ -725,6 +735,7 @@ static void touch_gate(kr_ctx *c, uint32_t gate, struct object *g, const struct 
 }
 static int32_t gate(kr_ctx *c, uint32_t gate, uint32_t message, uint32_t argument) {
     ENTER(0x8c093ce0u);
+    FRAME(240);
     struct object *g = EDIT(struct object, gate);
     switch (message) {
     case BEGIN:
@@ -802,6 +813,7 @@ static void touch_base_gate(kr_ctx *c, uint32_t gate, struct object *g, const st
 }
 static int32_t base_gate(kr_ctx *c, uint32_t gate, uint32_t message, uint32_t argument) {
     ENTER(0x8c095200u);
+    FRAME(120);
     struct object *g = EDIT(struct object, gate);
     switch (message) {
     case BEGIN:
@@ -890,6 +902,7 @@ static uint32_t nearest_walker(kr_ctx *c, const vector *from) {
 }
 PORT(8c095540) {
     ENTER(0x8c095540u);
+    FRAME(168);
     uint32_t barrel = c->r[4], message = c->r[5];
     struct object *b = EDIT(struct object, barrel);
     if (message == TICK) {
@@ -906,10 +919,8 @@ PORT(8c095540) {
             b->others[1] = walker;
             swd_is_told_now(c, barrel);
             swd_set_timer(c, barrel, 600);
-            WITH_ROOM(room, sizeof(vector)) {
-                *EDIT(vector, room) = place;
-                swd_set_volume(c, swd_play(c, *VIEW(uint32_t, SOUNDS), 45, 0, room), 2.0f);
-            }
+            *EDIT(vector, IN_FRAME(0)) = place;
+            swd_set_volume(c, swd_play(c, *VIEW(uint32_t, SOUNDS), 45, 0, IN_FRAME(0)), 2.0f);
         } else {
             swd_set_timer(c, barrel, 120);
         }
@@ -930,6 +941,7 @@ PORT(8c095540) {
 /* 0x8C095A40: what that stands on */
 PORT(8c095a40) {
     ENTER(0x8c095a40u);
+    FRAME(4);
     if (c->r[5] == BEGIN) swd_begin_gun(c, c->r[4], 0x8C095540u);
     else swd_usual_target(c, c->r[4], c->r[5], c->r[6]);
     c->r[0] = 0;
@@ -990,6 +1002,7 @@ static void fly_on(kr_ctx *c, uint32_t ball, struct ball *b, uint32_t ticks) {
 }
 static int32_t ball(kr_ctx *c, uint32_t ball, uint32_t message, uint32_t argument) {
     ENTER(0x8c095b20u);
+    FRAME(44);
     struct ball *b = EDIT(struct ball, ball);
     if (message == TICK) {
         fly_on(c, ball, b, argument);
@@ -1064,11 +1077,9 @@ static int32_t wampa_goes_on(kr_ctx *c, uint32_t wampa, struct wampa *w) {
         swd_set_timer(c, wampa, 30);
         break;
     case TAKES_AIM: {
-        uint32_t ball = swd_make(c, w->is.kit, 11, sizeof(struct ball), WITH_MOVEMENT), hand;
-        WITH_ROOM(piece, 4) {
-            hand = swd_find_mark(c, wampa, A_MUZZLE, piece);
-            swd_hang_first_on_piece(c, hand, *VIEW(uint32_t, piece), ball);
-        }
+        uint32_t ball = swd_make(c, w->is.kit, 11, sizeof(struct ball), WITH_MOVEMENT);
+        uint32_t piece = IN_FRAME(0), hand = swd_find_mark(c, wampa, A_MUZZLE, piece);
+        swd_hang_first_on_piece(c, hand, *VIEW(uint32_t, piece), ball);
         w->ball = ball;
         struct ball *b = EDIT(struct ball, ball);
         b->bounces = 5;
@@ -1103,6 +1114,7 @@ static int32_t wampa_goes_on(kr_ctx *c, uint32_t wampa, struct wampa *w) {
 }
 static int32_t wampa(kr_ctx *c, uint32_t wampa, uint32_t message) {
     ENTER(0x8c095e20u);
+    FRAME(32);
     if (message == HOW_LARGE) return sizeof(struct wampa);
     struct wampa *w = EDIT(struct wampa, wampa);
     if (message == TICK) {
@@ -1125,6 +1137,7 @@ PORT(8c095e20) { c->r[0] = (uint32_t)wampa(c, c->r[4], c->r[5]); }
 /* 0x8C096260: one like an example, which stands where it shall go to */
 static uint32_t wampa_like(kr_ctx *c, uint32_t example) {
     ENTER(0x8c096260u);
+    FRAME(12);
     const struct object *e = VIEW(struct object, example);
     uint32_t wampa = swd_make_with_method(c, 0x8C095E20u, e->kit, e->piece, WITH_MOVEMENT | WITH_SMOOTH_MOVEMENT);
     struct wampa *w = EDIT(struct wampa, wampa);
@@ -1143,6 +1156,7 @@ PORT(8c096260) { c->r[0] = wampa_like(c, c->r[4]); }
 enum { FIRST_CAVE = 1024, CAVES = 3 };
 static uint32_t cave(kr_ctx *c, uint32_t cave, uint32_t message) {
     ENTER(0x8c096300u);
+    FRAME(20);
     if (message == MAKE) {                          /* `cave` is a kit then. */
         uint32_t made = swd_make_empty(c, sizeof(struct object));
         EDIT(struct object, made)->kit = cave;

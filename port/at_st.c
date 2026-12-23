@@ -85,6 +85,7 @@ static int32_t hit(kr_ctx *c, uint32_t shell, uint32_t contact) {
 /* 0x8C0AFD60 */
 static int32_t shell(kr_ctx *c, uint32_t object, uint32_t message, uint32_t argument) {
     ENTER(0x8c0afd60u);
+    FRAME(56);
     if (message == TICK) return fly(c, object);
     if (message == TOUCHES) return hit(c, object, argument);
     if (message != TIME_IS_UP) return 0;
@@ -178,6 +179,7 @@ static void turn(kr_ctx *c, uint32_t head) {
 /* 0x8C0B0060 */
 static void head(kr_ctx *c, uint32_t object, uint32_t message) {
     ENTER(0x8c0b0060u);
+    FRAME(112);
     if (message == TICK) {
         turn(c, object);
     } else if (message == SPECIAL) {
@@ -197,6 +199,7 @@ PORT(8c0b0060) {
 /* 0x8C0B04E0: how it goes. (A dead one does not come here, though the original has something for it to do.) */
 static void drive(kr_ctx *c, uint32_t vehicle) {
     ENTER(0x8c0b04e0u);
+    FRAME(184);
     static const struct way_to_walk how = {.levels = 0.0625f, .starts = 0.010416666977107525f, .slows = 0.25f,
                                            .turning = 65.95671844482422f, .walking = 10.070281982421875f,
                                            .over_foot = 0.15625f, .engine = 1.0f / 32768.0f, .bounces = 1.25f};
@@ -211,6 +214,7 @@ PORT(8c0b04e0) { drive(c, c->r[4]); }
 /* 0x8C0B0C00: how it falls when it is dead */
 static void fall(kr_ctx *c, uint32_t vehicle) {
     ENTER(0x8c0b0c00u);
+    FRAME(44);
     struct vehicle *v = EDIT(struct vehicle, vehicle);
     float *at = &v->is.at.m[12];
     swd_lean(c, vehicle);
@@ -275,6 +279,7 @@ static void burst(kr_ctx *c, uint32_t vehicle) {
 /* 0x8C0B0D40 */
 static int32_t at_st(kr_ctx *c, uint32_t vehicle, uint32_t message, uint32_t argument) {
     ENTER(0x8c0b0d40u);
+    FRAME(32);
     struct vehicle *v = EDIT(struct vehicle, vehicle);
     struct legs *l = LEGS(vehicle);
     switch (message) {

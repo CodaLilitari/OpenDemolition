@@ -52,6 +52,7 @@ static uint32_t take_points(uint32_t model, uint32_t at, uint32_t *points) {
 /* 0x8C077240: from record to record */
 static int32_t jump(kr_ctx *c, uint32_t object, uint16_t now) {
     ENTER(0x8c077240u);
+    FRAME(56);
     struct object *o = EDIT(struct object, object);
     uint32_t at = o->movement, size = 0;
     if (!at || (int16_t)(now - o->since) < *VIEW(int16_t, at)) return 0;
@@ -186,6 +187,7 @@ static void take_size(kr_ctx *c, struct object *o, const struct player *p, float
 /* 0x8C076C80: puts something that moves smoothly where it is at some time between the two records it is at */
 void swd_place_between(kr_ctx *c, uint32_t object, float now) {
     ENTER(0x8c076c80u);
+    FRAME(60);
     struct object *o = EDIT(struct object, object);
     const struct player *p = VIEW(struct player, o->movement);
     uint16_t has = p->to.has;
@@ -197,8 +199,9 @@ void swd_place_between(kr_ctx *c, uint32_t object, float now) {
 PORT(8c076c80) { swd_place_between(c, c->r[4], kr_f(c, 4)); }
 
 /* 0x8C076DC0: smoothly */
-static int32_t glide(kr_ctx *c, uint32_t object, float now) {
+int32_t swd_move_smoothly(kr_ctx *c, uint32_t object, float now) {
     ENTER(0x8c076dc0u);
+    FRAME(152);
     struct object *o = EDIT(struct object, object);
     struct player *p = EDIT(struct player, o->movement);
     uint32_t next = p->next;
@@ -220,15 +223,16 @@ static int32_t glide(kr_ctx *c, uint32_t object, float now) {
     if (has & SIZE) take_size(c, o, p, part);
     return 0;
 }
-PORT(8c076dc0) { c->r[0] = (uint32_t)glide(c, c->r[4], kr_f(c, 4)); }
+PORT(8c076dc0) { c->r[0] = (uint32_t)swd_move_smoothly(c, c->r[4], kr_f(c, 4)); }
 
 static int32_t move_one(kr_ctx *c, uint32_t object, float now) {
-    return VIEW(struct object, object)->flags & MOVES_SMOOTHLY ? glide(c, object, now) : jump(c, object, (uint16_t)whole(now));
+    return VIEW(struct object, object)->flags & MOVES_SMOOTHLY ? swd_move_smoothly(c, object, now) : jump(c, object, (uint16_t)whole(now));
 }
 
 /* 0x8C077480: an object, those beside it and what hangs on them, but for those that are in the list of what moves */
 static int32_t move_all(kr_ctx *c, uint32_t object, float now) {
     ENTER(0x8c077480u);
+    FRAME(32);
     for (;;) {
         const struct object *o = VIEW(struct object, object);
         uint32_t next = o->sibling;
@@ -248,6 +252,7 @@ PORT(8c077480) { c->r[0] = (uint32_t)move_all(c, c->r[4], kr_f(c, 4)); }
 /* 0x8C077520: one from that list, with what hangs on it */
 void swd_move_on(kr_ctx *c, uint32_t object, float now) {
     ENTER(0x8c077520u);
+    FRAME(12);
     if (move_one(c, object, now) < 0) return;
     uint32_t child = VIEW(struct object, object)->child;
     if (child) move_all(c, child, now);
@@ -255,11 +260,13 @@ void swd_move_on(kr_ctx *c, uint32_t object, float now) {
 PORT(8c077520) { swd_move_on(c, c->r[4], kr_f(c, 4)); }
 
 /* 0x8C0785E0: all of it */
-PORT(8c0785e0) {
+void swd_move_all(kr_ctx *c, uint32_t frame) {
     ENTER(0x8c0785e0u);
-    float now = (float)(c->r[4] & 0xFFFFu);
+    FRAME(16);
+    float now = (float)(frame & 0xFFFFu);
     EACH_NODE(node, MOVING, 11) if (THING_AT(node)) swd_move_on(c, THING_AT(node), now);
 }
+PORT(8c0785e0) { swd_move_all(c, c->r[4]); }
 
 /* ---- another movement -------------------------------------------------------------------------------------------- */
 
@@ -285,6 +292,7 @@ PORT(8c072c00) { begin(c, c->r[4], c->r[5], c->r[6], c->r[7]); }
 /* 0x8C072C80: an object, those beside it and what hangs on them, as far as they are from the same kit */
 static void begin_all(kr_ctx *c, uint32_t object, uint32_t kit, uint32_t which, uint32_t time) {
     ENTER(0x8c072c80u);
+    FRAME(28);
     while (object) {
         const struct object *o = VIEW(struct object, object);
         if (!(o->flags & MOVES)) {
@@ -302,21 +310,26 @@ static uint32_t now(void) { return (uint32_t)(int32_t)*VIEW(int16_t, CLOCK); }
 /* 0x8C072D00 and 0x8C072D20: one alone; 0x8C072D40 and 0x8C072DA0: with what hangs on it */
 void swd_begin_again(kr_ctx *c, uint32_t object) {
     ENTER(0x8c072d00u);
+    FRAME(4);
     begin(c, object, VIEW(struct object, object)->kit, 0, now());
 }
 PORT(8c072d00) { swd_begin_again(c, c->r[4]); }
-PORT(8c072d20) {
+void swd_begin_own_movement(kr_ctx *c, uint32_t object, uint32_t which) {
     ENTER(0x8c072d20u);
-    begin(c, c->r[4], VIEW(struct object, c->r[4])->kit, c->r[5], now());
+    FRAME(4);
+    begin(c, object, VIEW(struct object, object)->kit, which, now());
 }
+PORT(8c072d20) { swd_begin_own_movement(c, c->r[4], c->r[5]); }
 void swd_begin_movement(kr_ctx *c, uint32_t object, uint32_t which) {
     ENTER(0x8c072d40u);
+    FRAME(20);
     begin(c, object, VIEW(struct object, object)->kit, which, now());
     begin_all(c, VIEW(struct object, object)->child, VIEW(struct object, object)->kit, which, now());
 }
 PORT(8c072d40) { swd_begin_movement(c, c->r[4], c->r[5]); }
 void swd_begin_movement_at(kr_ctx *c, uint32_t object, uint32_t which, uint32_t time) {
     ENTER(0x8c072da0u);
+    FRAME(20);
     begin(c, object, VIEW(struct object, object)->kit, which, time);
     begin_all(c, VIEW(struct object, object)->child, VIEW(struct object, object)->kit, which, time);
 }
@@ -325,6 +338,7 @@ PORT(8c072da0) { swd_begin_movement_at(c, c->r[4], c->r[5], c->r[6]); }
 /* 0x8C072DE0: what moves smoothly takes so long to get there from where it is */
 static void begin_from_here(kr_ctx *c, uint32_t object, uint32_t kit, uint32_t delay) {
     ENTER(0x8c072de0u);
+    FRAME(20);
     while (object) {
         const struct object *o = VIEW(struct object, object);
         if (o->kit == kit && o->flags & MOVES_SMOOTHLY) {
@@ -345,6 +359,7 @@ PORT(8c072de0) { begin_from_here(c, c->r[4], c->r[5], c->r[6]); }
 /* 0x8C072E80 */
 void swd_go_over_to_at(kr_ctx *c, uint32_t object, uint32_t which, uint32_t time, uint32_t delay) {
     ENTER(0x8c072e80u);
+    FRAME(12);
     swd_begin_movement_at(c, object, which, time + delay);
     begin_from_here(c, object, VIEW(struct object, object)->kit, delay);
 }
@@ -352,11 +367,12 @@ void swd_go_over_to(kr_ctx *c, uint32_t object, uint32_t which, uint32_t ticks) 
 PORT(8c072e80) { swd_go_over_to_at(c, c->r[4], c->r[5], c->r[6], c->r[7]); }
 
 /* 0x8C072EC0: tells the object as soon as it gets to where it goes now */
-PORT(8c072ec0) {
+void swd_tell_when_there(kr_ctx *c, uint32_t object) {
     ENTER(0x8c072ec0u);
-    const struct object *o = VIEW(struct object, c->r[4]);
+    const struct object *o = VIEW(struct object, object);
     if (o->flags & MOVES_SMOOTHLY) EDIT(struct player, o->movement)->to.has |= AGAIN;
 }
+PORT(8c072ec0) { swd_tell_when_there(c, c->r[4]); }
 
 uint32_t swd_make_player(kr_ctx *c, uint32_t movement) {
     uint32_t player = swd_allocate(c, sizeof(struct player));
@@ -371,6 +387,7 @@ uint32_t swd_make_player(kr_ctx *c, uint32_t movement) {
  * what hangs on it */
 static void smooth(kr_ctx *c, uint32_t object) {
     ENTER(0x8c072f40u);
+    FRAME(24);
     struct object *o = EDIT(struct object, object);
     if (!o->movement || o->flags & MOVES_SMOOTHLY) return;
     o->movement = swd_make_player(c, o->movement);
@@ -378,6 +395,7 @@ static void smooth(kr_ctx *c, uint32_t object) {
 }
 static void smooth_all(kr_ctx *c, uint32_t object) {
     ENTER(0x8c072fa0u);
+    FRAME(16);
     while (object) {
         smooth(c, object);
         smooth_all(c, VIEW(struct object, object)->child);
@@ -389,6 +407,7 @@ PORT(8c072f40) { smooth(c, c->r[4]); }
 PORT(8c072fa0) { smooth_all(c, c->r[4]); }
 void swd_moves_smoothly(kr_ctx *c, uint32_t object) {
     ENTER(0x8c072fe0u);
+    FRAME(8);
     smooth(c, object);
     smooth_all(c, VIEW(struct object, object)->child);
 }
@@ -414,6 +433,7 @@ PORT(8c076c20) { swd_textures_of_movement(c, c->r[4], c->r[5], c->r[6], (int32_t
 /* 0x8C06B700: whether an object has a movement, or one beside it, or anything that hangs on them */
 int swd_has_movement(kr_ctx *c, uint32_t object) {
     ENTER(0x8c06b700u);
+    FRAME(12);
     for (;;) {
         const struct object *o = VIEW(struct object, object);
         if (o->movement || (o->child && swd_has_movement(c, o->child))) return 1;

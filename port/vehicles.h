@@ -5,10 +5,12 @@
 #ifndef SWD_VEHICLES_H
 #define SWD_VEHICLES_H
 
+#include "controllers.h"
 #include "objects.h"
 #include "ways.h"
 
 /* A vehicle is an object with more behind it. So is most of what it uses. */
+enum { SEEN_FROM_BEHIND = 1, SEEN_FROM_TURRET };    /* how a player sees it */
 struct vehicle {
     struct object is;
     vector speed;                                   /* cells a tick, in the world */
@@ -38,7 +40,7 @@ struct vehicle {
     float hover;                                    /* how high its middle is above the ground */
     float drag;
     uint8_t which;                                  /* struct make */
-    uint8_t unknown_109;
+    uint8_t seen_from;                              /* SEEN_FROM_BEHIND, SEEN_FROM_TURRET, or 0: from behind, and without a display */
     uint8_t power;                                  /* what it has picked up for a while (below) */
     uint8_t on_its_back;                            /* ticks */
     float pitch, volume;                            /* of its engine */
@@ -77,6 +79,8 @@ enum {                                              /* state */
     SHIELD_SHOWS = 1, CAMERA_FOLLOWS = 2, NEVER_HURT = 4, WILL_BURST = 8, STALLED = 16, LOOKS_BACK = 64, NOTICED = 128
 };
 enum { CLOAKED = 1, TAKES_SHOTS = 2, SENDS_SHOTS_BACK = 3 };                    /* power */
+#define STEERING_BY_STICK 0x8C21B910u               /* float[256]: what each place of the stick asks for, from the left */
+enum { FREES_ITSELF, FINDS_A_WAY, HUNTS, COLLECTS, STARTS };                    /* `is.what`: what the computer does with it */
 
 struct make {                                       /* what vehicle there is */
     uint8_t gun, top, follow, unknown;
@@ -87,10 +91,10 @@ struct make {                                       /* what vehicle there is */
     float mass;
     int16_t special_strength, special_rest;
     int16_t handicap;                               /* of 100, in a match for money */
-    int16_t unknown_26;
-    uint32_t unknown_28;
+    uint8_t rated[3];                               /* what the menus say of it, from 0 to 10 */
+    uint8_t unknown_29[3];
 };
-_Static_assert(sizeof(struct make) == 44, "a make");
+_Static_assert(sizeof(struct make) == 44 && offsetof(struct make, rated) == 38, "a make");
 #define MAKES 0x8C0E8C74u
 #define MAKE_OF(which) (MAKES + 44u * (which))
 enum {                                              /* the vehicles there are */
@@ -98,16 +102,6 @@ enum {                                              /* the vehicles there are */
     SITH_SPEEDER
 };
 
-struct pad {                                        /* what a player does */
-    uint32_t unknown;
-    uint32_t moves;                                 /* the last directions that were pressed, four bits for each */
-    uint32_t held, unknown_c;
-    int8_t x, y;                                    /* the stick, -128 to 127 */
-    uint8_t unknown_12[3], brake;
-    uint8_t unknown_16[2];
-};
-_Static_assert(sizeof(struct pad) == 24 && offsetof(struct pad, brake) == 0x15, "a pad");
-#define PADS 0x8C1E9468u                            /* struct pad[4] */
 #define GRAVITY 0x8C0E5410u                         /* float */
 
 enum { HAS_OWNER = 0x20000000 };                    /* flag of a shot (shots.h), or of something else that belongs to somebody */
@@ -129,7 +123,9 @@ static inline void swd_add_drag(const struct vehicle *v, vector *push) {
 
 /* Making one, and how it drives (driving.c) */
 #define A_USUAL_VEHICLE 0x8C0832E0u                                    /* the method of one without a module */
-uint32_t swd_make_vehicle(kr_ctx *c, int32_t number);
+uint32_t swd_make_vehicle(kr_ctx *c, int32_t number);                   /* one of those that were chosen: where its example is */
+uint32_t swd_make_vehicle_at(kr_ctx *c, uint32_t example, int32_t which, int32_t number);
+void swd_set_strength(kr_ctx *c, uint32_t object, uint32_t strength);   /* and what it can have at most */
 void swd_begin_vehicle(kr_ctx *c, uint32_t vehicle);
 void swd_fall(kr_ctx *c, uint32_t vehicle);
 void swd_follow(kr_ctx *c, uint32_t vehicle);                           /* its camera, and how fast it is */

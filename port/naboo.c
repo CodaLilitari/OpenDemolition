@@ -88,6 +88,7 @@ static void fly_to(kr_ctx *c, uint32_t dove, struct dove *d, int32_t where) {
 }
 static int32_t dove(kr_ctx *c, uint32_t dove, uint32_t message, uint32_t argument) {
     ENTER(0x8c0a93a0u);
+    FRAME(212);
     if (message == HOW_LARGE) return sizeof(struct dove);
     struct dove *d = EDIT(struct dove, dove);
     if (message == TICK) {
@@ -115,6 +116,7 @@ static int frightens(const struct flock *f, uint32_t thing) {
 }
 PORT(8c0a9940) {
     ENTER(0x8c0a9940u);
+    FRAME(32);
     uint32_t flock = c->r[4], message = c->r[5];
     struct flock *f = EDIT(struct flock, flock);
     c->r[0] = 0;
@@ -201,6 +203,7 @@ enum { A_PAWN = 4 };                                /* a kind of object */
 enum { APPEARS, IS_THERE, IS_TAKEN, IS_WORN };
 static int32_t crown(kr_ctx *c, uint32_t crown, uint32_t message, uint32_t argument) {
     ENTER(0x8c0ab220u);
+    FRAME(24);
     struct object *o = EDIT(struct object, crown);
     if (message == TIME_IS_UP) {
         if (o->what > IS_WORN) {
@@ -252,6 +255,7 @@ PORT(8c0ab220) { c->r[0] = (uint32_t)crown(c, c->r[4], c->r[5], c->r[6]); }
 /* 0x8C0AB480: or a weapon, if both were fast */
 static uint32_t drop_weapon(kr_ctx *c, uint32_t object) {
     ENTER(0x8c0ab480u);
+    FRAME(16);
     if (swd_all_lie_there(LIES_THERE)) return 0;
     uint32_t which = swd_next_to_drop(c, (uint32_t)(swd_random(c) * DROPPED_KINDS / 32768), LIES_THERE, 9);
     uint32_t weapon = swd_put_weapon(c, which + FIRST_DROPPED, swd_at(object));
@@ -311,10 +315,9 @@ static void push_pawn(kr_ctx *c, uint32_t pawn, struct pawn *p, const struct con
     }
     int32_t file = file_at(p->is.place.x), row = row_at(p->is.place.z);
     vector hit;
-    WITH_ROOM(room, sizeof(struct touch)) {
-        swd_find_touch_of_other(c, pawn, t, room);
-        swd_place(c, &v->is.at, &VIEW(struct touch, room)->place, &hit);
-    }
+    uint32_t touch = IN_FRAME(0);
+    swd_find_touch_of_other(c, pawn, t, touch);
+    swd_place(c, &v->is.at, &VIEW(struct touch, touch)->place, &hit);
     /* Only away from where it was hit, and not to one of its own side */
     float x = 0.0f, z = 0.0f;
     if (v->speed.x > 0.0f && !(hit.x > at->x) && file < FILES - 1 && *field(row, file + 1) != p->side) x = v->speed.x;
@@ -366,6 +369,7 @@ static int32_t pawns_meet(kr_ctx *c, uint32_t pawn, struct pawn *p, uint32_t oth
 }
 static int32_t pawn(kr_ctx *c, uint32_t pawn, uint32_t message, uint32_t argument) {
     ENTER(0x8c0ab540u);
+    FRAME(168);
     struct pawn *p = message == HOW_LARGE ? NULL : EDIT(struct pawn, pawn);
     switch (message) {
     case TICK:
@@ -405,6 +409,7 @@ PORT(8c0ab540) { c->r[0] = (uint32_t)pawn(c, c->r[4], c->r[5], c->r[6]); }
 /* 0x8C0A9B00: the arena itself */
 PORT(8c0a9b00) {
     ENTER(0x8c0a9b00u);
+    FRAME(56);
     uint32_t arena = c->r[4], message = c->r[5];
     if (message == MAKE) {
         ENTER(0x8c0cd3d4u);                         /* It is cleared byte by byte. */
@@ -428,6 +433,7 @@ PORT(8c0a9b00) {
 /* 0x8C0A9D60: numbers 81 to 83 give energy, 84 to 86 shield. */
 static int32_t gazebo(kr_ctx *c, uint32_t station, uint32_t message, uint32_t argument) {
     ENTER(0x8c0a9d60u);
+    FRAME(24);
     static const struct station_costs costs = {.same = 34, .burst = 20, .used = 20, .other = 26};
     int16_t number = message == HOW_LARGE ? 0 : VIEW(struct object, station)->number;
     uint32_t energy = number <= 83;
@@ -476,6 +482,7 @@ static void close_light(kr_ctx *c, uint32_t gate, uint32_t flags) {
 /* 0x8C0AA320 and 0x8C0AA360 */
 PORT(8c0aa320) {
     ENTER(0x8c0aa320u);
+    FRAME(4);
     if (c->r[5] == TICK) {
         struct object *l = EDIT(struct object, c->r[4]);
         l->angles.y = swd_turned(l->angles.y + 273.0f);
@@ -485,6 +492,7 @@ PORT(8c0aa320) {
 }
 static void open_gate(kr_ctx *c, uint32_t gate, int32_t to) {
     ENTER(0x8c0aa360u);
+    FRAME(88);
     struct object *g = EDIT(struct object, gate);
     uint32_t piece = swd_mark_on(c, gate, THE_WAY_IN);
     uint32_t light = piece ? swd_make(c, g->kit, 13, sizeof(struct object), WITH_MOVEMENT) : 0;
@@ -508,6 +516,7 @@ PORT(8c0aa360) { open_gate(c, c->r[4], (int32_t)c->r[5]); }
 enum { GOES_IN, IS_AWAY, GATE_CLOSES, COMES_OUT };
 static int32_t through_gate(kr_ctx *c, uint32_t passage, uint32_t message) {
     ENTER(0x8c0a9fc0u);
+    FRAME(88);
     struct object *o = EDIT(struct object, passage);
     uint32_t vehicle = o->others[0];
     struct vehicle *v = EDIT(struct vehicle, vehicle);
@@ -670,6 +679,7 @@ static void gate_falls(kr_ctx *c, uint32_t gate, struct object *g) {
 }
 PORT(8c0aa420) {
     ENTER(0x8c0aa420u);
+    FRAME(248);
     uint32_t gate = c->r[4], argument = c->r[6];
     struct object *g = EDIT(struct object, gate);
     switch (c->r[5]) {
@@ -727,6 +737,7 @@ _Static_assert(sizeof(struct ball) == 184, "a ball");
 /* 0x8C0AAD00 */
 static void burst_ball(kr_ctx *c, uint32_t ball) {
     ENTER(0x8c0aad00u);
+    FRAME(28);
     const struct object *b = VIEW(struct object, ball);
     uint32_t light = swd_make(c, b->kit, 14, sizeof(struct object), WITH_MOVEMENT), place = place_address(ball);
     struct object *l = EDIT(struct object, light);
@@ -737,7 +748,7 @@ static void burst_ball(kr_ctx *c, uint32_t ball) {
     swd_flash(c, place, 0x20800000u);
     swd_play(c, *VIEW(uint32_t, SOUNDS), 53, 0, place);
     swd_play(c, *VIEW(uint32_t, SOUNDS), 51, 0, place);
-    swd_sparks(c, light + 32u, SPARKS_FLY, 80, 16, 1);
+    ON_STACK(4) swd_sparks(c, light + 32u, SPARKS_FLY, 80, 16, 1);
     swd_effect_as_large(c, place, 100, b->bounds);
     swd_delete_anywhere(c, ball);
 }
@@ -772,6 +783,7 @@ static void roll(kr_ctx *c, uint32_t ball, struct ball *b) {
 }
 static int32_t ball(kr_ctx *c, uint32_t ball, uint32_t message, uint32_t argument) {
     ENTER(0x8c0aade0u);
+    FRAME(40);
     struct ball *b = EDIT(struct ball, ball);
     switch (message) {
     case TICK:
@@ -807,6 +819,7 @@ PORT(8c0aade0) { c->r[0] = (uint32_t)ball(c, c->r[4], c->r[5], c->r[6]); }
 /* 0x8C0AB0A0: the statue. When it falls, its part 1 is the ball. */
 PORT(8c0ab0a0) {
     ENTER(0x8c0ab0a0u);
+    FRAME(16);
     uint32_t statue = c->r[4], message = c->r[5], argument = c->r[6];
     const struct object *s = VIEW(struct object, statue);
     if (message == WRECKED && !argument) {
@@ -839,6 +852,7 @@ PORT(8c0ab0a0) {
 /* 0x8C0ABEC0: the throne, which throws whoever is before it up and away */
 PORT(8c0abec0) {
     ENTER(0x8c0abec0u);
+    FRAME(16);
     uint32_t throne = c->r[4], message = c->r[5], argument = c->r[6];
     struct object *o = EDIT(struct object, throne);
     const struct contact *t = message == TOUCHES ? VIEW(struct contact, argument) : NULL;
@@ -866,5 +880,6 @@ PORT(8c0abec0) {
 /* 0x8C0AC020: balustrades */
 PORT(8c0ac020) {
     ENTER(0x8c0ac020u);
+    FRAME(4);
     c->r[0] = (uint32_t)swd_usual_wall(c, c->r[4], c->r[5], c->r[6]);
 }

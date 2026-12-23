@@ -23,6 +23,7 @@ static vector minus(const vector *a, const vector *b) { return (vector){a->x - b
  * boxes touch, but for a few that only come close corner to corner. */
 static int not_beside(kr_ctx *c, const struct box *a, const matrix *of_a, const struct box *b, const matrix *of_b) {
     ENTER(0x8c075380u);
+    FRAME(164);
     vector between = minus(PLACE_IN(of_b), PLACE_IN(of_a));
     vector middle = {(b->low.x + b->high.x) * 0.5f, (b->low.y + b->high.y) * 0.5f, (b->low.z + b->high.z) * 0.5f};
     vector half = {(b->high.x - b->low.x) * 0.5f, (b->high.y - b->low.y) * 0.5f, (b->high.z - b->low.z) * 0.5f};
@@ -60,6 +61,7 @@ static float reach(const struct box *b, const vector *along) {
 /* 0x8C075520: whether some of a box is behind a plane, and 0x8C075660, how far before it all of the box is */
 static int reaches_behind(kr_ctx *c, const struct box *b, const matrix *of_box, const struct plane *p, const matrix *of_hull) {
     ENTER(0x8c075520u);
+    FRAME(152);
     vector normal, along;
     float middle = before(c, b, of_box, p, of_hull, &normal);
     if (0.0f > middle) return 1;
@@ -72,6 +74,7 @@ PORT(8c075520) {
 }
 static float away_from_plane(kr_ctx *c, const struct box *b, const matrix *of_box, const struct plane *p, const matrix *of_hull) {
     ENTER(0x8c075660u);
+    FRAME(140);
     vector normal;
     float middle = before(c, b, of_box, p, of_hull, &normal);
     swd_turn_back(c, of_box, &normal, &normal);
@@ -85,6 +88,7 @@ PORT(8c075660) {
 /* 0x8C0757A0 and 0x8C075840: whether a place that `m` takes to the world is in a hull or in a box, or nearly */
 static int in_hull(kr_ctx *c, const vector *place, const matrix *m, uint32_t hull, const matrix *of_hull) {
     ENTER(0x8c0757a0u);
+    FRAME(28);
     vector p;
     swd_place(c, m, place, &p);
     swd_place_back(c, of_hull, &p, &p);
@@ -98,6 +102,7 @@ static int in_hull(kr_ctx *c, const vector *place, const matrix *m, uint32_t hul
 }
 static int in_box(kr_ctx *c, const vector *place, const matrix *m, const struct box *b, const matrix *of_box) {
     ENTER(0x8c075840u);
+    FRAME(28);
     vector p;
     swd_place(c, m, place, &p);
     swd_place_back(c, of_box, &p, &p);
@@ -125,6 +130,7 @@ static int solid(uint32_t bounds) {
  * want to go on, 2 if the second does not. */
 static uint32_t tell_both(kr_ctx *c, uint32_t bounds, uint32_t other_bounds, uint32_t part, uint32_t other_part) {
     ENTER(0x8c0758e0u);
+    FRAME(32);
     struct contact *t = EDIT(struct contact, CONTACT);
     t->bounds = bounds;
     t->other_bounds = other_bounds;
@@ -158,6 +164,7 @@ static int all_reached(kr_ctx *c, uint32_t box, const matrix *of_box, uint32_t h
 /* 0x8C0759C0: all bounds of one with all of the other. Two hulls never touch. */
 static uint32_t touch(kr_ctx *c, uint32_t part, uint32_t other_part, const matrix *at, const matrix *other_at) {
     ENTER(0x8c0759c0u);
+    FRAME(60);
     uint32_t mine = VIEW(struct object, part)->bounds;
     if (!mine) return 0;
     if (!VIEW(struct bounds, mine)->kind) {
@@ -200,6 +207,8 @@ PORT(8c0759c0) { c->r[0] = touch(c, c->r[4], c->r[5], VIEW(matrix, c->r[6]), VIE
 
 /* 0x8C075CC0 and 0x8C075D80: what hangs on the first with the second, and the other way round */
 static uint32_t touch_hanging(kr_ctx *c, uint32_t object, uint32_t other, const matrix *m, int second) {
+    ENTER(second ? 0x8c075d80u : 0x8c075cc0u);
+    FRAME(96);
     uint32_t parent = second ? other : object;
     for (uint32_t child = VIEW(struct object, parent)->child; child;) {
         const struct object *k = VIEW(struct object, child);
@@ -210,10 +219,8 @@ static uint32_t touch_hanging(kr_ctx *c, uint32_t object, uint32_t other, const 
             uint32_t result = 0;
             if (touches) result = second ? touch(c, object, child, &VIEW(struct object, object)->at, &at)
                                          : touch(c, child, other, &at, &VIEW(struct object, other)->at);
-            if (!result && k->flags & BOUNDS_HANG_ON) {
-                ENTER(second ? 0x8c075d80u : 0x8c075cc0u);
+            if (!result && k->flags & BOUNDS_HANG_ON)
                 result = second ? touch_hanging(c, object, child, &at, 1) : touch_hanging(c, child, other, &at, 0);
-            }
             if (result) return result;
         }
         child = k->sibling;
@@ -221,14 +228,8 @@ static uint32_t touch_hanging(kr_ctx *c, uint32_t object, uint32_t other, const 
     }
     return 0;
 }
-PORT(8c075cc0) {
-    ENTER(0x8c075cc0u);
-    c->r[0] = touch_hanging(c, c->r[4], c->r[5], VIEW(matrix, c->r[6]), 0);
-}
-PORT(8c075d80) {
-    ENTER(0x8c075d80u);
-    c->r[0] = touch_hanging(c, c->r[4], c->r[5], VIEW(matrix, c->r[6]), 1);
-}
+PORT(8c075cc0) { c->r[0] = touch_hanging(c, c->r[4], c->r[5], VIEW(matrix, c->r[6]), 0); }
+PORT(8c075d80) { c->r[0] = touch_hanging(c, c->r[4], c->r[5], VIEW(matrix, c->r[6]), 1); }
 
 /* An object remembers the nearest two that it can stand on. */
 static float away_from(kr_ctx *c, uint32_t object, const vector *place) {
@@ -252,6 +253,7 @@ static void remember(kr_ctx *c, uint32_t object, uint32_t under) {
 /* 0x8C075E40 */
 static uint32_t test_pair(kr_ctx *c, uint32_t object, uint32_t other) {
     ENTER(0x8c075e40u);
+    FRAME(32);
     const struct object *a = VIEW(struct object, object), *b = VIEW(struct object, other);
     if (a->number == b->number) return 0;
     float radius = a->radius + b->radius;
@@ -263,12 +265,10 @@ static uint32_t test_pair(kr_ctx *c, uint32_t object, uint32_t other) {
     t->object = object;
     t->other = other;
     if (a->flags & BOUNDS_HANG_ON) {
-        ENTER(0x8c075cc0u);
         uint32_t result = touch_hanging(c, object, other, &a->at, 0);
         if (result) return result;
     }
     if (b->flags & BOUNDS_HANG_ON) {
-        ENTER(0x8c075d80u);
         uint32_t result = touch_hanging(c, object, other, &b->at, 1);
         if (result) return result;
     }
@@ -279,6 +279,7 @@ PORT(8c075e40) { c->r[0] = test_pair(c, c->r[4], c->r[5]); }
 /* 0x8C075C60: notes which objects have something with bounds hanging on them */
 uint32_t swd_note_bounds(kr_ctx *c, uint32_t object) {
     ENTER(0x8c075c60u);
+    FRAME(20);
     uint32_t hanging = 0;
     for (uint32_t child = VIEW(struct object, object)->child; child;) {
         hanging |= swd_note_bounds(c, child);
@@ -293,6 +294,7 @@ PORT(8c075c60) { c->r[0] = swd_note_bounds(c, c->r[4]); }
 /* 0x8C078260: an object with those in the tree, until it touches one */
 static void test_with_tree(kr_ctx *c, uint32_t tree, uint32_t object) {
     ENTER(0x8c078260u);
+    FRAME(164);
     const struct object *o = VIEW(struct object, object);
     float to_z = o->at.m[14] + o->radius, from_z = o->at.m[14] - o->radius;
     float to_x = o->at.m[12] + o->radius, from_x = o->at.m[12] - o->radius;
@@ -318,8 +320,9 @@ static void test_with_tree(kr_ctx *c, uint32_t tree, uint32_t object) {
 PORT(8c078260) { test_with_tree(c, c->r[4], c->r[5]); }
 
 /* 0x8C078900: everything with everything */
-PORT(8c078900) {
+void swd_let_all_meet(kr_ctx *c) {
     ENTER(0x8c078900u);
+    FRAME(32);
     for (uint32_t node = *VIEW(uint32_t, ALL), next; (next = NEXT(node)) != 0; node = next) {
         uint32_t object = THING_AT(node);
         if (!object) return;
@@ -342,6 +345,7 @@ PORT(8c078900) {
         if (NEXT(next)) SPEND(58);
     }
 }
+PORT(8c078900) { swd_let_all_meet(c); }
 
 /* ---- standing on things ------------------------------------------------------------------------------------------- */
 
@@ -349,6 +353,7 @@ PORT(8c078900) {
  * 0; and where they face there */
 static float height_on_bounds(kr_ctx *c, uint32_t bounds, const matrix *m, const vector *place, vector *normal, float ground) {
     ENTER(0x8c075fa0u);
+    FRAME(160);
     if (!bounds) return 0.0f;
     vector from = minus(place, PLACE_IN(m));
     if (!VIEW(struct bounds, bounds)->kind) return 0.0f;
@@ -409,6 +414,7 @@ PORT(8c075fa0) {
 /* 0x8C0762A0: likewise what hangs on it, unless that is tilted too much */
 static float height_on_hanging(kr_ctx *c, uint32_t object, const matrix *m, const vector *place, vector *normal, float ground) {
     ENTER(0x8c0762a0u);
+    FRAME(104);
     const float *up = &VIEW(struct object, object)->at.m[4];
     for (uint32_t child = VIEW(struct object, object)->child; child;) {
         const struct object *k = VIEW(struct object, child);
@@ -435,6 +441,7 @@ PORT(8c0762a0) {
 /* 0x8C0763A0 */
 float swd_height_on(kr_ctx *c, uint32_t object, const vector *place, vector *normal, float ground) {
     ENTER(0x8c0763a0u);
+    FRAME(20);
     const struct object *o = VIEW(struct object, object);
     float height = o->flags & BOUNDS_HANG_ON ? height_on_hanging(c, object, &o->at, place, normal, ground) : 0.0f;
     return height != 0.0f ? height : height_on_bounds(c, o->bounds, &o->at, place, normal, ground);
@@ -453,6 +460,7 @@ PORT(8c0763a0) {
  * from there goes through the side. Returns `result`, or 0 if there is no such place. */
 uint32_t swd_find_touch(kr_ctx *c, uint32_t object, uint32_t result) {
     ENTER(0x8c076400u);
+    FRAME(164);
     struct touch *t = EDIT(struct touch, result);
     const matrix *of_box = &VIEW(struct object, object)->at;
     if (VIEW(struct object, object)->before) {
@@ -532,6 +540,7 @@ PORT(8c076400) { c->r[0] = swd_find_touch(c, c->r[4], c->r[5]); }
 /* 0x8C076AE0: the other way round, for the object that was told of a contact: the other one's corner */
 uint32_t swd_find_touch_of_other(kr_ctx *c, uint32_t object, const struct contact *contact, uint32_t result) {
     ENTER(0x8c076ae0u);
+    FRAME(4);
     struct touch *t = EDIT(struct touch, result);
     t->object = object;
     t->box = contact->other_bounds;

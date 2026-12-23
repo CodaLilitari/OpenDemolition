@@ -31,9 +31,10 @@ class Tables(unittest.TestCase):
 
     def test_every_ported_routine_is_on_the_map(self):
         counts, files = self.table.coverage(self.game)
-        self.assertEqual(sum(n for n, _ in files.values()), counts["done"])
-        self.assertGreaterEqual(counts["done"], 17)
-        self.assertEqual(counts["routines"] + counts["idle"], len(self.table.routines(self.game)))
+        self.assertEqual(sum(n for n, _ in files.values()), counts["done"][0] + counts["idle_done"][0])
+        self.assertEqual(counts["needed"][0] + counts["idle"][0], len(self.table.routines(self.game)))
+        # Since 23 December 2026 all of the game's own code is C, but for what native/ replaces.
+        self.assertEqual(counts["needed"][0], counts["done"][0] + counts["native"][0])
 
     def test_the_map_covers_the_games_own_code(self):
         at = self.game.code[0]

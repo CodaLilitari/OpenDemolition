@@ -51,6 +51,7 @@ static void bang(kr_ctx *c, uint32_t object) { swd_play(c, *VIEW(uint32_t, SOUND
 /* 0x8C0891A0: it falls, and jumps from the ground lower every time. Returns whether it has come to rest. */
 static int fall(kr_ctx *c, uint32_t object) {
     ENTER(0x8c0891a0u);
+    FRAME(24);
     struct detonator *d = EDIT(struct detonator, object);
     vector *at = swd_at(object), normal;
     at->x += d->flies.x;
@@ -86,6 +87,7 @@ PORT(8c0891a0) { c->r[0] = (uint32_t)fall(c, c->r[4]); }
 /* 0x8C089320 */
 static void burst(kr_ctx *c, uint32_t object, int32_t strength) {
     ENTER(0x8c089320u);
+    FRAME(16);
     swd_shake(c, place_address(object), 15);
     swd_flash(c, place_address(object), FLASH);
     uint32_t light = swd_burst(c, place_address(object), LARGE_BURST, (uint32_t)((strength < 0 ? strength + 3 : strength) >> 2));
@@ -190,6 +192,7 @@ static int32_t large_ticks(kr_ctx *c, uint32_t object, struct detonator *d) {
 /* 0x8C0893A0 */
 static int32_t large(kr_ctx *c, uint32_t object, uint32_t message, uint32_t argument) {
     ENTER(0x8c0893a0u);
+    FRAME(68);
     struct detonator *d = EDIT(struct detonator, object);
     switch (message) {
     case TICK:
@@ -386,6 +389,7 @@ static int32_t touches(kr_ctx *c, uint32_t object, struct detonator *d, const st
 /* 0x8C0898A0. It belongs to whoever dropped it as long as that lives. */
 static int32_t detonator(kr_ctx *c, uint32_t object, uint32_t message, uint32_t argument) {
     ENTER(0x8c0898a0u);
+    FRAME(116);
     struct detonator *d = EDIT(struct detonator, object);
     switch (message) {
     case TICK:
@@ -504,6 +508,7 @@ static int32_t would_hit(kr_ctx *c, uint32_t vehicle) {
 /* 0x8C08A080 */
 static int32_t weapon(kr_ctx *c, uint32_t object, uint32_t message, uint32_t argument) {
     ENTER(0x8c08a080u);
+    FRAME(80);
     struct object *w = EDIT(struct object, object);
     if (message == WOULD_HIT) return would_hit(c, argument);
     if (message != FIRE && message != TIME_IS_UP) return 0;

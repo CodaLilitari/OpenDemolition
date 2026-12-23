@@ -19,7 +19,6 @@ enum { SOUND_WEAPON = 29, SOUND_POWER = 30, SOUND_HELPERS = 31 };
 enum { A_WEAPON_HERE = 18, A_CRATE = 25, A_WEAPON_FALLS = 26 };                 /* pieces of the arena's kit */
 #define FOUND_NOW     0x8C20C16Cu                   /* uint32_t: how many powers there are */
 #define FROM_EXAMPLE  0x1000000u                    /* flag of a power that counts for that */
-#define NO_WEAPONS    8u                            /* option */
 #define FLASH         0x8404040u
 #define TURNS         546.0f                        /* a tick */
 
@@ -38,23 +37,21 @@ static uint32_t held_by(uint32_t thing) { return VIEW(struct object, VIEW(struct
 
 /* A vehicle takes it. Returns -2: it is gone. */
 static int32_t is_taken(kr_ctx *c, uint32_t thing, uint32_t vehicle) {
-    uint32_t held = held_by(thing), which = (uint32_t)(int32_t)(int8_t)VIEW(struct object, held)->what, on = 0;
-    WITH_ROOM(piece, 4) {
-        on = swd_place_for_weapon(c, vehicle, which, piece);
-        if (on) {
-            static const uint16_t sounds[3] = {33, 31, 32};
-            struct object *w = EDIT(struct object, held);
-            swd_take_off(c, held);
-            w->flags |= TOUCHES_SOMETHING;
-            w->full_strength = w->strength;
-            if (VIEW(struct object, thing)->strength) w->strength = VIEW(struct object, thing)->strength;
-            swd_matrix_of(c, &w->at, *VIEW(uint32_t, piece));
-            swd_hang_last(c, on, held);
-            swd_pick_up(c, vehicle, held);
-            swd_play(c, *VIEW(uint32_t, SOUNDS), which > LAST_WEAPON ? sounds[which - 6] : SOUND_WEAPON, 0, place_address(thing));
-            has_taken(c, vehicle);
-            if (VIEW(struct object, vehicle)->number < 0) swd_note(c, vehicle, which + 17u, 0);
-        }
+    uint32_t held = held_by(thing), which = (uint32_t)(int32_t)(int8_t)VIEW(struct object, held)->what;
+    uint32_t piece = IN_FRAME(8), on = swd_place_for_weapon(c, vehicle, which, piece);
+    if (on) {
+        static const uint16_t sounds[3] = {33, 31, 32};
+        struct object *w = EDIT(struct object, held);
+        swd_take_off(c, held);
+        w->flags |= TOUCHES_SOMETHING;
+        w->full_strength = w->strength;
+        if (VIEW(struct object, thing)->strength) w->strength = VIEW(struct object, thing)->strength;
+        swd_matrix_of(c, &w->at, *VIEW(uint32_t, piece));
+        swd_hang_last(c, on, held);
+        swd_pick_up(c, vehicle, held);
+        swd_play(c, *VIEW(uint32_t, SOUNDS), which > LAST_WEAPON ? sounds[which - 6] : SOUND_WEAPON, 0, place_address(thing));
+        has_taken(c, vehicle);
+        if (VIEW(struct object, vehicle)->number < 0) swd_note(c, vehicle, which + 17u, 0);
     }
     swd_delete_anywhere(c, thing);
     return -2;
@@ -102,6 +99,7 @@ static int32_t turn(kr_ctx *c, uint32_t thing, uint32_t ticks) {
 /* 0x8C08ABE0 */
 static int32_t weapon_here(kr_ctx *c, uint32_t thing, uint32_t message, uint32_t argument) {
     ENTER(0x8c08abe0u);
+    FRAME(36);
     struct object *t = EDIT(struct object, thing);
     switch (message) {
     case TICK:
@@ -149,6 +147,7 @@ static void puts_in(kr_ctx *c, uint32_t thing, uint32_t held) {
 /* 0x8C08AF60: one of a row of examples (each has the next as its sibling), by a throw of dice */
 static uint32_t one_of_examples(kr_ctx *c, uint32_t examples) {
     ENTER(0x8c08af60u);
+    FRAME(16);
     int32_t count = 0;
     for (uint32_t e = examples; e; e = VIEW(struct object, e)->sibling) {
         if (count) SPEND(4);
@@ -167,7 +166,8 @@ PORT(8c08af60) { c->r[0] = one_of_examples(c, c->r[4]); }
 /* 0x8C08B320 and 0x8C08B3E0: a helper where an example is */
 static uint32_t make_helper(kr_ctx *c, uint32_t example) {
     ENTER(0x8c08b320u);
-    if (!example || !(*VIEW(uint32_t, OPTIONS) & NO_WEAPONS)) return 0;
+    FRAME(8);
+    if (!example || !(*VIEW(uint32_t, OPTIONS) & OPTION_DROIDS)) return 0;
     struct object *e = EDIT(struct object, example);
     e->method = IS_WEAPON_HERE;
     e->kit = *VIEW(uint32_t, KITS);
@@ -182,6 +182,7 @@ static uint32_t make_helper(kr_ctx *c, uint32_t example) {
 }
 static void put_helper(kr_ctx *c, uint32_t examples) {
     ENTER(0x8c08b3e0u);
+    FRAME(12);
     uint32_t thing = make_helper(c, one_of_examples(c, examples));
     if (!thing) return;
     EDIT(struct object, examples)->flags |= UNHURT;
@@ -193,6 +194,7 @@ PORT(8c08b3e0) { put_helper(c, c->r[4]); }
 /* 0x8C08B520: the examples of helpers have the numbers from 128 on. */
 void swd_put_helpers(kr_ctx *c) {
     ENTER(0x8c08b520u);
+    FRAME(20);
     for (int32_t number = 128; number < 136; number++) {
         if (number > 128) SPEND(8);
         put_helper(c, swd_numbered(c, EXAMPLES, number, 0));
@@ -203,13 +205,15 @@ PORT(8c08b520) { swd_put_helpers(c); }
 /* 0x8C08B440 and 0x8C08B4C0 */
 static uint32_t make_weapon_here(kr_ctx *c, uint32_t which) {
     ENTER(0x8c08b440u);
-    if (!(*VIEW(uint32_t, OPTIONS) & NO_WEAPONS)) return 0;
+    FRAME(12);
+    if (!(*VIEW(uint32_t, OPTIONS) & OPTION_DROIDS)) return 0;
     uint32_t thing = swd_make_with_method(c, IS_WEAPON_HERE, *VIEW(uint32_t, KITS), A_WEAPON_HERE, WITH_MOVEMENT);
     puts_in(c, thing, swd_make_weapon(c, which));
     return thing;
 }
 uint32_t swd_put_weapon(kr_ctx *c, uint32_t which, const vector *place) {
     ENTER(0x8c08b4c0u);
+    FRAME(12);
     uint32_t thing = make_weapon_here(c, which);
     if (!thing) return 0;
     EDIT(struct object, thing)->place = *place;
@@ -240,6 +244,7 @@ static int32_t gives_power(kr_ctx *c, uint32_t thing, uint32_t vehicle) {
 }
 static int32_t power(kr_ctx *c, uint32_t thing, uint32_t message, uint32_t argument) {
     ENTER(0x8c08afc0u);
+    FRAME(12);
     struct object *t = EDIT(struct object, thing);
     switch (message) {
     case TICK:
@@ -279,6 +284,7 @@ PORT(8c08afc0) { c->r[0] = (uint32_t)power(c, c->r[4], c->r[5], c->r[6]); }
 /* 0x8C08B200: one of three by a throw of dice, again and again until it is one that is wanted */
 static uint32_t which_power(kr_ctx *c, uint32_t flags) {
     ENTER(0x8c08b200u);
+    FRAME(20);
     for (;;) {
         uint32_t which = (uint32_t)(3 * swd_random(c)) >> 15;
         if (flags & 0x1000000u << which) return which;
@@ -290,6 +296,7 @@ PORT(8c08b200) { c->r[0] = which_power(c, c->r[4]); }
 /* 0x8C08B240 and 0x8C08B2C0 */
 static uint32_t make_power(kr_ctx *c, uint32_t flags, uint32_t example) {
     ENTER(0x8c08b240u);
+    FRAME(8);
     if (!example) return 0;
     struct object *e = EDIT(struct object, example);
     e->method = IS_POWER;
@@ -302,6 +309,7 @@ static uint32_t make_power(kr_ctx *c, uint32_t flags, uint32_t example) {
 }
 uint32_t swd_put_power(kr_ctx *c, uint32_t flags, uint32_t examples) {
     ENTER(0x8c08b2c0u);
+    FRAME(12);
     uint32_t thing = make_power(c, flags, one_of_examples(c, examples));
     if (!thing) return 0;
     EDIT(struct object, examples)->flags |= UNHURT;
@@ -366,6 +374,7 @@ static void travel(kr_ctx *c, uint32_t object, struct crate *k, uint32_t ticks) 
 /* 0x8C08B660 */
 static void leave_route(kr_ctx *c, uint32_t object) {
     ENTER(0x8c08b660u);
+    FRAME(8);
     swd_remove(c, ON_ROUTE(VIEW(struct crate, object)->route), object);
 }
 PORT(8c08b660) { leave_route(c, c->r[4]); }
@@ -398,6 +407,7 @@ static void opens(kr_ctx *c, uint32_t object, const struct crate *k) {
 /* 0x8C08BAE0: whether no crate is near the beginning of a curve */
 static int is_free(kr_ctx *c, int32_t route, int32_t which) {
     ENTER(0x8c08bae0u);
+    FRAME(12);
     uint32_t curve = swd_curve_after(c, *VIEW(uint32_t, CURVE_OF(route)), which);
     const vector *begins = &VIEW(struct curve_end, VIEW(struct curve, curve)->from)->place;
     EACH_NODE(node, ON_ROUTE(route), 19) {
@@ -412,6 +422,7 @@ PORT(8c08bae0) { c->r[0] = (uint32_t)is_free(c, (int32_t)c->r[4], (int32_t)c->r[
  * every eighth from the route's on. */
 static void send_crate(kr_ctx *c, int32_t route) {
     ENTER(0x8c08bb60u);
+    FRAME(36);
     uint32_t object = swd_make(c, *VIEW(uint32_t, KITS), A_CRATE, sizeof(struct crate), WITH_MOVEMENT);
     struct crate *k = EDIT(struct crate, object);
     k->is.method = IS_CRATE;
@@ -451,6 +462,7 @@ PORT(8c08bb60) { send_crate(c, (int32_t)c->r[4]); }
 /* 0x8C08B6A0 */
 static int32_t crate(kr_ctx *c, uint32_t object, uint32_t message, uint32_t argument) {
     ENTER(0x8c08b6a0u);
+    FRAME(40);
     struct crate *k = EDIT(struct crate, object);
     switch (message) {
     case TICK:
@@ -488,6 +500,7 @@ PORT(8c08b6a0) { c->r[0] = (uint32_t)crate(c, c->r[4], c->r[5], c->r[6]); }
 /* 0x8C08B560: looks for the routes */
 static void find_routes(kr_ctx *c) {
     ENTER(0x8c08b560u);
+    FRAME(32);
     for (int32_t route = FIRST_ROUTE; route < FIRST_ROUTE + ROUTE_COUNT; route++) {
         if (route > FIRST_ROUTE) SPEND(31);
         struct list *l = EDIT(struct list, ON_ROUTE(route));
@@ -502,6 +515,7 @@ PORT(8c08b560) { find_routes(c); }
 /* 0x8C08BD40: so many crates, the more on a route the longer it is */
 void swd_send_crates(kr_ctx *c) {
     ENTER(0x8c08bd40u);
+    FRAME(36);
     find_routes(c);
     int32_t all = 0, rest = 0;
     for (int32_t route = FIRST_ROUTE; route < FIRST_ROUTE + ROUTE_COUNT; route++) {

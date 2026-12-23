@@ -25,9 +25,9 @@ void kr_overlay_launch_online(const kr_online_launch_req *req) {
     assert(req->mode == KR_ONLINE_HOST && req->port == 7845 && req->delay == 2 && req->rollback == 8);
     triggers++;
 }
-void f_8c069020(kr_ctx *c) { (void)c; ++original_calls; }
-void f_8c0576a0(kr_ctx *c) { (void)c; abort(); }
-void f_8c05e4c0(kr_ctx *c) { assert(c->r[4] == 1); }
+void port_8c069020(kr_ctx *c) { (void)c; ++original_calls; }
+void port_8c0576a0(kr_ctx *c) { (void)c; abort(); }
+void port_8c05e4c0(kr_ctx *c) { assert(c->r[4] == 1); }
 uint32_t kr_read32_slow(kr_ctx *c, uint32_t a) { (void)c; (void)a; abort(); }
 uint16_t kr_read16_slow(kr_ctx *c, uint32_t a) { (void)c; (void)a; abort(); }
 void kr_write32_slow(kr_ctx *c, uint32_t a, uint32_t v) { (void)c; (void)a; (void)v; abort(); }

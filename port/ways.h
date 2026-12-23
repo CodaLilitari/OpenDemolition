@@ -18,6 +18,7 @@ _Static_assert(sizeof(struct way) == 16, "a way");
 
 struct area { int16_t x, z, wide, high; };          /* a part of the map */
 void swd_set_ways(kr_ctx *c, const struct area *a, uint32_t value);             /* how hard all of it is to cross */
+void swd_look_over_ways(kr_ctx *c);                 /* looks at every place and does nothing with it, before a hunt */
 uint32_t swd_way_at(kr_ctx *c, float x, float z);                               /* how hard a place is to cross; 0: closed */
 uint32_t swd_find_way(kr_ctx *c, const vector *from, const vector *to, uint32_t limit, uint32_t how);
 

@@ -134,6 +134,7 @@ static void burst(kr_ctx *c, uint32_t ball) {
 /* 0x8C0AE120 */
 static int32_t ball(kr_ctx *c, uint32_t object, uint32_t message, uint32_t argument) {
     ENTER(0x8c0ae120u);
+    FRAME(52);
     switch (message) {
     case TICK:
         return fly(c, object);
@@ -193,6 +194,7 @@ static void turn(kr_ctx *c, uint32_t turret) {
 /* 0x8C0AE580: `argument` is the vehicle, when it begins. */
 static void turret(kr_ctx *c, uint32_t object, uint32_t message, uint32_t argument) {
     ENTER(0x8c0ae580u);
+    FRAME(56);
     if (message == TICK) {
         turn(c, object);
     } else if (message == BEGIN) {
@@ -240,6 +242,7 @@ static void fire(kr_ctx *c, uint32_t vehicle) {
 /* 0x8C0AE820 */
 static int32_t aat(kr_ctx *c, uint32_t vehicle, uint32_t message, uint32_t argument) {
     ENTER(0x8c0ae820u);
+    FRAME(132);
     switch (message) {
     case MAKE:
         return (int32_t)swd_make_on_four(c, swd_make(c, vehicle, 0, sizeof(struct aat), WITH_MOVEMENT), MAKE_OF(AAT), 48, 64);

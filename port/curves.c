@@ -91,9 +91,10 @@ PORT(8c07b060) {
 /* 0x8C07B0E0 */
 void swd_next_stretch(kr_ctx *c, uint32_t curve, struct stepper *s, int32_t *so_far, int32_t *count) {
     ENTER(0x8c07b0e0u);
+    FRAME(160);
     const struct curve *v = VIEW(struct curve, curve);
     const struct curve_end *from = VIEW(struct curve_end, v->from), *to = VIEW(struct curve_end, v->to);
-    int32_t steps = to->flags & 64 ? to->steps : 120, left = steps - *so_far;
+    int32_t steps = to->flags & HAS_STEPS ? to->steps : 120, left = steps - *so_far;
     struct both at[2] = {{from->place.x, to->place.x}, {from->place.z, to->place.z}};
     struct both speed[2] = {{v->leaves.x * 3.0f, v->arrives.x * -3.0f}, {v->leaves.z * 3.0f, v->arrives.z * -3.0f}};
     if (!*so_far && left <= 256) {
@@ -177,7 +178,7 @@ int32_t swd_go_round(kr_ctx *c, uint32_t curve, int32_t *steps) {
             return 0;
         }
         count++;
-        all += end->flags & 64 ? end->steps : 120;
+        all += end->flags & HAS_STEPS ? end->steps : 120;
         now = curve_at_end(now, which);
         if (now == curve) break;
         SPEND(46);
@@ -206,10 +207,10 @@ uint32_t swd_curve_of(kr_ctx *c, int32_t route) {
 }
 PORT(8c092720) { c->r[0] = swd_curve_of(c, (int32_t)c->r[4]); }
 
-/* 0x8C091780: works out a curve from its ends */
-PORT(8c091780) {
+/* 0x8C091780 */
+void swd_make_curve(kr_ctx *c, uint32_t curve) {
     ENTER(0x8c091780u);
-    struct curve *v = EDIT(struct curve, c->r[4]);
+    struct curve *v = EDIT(struct curve, curve);
     const vector *from = &VIEW(struct curve_end, v->from)->place, *to = &VIEW(struct curve_end, v->to)->place;
     v->three.x = ((v->leaves.x - v->arrives.x) * 3.0f + ((from->x - to->x) + (from->x - to->x))) * 0.0625f;
     v->three.z = ((v->leaves.z - v->arrives.z) * 3.0f + ((from->z - to->z) + (from->z - to->z))) * 0.0625f;
@@ -218,6 +219,7 @@ PORT(8c091780) {
     v->one.x = v->leaves.x * 0.1875f;
     v->one.z = v->leaves.z * 0.1875f;
 }
+PORT(8c091780) { swd_make_curve(c, c->r[4]); }
 
 /* ---- on a route -------------------------------------------------------------------------------------------------------------- */
 

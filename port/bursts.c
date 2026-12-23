@@ -51,6 +51,7 @@ static void bounce(struct part *p, const vector *normal, float by) {
 /* 0x8C08D780: a small one, a picture */
 static int32_t debris(kr_ctx *c, uint32_t object, uint32_t message, uint32_t argument) {
     ENTER(0x8c08d780u);
+    FRAME(16);
     struct part *p = EDIT(struct part, object);
     if (message == BEGIN) {
         p->jumps = swd_jumps_of(p->is.radius);
@@ -76,6 +77,7 @@ PORT(8c08d780) { c->r[0] = (uint32_t)debris(c, c->r[4], c->r[5], c->r[6]); }
 /* 0x8C08D900: a large one. It turns, and pushes a vehicle that it hits. */
 static int32_t spinning(kr_ctx *c, uint32_t object, uint32_t message, uint32_t argument) {
     ENTER(0x8c08d900u);
+    FRAME(56);
     struct part *p = EDIT(struct part, object);
     if (message == TICK) {
         fly(object, p);
@@ -117,6 +119,7 @@ void swd_turn_somehow(kr_ctx *c, struct part *p, float each) {
 /* 0x8C08FAC0: something that hung on another flies off by itself. */
 uint32_t swd_fly_off(kr_ctx *c, uint32_t object) {
     ENTER(0x8c08fac0u);
+    FRAME(44);
     uint32_t there = swd_in_world(c, swd_parent(c, object));
     swd_end(c, object);
     swd_take_off(c, object);
@@ -142,6 +145,7 @@ PORT(8c08fac0) { c->r[0] = swd_fly_off(c, c->r[4]); }
 /* 0x8C08DB00: something that tips over until its upper end is on the ground, or it hits something. Then it bursts. */
 static int32_t falling(kr_ctx *c, uint32_t object, uint32_t message) {
     ENTER(0x8c08db00u);
+    FRAME(40);
     struct object *o = EDIT(struct object, object);             /* angles: x is how fast it tips, y how fast that grows */
     if (message != TICK && message != TOUCHES) return 0;
     if (message == TICK) {
@@ -197,6 +201,7 @@ static void shows(kr_ctx *c, uint32_t kit, const struct piece *p, uint32_t from)
 /* 0x8C08DC40 */
 static void burst_piece(kr_ctx *c, uint32_t kit, uint32_t piece, uint32_t from) {
     ENTER(0x8c08dc40u);
+    FRAME(28);
     uint32_t where = VIEW(struct kit, kit)->pieces + 28u + 36u * piece;
     struct piece *p = EDIT(struct piece, where);
     uint32_t kind = p->shape >> 12;
@@ -223,6 +228,7 @@ PORT(8c08dc40) { burst_piece(c, c->r[4], c->r[5] & 0xFFFFu, c->r[6]); }
 /* 0x8C08DEE0: one that has waited. It is in no list but that of the timers. */
 PORT(8c08dee0) {
     ENTER(0x8c08dee0u);
+    FRAME(8);
     uint32_t object = c->r[4];
     if (c->r[5] == TIME_IS_UP) {
         burst_piece(c, VIEW(struct object, object)->kit, VIEW(struct object, object)->piece, object + (uint32_t)offsetof(struct object, at));
@@ -256,36 +262,36 @@ static void let_fly(kr_ctx *c, uint32_t kit, uint32_t piece, uint32_t from, cons
 /* 0x8C08DF20 */
 uint32_t swd_scatter(kr_ctx *c, uint32_t kit, uint32_t piece, uint32_t from, int32_t number) {
     ENTER(0x8c08df20u);
+    FRAME(116);
+    uint32_t there = IN_FRAME(0);
     uint32_t chain = 0, pieces = VIEW(struct kit, kit)->pieces + 28u;
     while (piece != NONE) {
         SPEND(449);
         uint32_t where = pieces + 36u * piece, stays = 0;
         const struct piece *p = VIEW(struct piece, where);
         uint32_t kind = p->shape >> 12;
-        WITH_ROOM(there, sizeof(matrix)) {
-            matrix *m = EDIT(matrix, there);
-            swd_matrix_of(c, m, where);
-            swd_combine(c, VIEW(matrix, from), m, m);
-            if (number && (p->shape & SHAPE) == SHAPE) {
-                stays = swd_make(c, kit, piece, sizeof(struct object), WITH_MOVEMENT);
-                if (stays) swd_put_in_place(c, stays);
-            } else if (kind == MOVES_ONCE && number && p->number != (int16_t)AT_ONCE) {
-                stays = swd_make(c, kit, piece, sizeof(struct object), WITH_MOVEMENT);
-                swd_put_in_place(c, stays);
-            } else if (kind == MOVES_ONCE || kind == FLIES_OFF) {
-                let_fly(c, kit, where, from, m, number);
-            } else if (kind == ALWAYS_BURSTS || kind == MAKES_NOISE || kind == FALLS_FIRST) {
-                if (p->number == (int16_t)AT_ONCE || !p->number) {
-                    burst_piece(c, kit, piece, there);
-                } else {
-                    uint32_t later = swd_make_empty(c, sizeof(struct object));
-                    struct object *l = EDIT(struct object, later);
-                    swd_copy_blocks(c, &l->at, m, 4);
-                    l->kit = kit;
-                    l->piece = (uint16_t)piece;
-                    l->method = WAITS_TO_BURST;
-                    swd_set_timer(c, later, (uint16_t)p->number);
-                }
+        matrix *m = EDIT(matrix, there);
+        swd_matrix_of(c, m, where);
+        swd_combine(c, VIEW(matrix, from), m, m);
+        if (number && (p->shape & SHAPE) == SHAPE) {
+            stays = swd_make(c, kit, piece, sizeof(struct object), WITH_MOVEMENT);
+            if (stays) swd_put_in_place(c, stays);
+        } else if (kind == MOVES_ONCE && number && p->number != (int16_t)AT_ONCE) {
+            stays = swd_make(c, kit, piece, sizeof(struct object), WITH_MOVEMENT);
+            swd_put_in_place(c, stays);
+        } else if (kind == MOVES_ONCE || kind == FLIES_OFF) {
+            let_fly(c, kit, where, from, m, number);
+        } else if (kind == ALWAYS_BURSTS || kind == MAKES_NOISE || kind == FALLS_FIRST) {
+            if (p->number == (int16_t)AT_ONCE || !p->number) {
+                burst_piece(c, kit, piece, there);
+            } else {
+                uint32_t later = swd_make_empty(c, sizeof(struct object));
+                struct object *l = EDIT(struct object, later);
+                swd_copy_blocks(c, &l->at, m, 4);
+                l->kit = kit;
+                l->piece = (uint16_t)piece;
+                l->method = WAITS_TO_BURST;
+                swd_set_timer(c, later, (uint16_t)p->number);
             }
         }
         if (stays) {
@@ -306,6 +312,7 @@ PORT(8c08df20) { c->r[0] = swd_scatter(c, c->r[4], c->r[5] & 0xFFFFu, c->r[6], (
 /* 0x8C08D740: a child of a wreck moves only once. Then its parent stands still. */
 static int32_t stands_still(kr_ctx *c, uint32_t object, uint32_t message) {
     ENTER(0x8c08d740u);
+    FRAME(8);
     if (message != REACHED) return 0;
     swd_moves_no_more(c, swd_parent(c, object));
     EDIT(struct object, object)->movement = 0;
@@ -318,6 +325,7 @@ PORT(8c08d740) { c->r[0] = (uint32_t)stands_still(c, c->r[4], c->r[5]); }
 /* 0x8C08E340 */
 void swd_become(kr_ctx *c, uint32_t object, uint32_t kit, uint32_t piece, uint32_t children) {
     ENTER(0x8c08e340u);
+    FRAME(112);
     struct object *o = EDIT(struct object, object);
     if (o->flags & MOVES) swd_moves_no_more(c, object);
     swd_strip(c, object);
@@ -355,6 +363,7 @@ PORT(8c08e340) { swd_become(c, c->r[4], c->r[5], c->r[6] & 0xFFFFu, c->r[7]); }
 /* 0x8C08E540: an object that has waited to do that for another */
 PORT(8c08e540) {
     ENTER(0x8c08e540u);
+    FRAME(8);
     uint32_t object = c->r[4];
     if (c->r[5] == TIME_IS_UP) {
         const struct object *o = VIEW(struct object, object);
@@ -367,15 +376,14 @@ PORT(8c08e540) {
 /* 0x8C08E580 */
 void swd_burst_into(kr_ctx *c, uint32_t object, uint32_t kit, uint32_t piece) {
     ENTER(0x8c08e580u);
+    FRAME(96);
     swd_send(c, object, 9, 0);
     uint32_t where = VIEW(struct kit, kit)->pieces + 28u + 36u * piece, children = 0;
     const struct piece *p = VIEW(struct piece, where);
     struct object *o = EDIT(struct object, object);
-    WITH_ROOM(there, sizeof(matrix)) {
-        uint32_t parts = p->child;
-        swd_piece_in_world(c, EDIT(matrix, there), object, where);
-        children = swd_scatter(c, kit, parts, there, o->number);
-    }
+    uint32_t parts = p->child, there = IN_FRAME(0);
+    swd_piece_in_world(c, EDIT(matrix, there), object, where);
+    children = swd_scatter(c, kit, parts, there, o->number);
     if (p->number == (int16_t)AT_ONCE || !p->number) {
         swd_become(c, object, kit, piece, children);
         return;
@@ -396,11 +404,13 @@ PORT(8c08e580) { swd_burst_into(c, c->r[4], c->r[5], c->r[6] & 0xFFFFu); }
 /* 0x8C08E680 and 0x8C08E6A0 */
 uint32_t swd_becomes(kr_ctx *c, uint32_t object) {
     ENTER(0x8c08e680u);
+    FRAME(4);
     const struct object *o = VIEW(struct object, object);
     return swd_piece_for(c, o->kit, o->piece, BECOMES);
 }
 uint32_t swd_leave_wreck(kr_ctx *c, uint32_t object) {
     ENTER(0x8c08e6a0u);
+    FRAME(8);
     uint32_t piece = swd_becomes(c, object);
     if (!piece) return 0;
     swd_burst_into(c, object, VIEW(struct object, object)->kit, piece & 0xFFFFu);

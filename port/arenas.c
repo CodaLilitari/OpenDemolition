@@ -499,3 +499,21 @@ uint32_t swd_nearest_vehicle(kr_ctx *c, const vector *from, float least, unsigne
     }
     return nearest;
 }
+
+/* ---- left over --------------------------------------------------------------------------------------------------------------------- */
+
+/* For objects with the names Box001, test01 and Teapot01, which no arena has: they turn. The game's makers must have tried
+ * something out with them. */
+static void turns(kr_ctx *c, float by) {
+    uint32_t object = c->r[4], message = c->r[5];
+    if (message == TICK) {
+        EDIT(struct object, object)->angles.y += by;
+        if (c->r[6]) swd_put_in_place(c, object);
+    } else if (message == BEGIN) {
+        swd_is_told_now(c, object);
+    }
+    c->r[0] = 0;
+}
+PORT(8c0bc1e0) { ENTER(0x8c0bc1e0u); FRAME(4); turns(c, 65.0f); }
+PORT(8c0bc240) { ENTER(0x8c0bc240u); FRAME(4); turns(c, 21.0f); }
+PORT(8c0bc2a0) { ENTER(0x8c0bc2a0u); FRAME(4); turns(c, 65.0f); }

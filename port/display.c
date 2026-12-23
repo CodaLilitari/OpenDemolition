@@ -5,6 +5,7 @@
  */
 #include "swd_port.h"
 #include "effects.h"
+#include "disc.h"
 #include "match.h"
 #include "sound.h"
 #include "terrain.h"
@@ -44,6 +45,7 @@ PORT(8c07ee40) { light(c, c->r[4], c->r[5], (int32_t)c->r[6], (int32_t)c->r[7]);
 /* 0x8C07EEC0: a bar with less than a third left flashes, the faster the less it is. */
 static void show_bar(kr_ctx *c, uint32_t from, uint32_t colour, int32_t all, int32_t lit) {
     ENTER(0x8c07eec0u);
+    FRAME(8);
     if (lit && 3 * lit < all && swd_quotient(c, *VIEW(int32_t, FRAMES), lit) & 2) colour = DARK;
     light(c, from, colour, all, lit);
 }
@@ -64,6 +66,7 @@ static float at_most(float *x, float *y, float most) {
 }
 static void show_around(kr_ctx *c, uint32_t vehicle, int32_t x, int32_t y, int32_t reach) {
     ENTER(0x8c07ebc0u);
+    FRAME(84);
     const struct vehicle *v = VIEW(struct vehicle, vehicle);
     const float *m = v->is.at.m;
     EACH_NODE(node, ALL, 138) {
@@ -79,13 +82,16 @@ static void show_around(kr_ctx *c, uint32_t vehicle, int32_t x, int32_t y, int32
         uint32_t colour = 0x60FF0000u;
         if (v->target == other) colour = 0x6000FF00u;
         else if (o->number < 0 && (MODE == 7 || MODE == 8)) colour = 0x607F7F7Fu;
-        swd_fill_overlay(c, 0x8C1B8040u, &p, colour);
+        swd_fill_overlay(c, PLAIN_LIGHT, &p, colour);
     }
 }
 PORT(8c07ebc0) { show_around(c, c->r[4], (int32_t)c->r[5], (int32_t)c->r[6], (int32_t)c->r[7]); }
 
 /* ---- all of it --------------------------------------------------------------------------------------------------------------------- */
 
+#define FRAME_TEXTURE  0x8C21B888u                  /* uint32_t: struct texture. Those of the bars are BARS and BARS_TOO. */
+#define WEAPON_TEXTURE 0x8C21B474u
+#define POWER_TEXTURE  0x8C21B884u
 struct shown { uint32_t texture; float width, height; spot from, size; };       /* `texture`: where that is kept */
 _Static_assert(sizeof(struct shown) == 28, "a picture for the display");
 #define A_FRAME     0x8C0E8F94u                     /* struct shown */
@@ -95,9 +101,7 @@ _Static_assert(sizeof(struct shown) == 28, "a picture for the display");
 #define DROID       0x8C21B8E4u                     /* textures: a droid, */
 #define BARS        0x8C21BD14u                     /* and the bars of an even player and of an odd one */
 #define BARS_TOO    0x8C21B88Cu
-#define WITH_ALPHA  0x8C1B7EC0u                     /* descriptions */
-#define IN_COLOURS  0x8C1B8100u
-#define ITS_PALETTE 0x8C1B8168u                     /* int32_t */
+#define ITS_PALETTE (IN_COLOURS + (uint32_t)offsetof(struct description, palette))       /* int32_t */
 #define PALETTE_AT  0x8C21B470u                     /* int32_t: from which colour on */
 #define ALMOST      0xC0FFFFFFu                     /* colour */
 struct place { int16_t frame[2], bars[2], power[2]; };          /* in pairs of pixels */
@@ -122,8 +126,9 @@ static void make_smaller(struct overlay *o) {
 static int32_t quarters(uint8_t charge) { return charge ? (charge >> 6) + 1 : 0; }
 
 /* 0x8C07EF20 */
-static void show_display(kr_ctx *c, uint32_t vehicle, uint32_t place) {
+void swd_show_display(kr_ctx *c, uint32_t vehicle, uint32_t place) {
     ENTER(0x8c07ef20u);
+    FRAME(164);
     const struct vehicle *v = VIEW(struct vehicle, vehicle);
     const struct place *at = VIEW(struct place, PLACES + 12u * place);
     int32_t player = ~(int32_t)v->is.number;
@@ -175,28 +180,25 @@ static void show_display(kr_ctx *c, uint32_t vehicle, uint32_t place) {
         swd_show_overlay(c, WITH_ALPHA, texture_of(which), &o, ALMOST);
     }
     const spot *corner = &VIEW(struct window, WINDOW)->corner;
+    uint32_t text = IN_FRAME(0);
     if (FOR_MONEY && (MODE != 8 || v->is.number == -1)) {
         uint32_t money = *VIEW(uint32_t, MONEY + 4u * (uint32_t)player);
-        WITH_ROOM(text, 32) {
-            swd_print(c, text, 0x8C0DE594u, 1, &money);
-            swd_draw_text_at(c, *VIEW(uint32_t, FONT), text, whole(corner->x + 16.0f),
-                             whole(corner->y + (float)*VIEW(int32_t, SCREEN_HIGH) - 64.0f));
-        }
+        swd_print(c, text, 0x8C0DE594u, 1, &money);
+        ON_STACK(8) swd_draw_text_at(c, *VIEW(uint32_t, FONT), text, whole(corner->x + 16.0f),
+                                     whole(corner->y + (float)*VIEW(int32_t, SCREEN_HIGH) - 64.0f));
     } else if (MODE == 4 || MODE == 10) {           /* how many droids he has caught */
         uint32_t caught = v->final_blows;
         o = (struct overlay){.x = (float)(*VIEW(int32_t, SCREEN) - 128), .y = (float)(*VIEW(int32_t, SCREEN_HIGH) - 64),
                              .width = 32.0f, .height = 48.0f, .size = {1.0f, 1.0f}};
         o.depth = *VIEW(float, NEXT_ON_TOP) + ONTO_SCREEN;
         swd_show_overlay(c, WITH_ALPHA, *VIEW(uint32_t, DROID), &o, ALMOST);
-        WITH_ROOM(text, 32) {
-            swd_print(c, text, 0x8C0DE598u, 1, &caught);
-            swd_draw_text_at(c, *VIEW(uint32_t, FONT), text, whole(corner->x + o.x + 52.0f), whole(corner->y + o.y));
-        }
+        swd_print(c, text, 0x8C0DE598u, 1, &caught);
+        ON_STACK(8) swd_draw_text_at(c, *VIEW(uint32_t, FONT), text, whole(corner->x + o.x + 52.0f), whole(corner->y + o.y));
     }
     int32_t middle = four_views() ? 39 : 52;
     show_around(c, vehicle, 2 * at->frame[0] + middle, 2 * at->frame[1] + middle, four_views() ? 37 : 50);
 }
-PORT(8c07ef20) { show_display(c, c->r[4], c->r[5]); }
+PORT(8c07ef20) { swd_show_display(c, c->r[4], c->r[5]); }
 
 /* ---- the mark on a target ------------------------------------------------------------------------------------------------------------- */
 
@@ -206,6 +208,7 @@ PORT(8c07ef20) { show_display(c, c->r[4], c->r[5]); }
 /* 0x8C07F6E0: it comes nearer to the target while one aims (0 to 256), and turns by half until then. */
 static void show_mark(kr_ctx *c, const vector *place, uint32_t model, const matrix *view, float size, float aim) {
     ENTER(0x8c07f6e0u);
+    FRAME(84);
     matrix m = {{0}};
     vector v;
     swd_place(c, view, place, &v);
@@ -242,8 +245,9 @@ static uint32_t how_full(int32_t much) {            /* of 512 */
     if (much * 9 + 511 < 0 && (much * 9 + 511) % 512) eighths--;
     return eighths < 0 ? 0 : eighths > 8 ? 8 : (uint32_t)eighths;
 }
-static void mark_target(kr_ctx *c, uint32_t vehicle, uint32_t view) {
+void swd_mark_target(kr_ctx *c, uint32_t vehicle, uint32_t view) {
     ENTER(0x8c07f840u);
+    FRAME(48);
     uint32_t target = VIEW(struct vehicle, vehicle)->target;
     const struct vehicle *t = VIEW(struct vehicle, target);
     if (!target || !(t->is.flags & CAN_BE_SEEN)) return;
@@ -259,16 +263,17 @@ static void mark_target(kr_ctx *c, uint32_t vehicle, uint32_t view) {
     float size = 3.0f > t->is.radius ? t->is.radius : 3.0f;
     show_mark(c, PLACE_IN(&t->is.at), mark, VIEW(matrix, view), size, (float)VIEW(struct vehicle, vehicle)->aim);
 }
-PORT(8c07f840) { mark_target(c, c->r[4], c->r[5]); }
+PORT(8c07f840) { swd_mark_target(c, c->r[4], c->r[5]); }
 
 /* 0x8C07FA20: what this needs from the kits of the arena. In a hunt for droids it is their picture. */
 #define DROID_KIT 0x8C2143F8u                       /* uint32_t */
-PORT(8c07fa20) {
+static void take_from_kits(kr_ctx *c) {
     ENTER(0x8c07fa20u);
+    FRAME(28);
     uint32_t kit = *VIEW(uint32_t, KITS), model;
     if (MODE == 4 || MODE == 10) {
         uint32_t droids = *VIEW(uint32_t, DROID_KIT);
-        uint32_t piece = swd_piece_for(c, droids, *VIEW(uint32_t, OPTIONS) & 0xC00000u ? 61 : 0, 11);
+        uint32_t piece = swd_piece_for(c, droids, *VIEW(uint32_t, OPTIONS) & OPTION_GUNGANS ? 61 : 0, 11);
         *EDIT(uint32_t, DROID) = VIEW(struct kit, droids)->textures + ((uint32_t)(uint16_t)piece_of(droids, piece)->number << 5);
         model = swd_model_of(c, kit, 3);
         *EDIT(uint32_t, MARK) = model;
@@ -284,6 +289,104 @@ PORT(8c07fa20) {
         *EDIT(int16_t, 0x8C21B484u + 256u * i) = 0;
     }
 }
+PORT(8c07fa20) { take_from_kits(c); }
+
+/* ---- before a match ---------------------------------------------------------------------------------------------------------------- */
+
+/* What one learns of a picture: it can be smaller than its texture has to be. */
+struct sizes { uint32_t known; int32_t used_width, used_height, width, height, palette; };
+
+/* 0x8C07E800 */
+static uint32_t load_picture(kr_ctx *c, uint32_t file, uint32_t bytes, struct sizes *s) {
+    ENTER(0x8c07e800u);
+    FRAME(32);
+    uint32_t at = IN_FRAME(0);
+    const struct picture_in_file *p = VIEW(struct picture_in_file, at);
+    swd_pictures_in(c, file, at, (int32_t)bytes);
+    *s = (struct sizes){*VIEW(uint32_t, PICTURE_KIND), *VIEW(int32_t, PICTURE_WIDTH), *VIEW(int32_t, PICTURE_HEIGHT),
+                        (int32_t)p->width, (int32_t)p->height, (int32_t)p->palette};
+    uint32_t texture = swd_next_texture(c);
+    ON_STACK(4) swd_load_texture(c, texture, p->pixels, p->kind, p->width, p->height);
+    return texture;
+}
+PORT(8c07e800) { c->r[0] = load_picture(c, c->r[4], c->r[5], EDIT(struct sizes, c->r[6])); }
+
+/* 0x8C07E880 */
+static void show_what_is_used(kr_ctx *c, uint32_t shown, const struct sizes *s) {
+    ENTER(0x8c07e880u);
+    if (s->known) EDIT(struct shown, shown)->size = (spot){(float)s->used_width / (float)s->width, (float)s->used_height / (float)s->height};
+}
+PORT(8c07e880) { show_what_is_used(c, c->r[4], VIEW(struct sizes, c->r[5])); }
+
+/* 0x8C07E8C0: the pictures come from a table: where each of them begins, and the next one. */
+#define ITS_FONT  0x8C0DE574u                       /* "Shared\\HUD.FNT" */
+#define ITS_TABLE 0x8C0DE584u                       /* "shared\\HUD.TBL" */
+static uint32_t load_from(kr_ctx *c, uint32_t table, uint32_t which, struct sizes *s) {
+    const uint32_t *begins = kr_port_view(table + 4u * which, 8);
+    return load_picture(c, table + begins[0], begins[1] - begins[0], s);
+}
+void swd_load_display(kr_ctx *c) {
+    ENTER(0x8c07e8c0u);
+    FRAME(108);
+    take_from_kits(c);
+    uint32_t mark = *VIEW(uint32_t, MARK);
+    if (mark) swd_never_hidden(c, mark);
+    uint32_t made = swd_make_font(c, swd_load(c, ITS_FONT), 35);
+    *EDIT(uint32_t, FONT) = made;
+    CALL(0x8C055F20u);                              /* does nothing */
+    struct font *font = EDIT(struct font, made);
+    font->set_red = font->set_green = font->set_blue = 128;
+
+    /* For steering: the farther the stick, the more a bit more of it does. */
+    for (int32_t i = -128; i < 128; i++) {
+        if (i > -128) SPEND(23);
+        *EDIT(float, STEERING_BY_STICK + 4u * (uint32_t)(i + 128)) = (float)(i * i * i / 3072) * (1.0f / 4096.0f);
+    }
+
+    struct sizes *s = EDIT(struct sizes, IN_FRAME(0));
+    uint32_t table = swd_load_sized(c, ITS_TABLE, IN_FRAME(52)), texture;
+    texture = load_from(c, table, 1, s);
+    *EDIT(uint32_t, FRAME_TEXTURE) = texture;
+    show_what_is_used(c, A_FRAME, s);
+    /* Both pictures of bars have 128 colours, and the second one's go behind the first one's. Those in memory are for what
+     * changes them: for each view the bars of two players. */
+    texture = load_from(c, table, 3, s);
+    *EDIT(uint32_t, BARS_TOO) = texture;
+    *EDIT(int32_t, ONLY_SO_MANY) = 128;
+    *EDIT(int32_t, ONLY_THERE) = s->palette;
+    texture = load_from(c, table, 2, s);
+    *EDIT(uint32_t, BARS) = texture;
+    swd_copy_colours(c, 0, s->palette, 128);
+    *EDIT(int32_t, ONLY_SO_MANY) = -1;
+    *EDIT(int32_t, ONLY_THERE) = -1;
+    int32_t palette = s->palette;
+    *EDIT(int32_t, PALETTE_AT) = palette;
+    *EDIT(int32_t, ITS_PALETTE) = palette;
+    EDIT(struct description, IN_COLOURS)->header.words[3] |= ((uint32_t)palette & ~15u) << 17;
+    const uint32_t *colours = kr_port_view(PALETTE_RAM + 4u * (uint32_t)palette, 1024);
+    swd_copy_blocks(c, kr_port_edit(PALETTES, 1024), colours, 64);
+    swd_copy_blocks(c, kr_port_edit(PALETTES + 1024u, 1024), colours, 64);
+    show_what_is_used(c, SOME_BARS, s);
+
+    texture = load_from(c, table, 4, s);
+    *EDIT(uint32_t, WEAPON_TEXTURE) = texture;
+    show_what_is_used(c, WEAPON, s);
+    struct shown *weapons = kr_port_edit(WEAPON, 2 * sizeof(struct shown));
+    weapons[0].size.y *= 0.25f;
+    weapons[1].size = weapons[0].size;
+
+    texture = load_from(c, table, 5, s);
+    *EDIT(uint32_t, POWER_TEXTURE) = texture;
+    show_what_is_used(c, POWERS, s);
+    struct shown *powers = kr_port_edit(POWERS, 3 * sizeof(struct shown));
+    spot size = powers[0].size;
+    for (int32_t i = 0; i < 3; i++) {
+        if (i) SPEND(21);
+        powers[i] = (struct shown){POWER_TEXTURE, 22.0f, 30.0f, {0.0f, (float)i * size.y * (1.0f / 3.0f)}, {size.x, size.y * (1.0f / 3.0f)}};
+    }
+    swd_free(c, table);
+}
+PORT(8c07e8c0) { swd_load_display(c); }
 
 /* ---- notes ----------------------------------------------------------------------------------------------------------------------------- */
 
@@ -301,6 +404,7 @@ enum { SOUND_TYPES = 18, SOUND_MATTERS = 19 };
 /* 0x8C07FBC0: one that matters less than what is shown is not. */
 void swd_note(kr_ctx *c, uint32_t vehicle, uint32_t which, uint32_t argument) {
     ENTER(0x8c07fbc0u);
+    FRAME(288);
     int32_t number = VIEW(struct object, vehicle)->number;
     if (number >= 0 || !(*VIEW(uint32_t, OPTIONS) & OPTION_NOTES)) return;
     uint32_t at = SHOWN_NOTE(~number);
@@ -309,11 +413,12 @@ void swd_note(kr_ctx *c, uint32_t vehicle, uint32_t which, uint32_t argument) {
     if (n->left && t->rank < VIEW(struct note, NOTES + 8u * n->which)->rank) return;
     if (!n->left || which != n->which) n->typed = 0;
     int several = *VIEW(uint32_t, VIEW_COUNT) > 1;
-    WITH_ROOM(text, 256) {
-        swd_print(c, text, t->text, 1, &argument);
+    uint32_t text = IN_FRAME(0);
+    swd_print(c, text, t->text, 1, &argument);
+    ON_STACK(8) {
         swd_break_lines(c, VIEW(struct font, *VIEW(uint32_t, FONT)), text, at + 12u, several ? 280 : 360);
+        n->length = (uint8_t)swd_text_length(c, at + 12u);
     }
-    n->length = (uint8_t)swd_text_length(c, at + 12u);
     n->left = 120;
     n->flags = t->rank ? CENTRED | NO_FADING | 4 : CENTRED | NO_FADING;
     n->which = (uint8_t)which;
@@ -324,29 +429,32 @@ void swd_note(kr_ctx *c, uint32_t vehicle, uint32_t which, uint32_t argument) {
 PORT(8c07fbc0) { swd_note(c, c->r[4], c->r[5], c->r[6]); }
 
 /* 0x8C07FD20 and 0x8C07FB60 */
-static void end_note(kr_ctx *c, int32_t player) {
+void swd_end_note(kr_ctx *c, int32_t player) {
     ENTER(0x8c07fd20u);
+    FRAME(16);
     struct shown_note *n = EDIT(struct shown_note, SHOWN_NOTE(player));
     swd_stop_sound(c, n->sound);
     n->sound = 0;
     n->left = 0;
 }
-PORT(8c07fd20) { end_note(c, (int32_t)c->r[4]); }
-PORT(8c07fb60) {
+PORT(8c07fd20) { swd_end_note(c, (int32_t)c->r[4]); }
+void swd_end_display(kr_ctx *c) {
     ENTER(0x8c07fb60u);
+    FRAME(16);
     swd_free_model(c, *VIEW(uint32_t, MARK));
     swd_free_font(c, *VIEW(uint32_t, FONT));
     for (int32_t i = 0; i < 4; i++) {
         if (i) SPEND(5);
-        end_note(c, i);
+        swd_end_note(c, i);
     }
 }
+PORT(8c07fb60) { swd_end_display(c); }
 
 /* 0x8C07FD60: a note stays for as long as it took to type it, fades, and makes a noise for each letter. */
-PORT(8c07fd60) {
+void swd_show_note(kr_ctx *c, uint32_t player, int32_t time) {
     ENTER(0x8c07fd60u);
-    uint32_t at = SHOWN_NOTE(c->r[4]);
-    int32_t time = (int32_t)c->r[6];
+    FRAME(20);
+    uint32_t at = SHOWN_NOTE(player);
     struct shown_note *n = EDIT(struct shown_note, at);
     if (!n->left) return;
     int32_t late = n->typed - 4 * n->length - 32;
@@ -362,8 +470,9 @@ PORT(8c07fd60) {
     swd_show_message(c, at, font, time);
     int32_t letter = n->typed / 4;
     if (!n->sound || !(n->typed & 8) || letter >= n->length || n->text[letter] == ' ') return;
-    swd_play_on(c, n->sound, *VIEW(uint32_t, SOUNDS), n->flags & 4 ? SOUND_MATTERS : SOUND_TYPES, 32, 0);
+    ON_STACK(4) swd_play_on(c, n->sound, *VIEW(uint32_t, SOUNDS), n->flags & 4 ? SOUND_MATTERS : SOUND_TYPES, 32, 0);
 }
+PORT(8c07fd60) { swd_show_note(c, c->r[4], (int32_t)c->r[6]); }
 
 /* ---- numbers that fly off ----------------------------------------------------------------------------------------------------------------- */
 
@@ -373,6 +482,7 @@ PORT(8c07fd60) {
 /* 0x8C07FE60: `place` is how far in a tick. */
 PORT(8c07fe60) {
     ENTER(0x8c07fe60u);
+    FRAME(4);
     uint32_t object = c->r[4], message = c->r[5];
     c->r[0] = 0;
     if (message == TICK) {
@@ -390,6 +500,7 @@ PORT(8c07fe60) {
 /* 0x8C07FF00: an object with a digit for each child */
 static uint32_t make_number(kr_ctx *c, int32_t number) {
     ENTER(0x8c07ff00u);
+    FRAME(40);
     uint32_t object = swd_make_empty(c, sizeof(struct object));
     int32_t count = 0;
     for (;;) {
@@ -420,6 +531,7 @@ PORT(8c07ff00) { c->r[0] = make_number(c, (int32_t)c->r[4]); }
 /* 0x8C080000 */
 void swd_float_number(kr_ctx *c, int32_t number, uint32_t place, uint32_t flies) {
     ENTER(0x8c080000u);
+    FRAME(20);
     uint32_t object = make_number(c, number);
     struct object *o = EDIT(struct object, object);
     o->method = 0x8C07FE60u;

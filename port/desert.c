@@ -21,6 +21,7 @@
 /* 0x8C0A5F20: the arena itself */
 PORT(8c0a5f20) {
     ENTER(0x8c0a5f20u);
+    FRAME(8);
     uint32_t arena = c->r[4], message = c->r[5];
     if (message == BEGIN) memset(kr_port_edit(LIES_THERE, DROPPED_KINDS), 0, DROPPED_KINDS);
     if (message == TAKEN) swd_weapon_is_taken(arena, c->r[6], LIES_THERE);
@@ -31,6 +32,7 @@ PORT(8c0a5f20) {
 /* 0x8C0A6000: puts one of them down */
 static uint32_t drop_weapon(kr_ctx *c, const vector *place) {
     ENTER(0x8c0a6000u);
+    FRAME(12);
     if (swd_all_lie_there(LIES_THERE)) return 0;
     uint32_t which = swd_next_to_drop(c, (uint32_t)(swd_random(c) * DROPPED_KINDS / 32768), LIES_THERE, 8);
     *EDIT(int8_t, LIES_THERE + which) = 1;
@@ -80,11 +82,10 @@ static void butt(kr_ctx *c, uint32_t bantha, struct animal *b, const struct cont
     }
     matrix m;
     swd_copy_blocks(c, &m, VIEW(matrix, swd_in_world(c, bantha)), 4);
-    vector push = {m.m[8] * 0.25f, m.m[9] * 0.25f - 0.052083336f, m.m[10] * 0.25f}, place;
-    WITH_ROOM(room, sizeof(struct touch)) {
-        swd_find_touch_of_other(c, bantha, t, room);
-        place = VIEW(struct touch, room)->place;
-    }
+    vector push = {m.m[8] * 0.25f, m.m[9] * 0.25f - 0.052083336f, m.m[10] * 0.25f};
+    uint32_t touch = IN_FRAME(60);
+    swd_find_touch_of_other(c, bantha, t, touch);
+    vector place = VIEW(struct touch, touch)->place;
     place = (vector){place.x * 0.5f, place.y * 0.5f, place.z * 0.5f};
     swd_place(c, &v->is.at, &place, &place);
     swd_push_in_world(c, t->other, &push, &place);
@@ -100,6 +101,7 @@ static void butt(kr_ctx *c, uint32_t bantha, struct animal *b, const struct cont
 /* 0x8C0A60A0 */
 static int32_t bantha(kr_ctx *c, uint32_t bantha, uint32_t message, uint32_t argument) {
     ENTER(0x8c0a60a0u);
+    FRAME(328);
     struct animal *b = message == HOW_LARGE ? NULL : EDIT(struct animal, bantha);
     switch (message) {
     case TICK:
@@ -156,6 +158,7 @@ PORT(8c0a60a0) { c->r[0] = (uint32_t)bantha(c, c->r[4], c->r[5], c->r[6]); }
 enum { SPITS_OUT = 18 };                            /* a message from the monster */
 static int32_t swallowed(kr_ctx *c, uint32_t mouth, uint32_t message, uint32_t argument) {
     ENTER(0x8c0a68a0u);
+    FRAME(80);
     struct object *m = EDIT(struct object, mouth);
     if (message > SPITS_OUT) return 0;
     uint32_t vehicle = m->others[0];
@@ -314,6 +317,7 @@ static void monster_touches(kr_ctx *c, uint32_t monster, struct object *m, const
 }
 PORT(8c0a6be0) {
     ENTER(0x8c0a6be0u);
+    FRAME(64);
     uint32_t monster = c->r[4], message = c->r[5], argument = c->r[6];
     struct object *m = EDIT(struct object, monster);
     int32_t result = 0;
@@ -356,6 +360,7 @@ enum { THE_RAMP = 4 };                              /* its number */
 enum { GOES_IN, IS_INSIDE, COMES_OUT, IS_OUT };
 static int32_t up_the_ramp(kr_ctx *c, uint32_t passage, uint32_t message) {
     ENTER(0x8c0a6fe0u);
+    FRAME(160);
     struct object *o = EDIT(struct object, passage);
     uint32_t vehicle = o->others[0];
     struct vehicle *v = EDIT(struct vehicle, vehicle);
@@ -580,13 +585,11 @@ static void hurt_crawler(kr_ctx *c, uint32_t crawler, struct crawler *k, int32_t
  * to `place`. */
 static float runs_into(kr_ctx *c, uint32_t object, const struct contact *t, vector *place, float speed) {
     ENTER(0x8c079e20u);
+    FRAME(140);
     const struct object *o = VIEW(struct object, object);
     if (o->flags & FROZEN) return 0.0f;
-    struct touch touch;
-    WITH_ROOM(room, sizeof(struct touch)) {
-        swd_find_touch_of_other(c, object, t, room);
-        touch = *VIEW(struct touch, room);
-    }
+    swd_find_touch_of_other(c, object, t, IN_FRAME(0));
+    struct touch touch = *VIEW(struct touch, IN_FRAME(0));
     vector faces;
     swd_turn_back(c, &o->at, &touch.normal, &faces);
     if (!(faces.z > 0.5f)) return 0.0f;             /* only with its front */
@@ -655,6 +658,7 @@ static void begin_crawler(kr_ctx *c, uint32_t crawler, struct crawler *k) {
 /* 0x8C0A7300 */
 static int32_t crawler(kr_ctx *c, uint32_t crawler, uint32_t message, uint32_t argument) {
     ENTER(0x8c0a7300u);
+    FRAME(468);
     struct crawler *k = message == HOW_LARGE ? NULL : EDIT(struct crawler, crawler);
     switch (message) {
     case TICK:
@@ -700,6 +704,7 @@ PORT(8c0a7300) { c->r[0] = (uint32_t)crawler(c, c->r[4], c->r[5], c->r[6]); }
 enum { GIVES_ENERGY = 81, GIVES_SHIELD, GIVES_NOTHING, EXITS = 3 };
 static int32_t building(kr_ctx *c, uint32_t station, uint32_t message, uint32_t argument) {
     ENTER(0x8c0a7ea0u);
+    FRAME(24);
     static const struct station_costs costs = {.same = 35, .burst = 20, .used = 21, .other = 27};
     int16_t number = message == HOW_LARGE ? 0 : VIEW(struct object, station)->number;
     if (message == BEGIN) {
@@ -756,6 +761,7 @@ static void goes_down(kr_ctx *c, uint32_t entry, uint32_t vehicle) {
 }
 PORT(8c0a8360) {
     ENTER(0x8c0a8360u);
+    FRAME(228);
     uint32_t entry = c->r[4], message = c->r[5], argument = c->r[6];
     if (message == TOUCHES) {
         const struct contact *t = VIEW(struct contact, argument);
@@ -785,6 +791,7 @@ PORT(8c0a8360) {
 /* 0x8C0A8780: the steam */
 PORT(8c0a8780) {
     ENTER(0x8c0a8780u);
+    FRAME(4);
     c->r[0] = (uint32_t)swd_flies_on(c, c->r[4], c->r[5], REACHED);
 }
 
@@ -872,11 +879,10 @@ static void machine_touches(kr_ctx *c, uint32_t machine, struct object *g, const
     if (swd_is_zone(t->bounds) && v->is.kind == A_VEHICLE) {
         matrix m;
         swd_copy_blocks(c, &m, VIEW(matrix, swd_in_world(c, machine)), 4);
-        vector push = {m.m[8] * 0.0625f, m.m[9] * 0.0625f - 0.025f, m.m[10] * 0.0625f}, place;
-        WITH_ROOM(room, sizeof(struct touch)) {
-            swd_find_touch_of_other(c, machine, t, room);
-            place = VIEW(struct touch, room)->place;
-        }
+        vector push = {m.m[8] * 0.0625f, m.m[9] * 0.0625f - 0.025f, m.m[10] * 0.0625f};
+        uint32_t touch = IN_FRAME(0);
+        swd_find_touch_of_other(c, machine, t, touch);
+        vector place = VIEW(struct touch, touch)->place;
         place = (vector){place.x * 0.5f, place.y * 0.5f, place.z * 0.5f};
         swd_place(c, &v->is.at, &place, &place);
         if (!(v->is.flags & CAN_BE_SEEN)) push = (vector){push.x * 0.25f, push.y * 0.25f, push.z * 0.25f};
@@ -901,6 +907,7 @@ static void machine_touches(kr_ctx *c, uint32_t machine, struct object *g, const
 }
 PORT(8c0a8820) {
     ENTER(0x8c0a8820u);
+    FRAME(224);
     uint32_t machine = c->r[4], argument = c->r[6];
     struct object *g = EDIT(struct object, machine);
     switch (c->r[5]) {
@@ -952,6 +959,7 @@ struct barge {
 _Static_assert(sizeof(struct barge) == 244, "a barge");
 static uint32_t barge(kr_ctx *c, uint32_t barge, uint32_t message) {
     ENTER(0x8c0a8f80u);
+    FRAME(100);
     if (message == HOW_LARGE) return sizeof(struct barge);
     struct barge *b = EDIT(struct barge, barge);
     vector *at = swd_at(barge);
@@ -983,6 +991,7 @@ PORT(8c0a8f80) { c->r[0] = barge(c, c->r[4], c->r[5]); }
 /* 0x8C0A91E0: the spine of a krayt dragon, which bars the way as a wall does */
 PORT(8c0a91e0) {
     ENTER(0x8c0a91e0u);
+    FRAME(4);
     if (c->r[5] == HURT) SPEND(18);
     c->r[0] = (uint32_t)swd_usual_wall(c, c->r[4], c->r[5], c->r[6]);
 }
