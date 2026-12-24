@@ -1,0 +1,16 @@
+{
+  "$schema": "https://recomp.fyi/schema/v1.json",
+  "game": "Star Wars: Demolition",
+  "wikidata": "Q3968325",
+  "system": "Dreamcast",
+  "type": "recomp",
+  "original": { "region": "USA", "revision": "V1.001", "serial": "T-23003N" },
+  "project": "OpenDemolition",
+  "status": "released",
+  "targets": ["Windows", "Linux"],
+  "toolchain": "katana-recomp",
+  "approach": "Static recompilation, with the recompiled code being replaced step by step by native C",
+  "maintainers": [{ "name": "Andrei Kiralv", "link": "https://github.com/CodaLilitari" }],
+  "help": ["Playing a match between two PCs"],
+  "notes": "All eight arenas, two-player split screen, and two-player online with rollback. The setup window builds it from your own disc image."
+}
