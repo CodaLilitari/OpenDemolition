@@ -180,6 +180,7 @@ The port does what the game did, faults included, or it could not be compared. T
 
 - **The sky** counts in words where everything else counts in bytes when it notes where its list goes on. The tile accelerator takes any place, so nothing shows.
 - **Textured triangles that are cut at the near plane** get corners that are 12 too dark in red, because the compiler moved a correction of a pointer (`0x8C0BA22C`). A corner that has less than 12 becomes very red.
+- **What glows** keeps a texture of its own that is only unlit, but not once the camera is so near that some of the model is cut off: then that part glows too.
 - **Water** takes the slopes at the edges of its net from whatever lies next to it in memory.
 - **Roads** that come too near the eye are cut as if the picture were in the middle of the whole screen, which is wrong for two players.
 - **A letter above the top edge** of its text sends the letter before it once more, in place of nothing.
