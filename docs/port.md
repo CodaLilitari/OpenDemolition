@@ -180,6 +180,7 @@ The port does what the game did, faults included, or it could not be compared. T
 
 - **The sky** counts in words where everything else counts in bytes when it notes where its list goes on. The tile accelerator takes any place, so nothing shows.
 - **Textured triangles that are cut at the near plane** get corners that are 12 too dark in red, because the compiler moved a correction of a pointer (`0x8C0BA22C`). A corner that has less than 12 becomes very red.
+- **What glows** keeps a texture of its own that is only unlit, but not once the camera is so near that some of the model is cut off: then that part glows too.
 - **Water** takes the slopes at the edges of its net from whatever lies next to it in memory.
 - **Roads** that come too near the eye are cut as if the picture were in the middle of the whole screen, which is wrong for two players.
 - **A letter above the top edge** of its text sends the letter before it once more, in place of nothing.
@@ -258,13 +259,16 @@ On Linux with GCC 13.3, in 106 runs: the [21 reference runs](startup.md), 41 who
 | The 281 routines written last, call by call in 54 runs (23 December) | 1,086,696 calls, 0 differences |
 | The 850 before them, call by call in 65 runs (22 December) | 75,076,083 calls, 0 differences |
 | All of them together, call by call in 24 runs (23 December) | 5,713,426 calls, 0 differences |
+| All of them once more with four controllers, call by call in the first 64 of the 106 runs (23 December) | 56,156,044 calls, 0 differences, after one mistake was found and corrected (below) |
 | Calls that took another time | 0 |
 | Runs with the C and without, frame by frame | 101 of them the same at every frame, at the same cycle, and the same sent to the graphics chip, before there was a fourth controller. Since then 13 have been played again, all those with three and four players among them, with the same result. |
 | Runs that go back eight frames at every ninth, all the way | 39 runs so far, each the same as without going back, and no page written that was not marked |
 
 **What no run got to** were 23 routines: some that read kinds of chunks or objects that no arena on the disc has, what the libraries call with an error, the page for the bets of two players, a text over the title's picture, the dark veil of a screen saver, an upright line in a text (`8C0565E0`), what stands where roads meet (`8C0911E0`), a force field on the Death Star while it throws somebody (`8C09D960`), and a few that are a line or two long. Now one run calls most of them as the game would (`odds` in [`tools/port_calls.py`](../tools/port_calls.py)), and in `arena3`, `quits` and `stakes4` things happen that lead to the others. All 23 came out as the original's do.
 
-A call is compared on its own, so those inside it are not looked at then: `check` picks them in turn. The menus' loop, the main loop and what else waits for frames cannot be compared that way at all, and are in the comparison frame by frame. So a mistake there shows in `runs` alone: after a film with text over it, the C gave back the memory of the menus' font file, which the original keeps, and only one run comes there. The whole comparison over all of them, which takes four to five hours on two cores, has still to be done once more for this state. While you work, `--cases` and `--only` make it short, and `--lines` says which lines of the C none of the chosen runs has played.
+A call is compared on its own, so those inside it are not looked at then: `check` picks them in turn. The menus' loop, the main loop and what else waits for frames cannot be compared that way at all, and are in the comparison frame by frame. So a mistake there shows in `runs` alone: after a film with text over it, the C gave back the memory of the menus' font file, which the original keeps, and only one run comes there. The whole comparison over all of them is being done once more for this state. **42 of the 106 runs are left in `check`**: `pawns`, `weapons0` and `weapons3`, the `specials`, the `arena`s, and all menus and memory units. In `runs` those are left that the table does not count, and most of `rewind`. That takes several hours on two cores.
+
+The mistake it found: a glowing vehicle that is partly cut off at the edge of the camera kept its own texture where the original lets it glow. It came up once in `vehicles1`, in one of 10,253 calls that were compared of the routine that draws what hangs on an object. While you work, `--cases` and `--only` make it short, and `--lines` says which lines of the C none of the chosen runs has played.
 
 Online, in matches of 4,900 frames set up in the Online menu, with rollback, over a line that delays and loses packets, on one PC:
 

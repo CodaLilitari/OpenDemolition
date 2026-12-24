@@ -796,7 +796,8 @@ static void draw_model(kr_ctx *c, const struct model *model, matrix *m) {
         const struct part *part = VIEW(struct part, *VIEW(uint32_t, at));
         struct material *material = EDIT(struct material, shape->materials + (part->material & 4095u) * sizeof *material);
         uint32_t flags = material->flags;
-        int textured = glows ? (flags & (TEXTURE_MOVES | UNLIT)) != 0 : (flags & (TEXTURED | SHINY)) != 0;
+        /* What glows keeps a texture that moves. One that is only unlit it keeps from afar, and not if it is cut off near the camera. */
+        int textured = glows ? (flags & (cut ? TEXTURE_MOVES : TEXTURE_MOVES | UNLIT)) != 0 : (flags & (TEXTURED | SHINY)) != 0;
         int shiny = glows ? !textured : (flags & SHINY) != 0, both = !glows && (flags & SHINY_TOO);
         if (textured && (glows || (flags & TEXTURE_MOVES))) material->texture = model->moving[material->moving].texture;
         if (shiny && cut) send_shiny_cut(c, &to_world, material, part, store, UNSEEN, normals);

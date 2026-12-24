@@ -17,6 +17,13 @@ Andrei wants a port, not "a glorified emulation". The two public Dreamcast recom
 
 ## Where things stand
 
+**Paused at Andrei's word (Red, 23 December, in the evening).** Two things are under way:
+
+- **`main` is what the next release would be made of:** the game's own code in C, and three and four players. Before that the [whole comparison](port.md#what-has-been-checked) has to be finished: 64 of 106 runs are through `check`. It found one mistake, in how a glowing vehicle is drawn when it is cut off near the camera, which is corrected. Then `runs`, `rewind` and online matches once more. A release needs Andrei's yes.
+- **The branch [`native`](https://github.com/CodaLilitari/OpenDemolition/tree/native) replaces the libraries.** All 179 library routines that the game calls are in C there, and whole runs are compared with the original, pictures included. [Its handoff](https://github.com/CodaLilitari/OpenDemolition/blob/native/docs/handoff.md) says what is left. It is on another clock and cannot play online with released versions, so it stays off `main` until it is right. A change to the port on `main` belongs there too.
+
+`check` keeps what each run came to in its work folder and goes on from there, but only with the same program: after any change in `port/` it begins anew. If only one routine has changed, `--only` and the runs that call it are enough at first.
+
 **The game's own code is C (Red, 23 December).** Andrei said on 22 December to begin the true port. [port.md](port.md) is the page to read: which file has what, how it is checked, which faults of the original are kept. The tools are Katana's, so OpenMKGold can use them too ([its page](https://github.com/CodaLilitari/katana-recomp/blob/main/docs/port.md)). In short:
 
 - **All 1,114 routines that anything leads to are written by hand**, 1,113 of them in `port/`. What is still recompiled are the libraries the game was linked with: Kamui2, the sound, disc, controller and memory unit libraries, CRI's films, and the C library ([library-boundary.md](library-boundary.md)). More than 80 million calls came out as the original's do, and every frame of 101 runs ([what has been checked](port.md#what-has-been-checked), and what of it is still to be done again).
