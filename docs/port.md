@@ -252,6 +252,16 @@ The menus, the main loop and everything that reads a file run for as long as a p
 
 ## What has been checked
 
+### December 26 review
+
+Coda checked the four-controller port at `cd2eabb` with Katana `ded8f8b`, Linux GCC 15 and the default `check` sampling interval of 16 after the first thousand calls. The runner’s SHA-256 is `854b46ef674c9ca3cb64dde3285bd329762a025eb48d81073333cc6e63d5c2f0`. The first pass compared 75,080,644 calls in 106 cases. The next compared 754,837 in 89 cases for 535 routines. Five more complete case records from the third pass bring the total to **75,843,136 comparisons** across 953 directly compared routine addresses. Summing the 200 completed records found no result, cycle or stack-pointer differences and no unmarked writes. Further passes were still pending when Andrei paused the review. These counts include repeated comparisons.
+
+The first 23 complete `runs` pairs matched in all 92,301 frames, including cycle counts. Three complete `rewind` pairs matched. These are partial results. On Windows with Clang 20.1.8 all 21 startup and preview cases matched and the response and save checks passed.
+
+In local Windows matches, the state logs agreed but the requested split-screen capture could be wrong. Forcing just render request 4,949 down the quiet path in a four-controller run changed 142,679 pixels in the upper half of request 4,950. Redrawing preceding requests during rollback while a capture is outstanding made all four control captures agree. A fresh set of network matches with this fix remains to be run. The [player](../katana-recomp/docs/online.md) documents the extra work during capture.
+
+### Earlier checks
+
 On Linux with GCC 13.3, in 106 runs: the [21 reference runs](startup.md), 41 whole matches ([`tools/port_runs.py`](../tools/port_runs.py)) with every kind of match, arena and vehicle, 16 in which what hardly ever happens is made to happen ([`tools/port_calls.py`](../tools/port_calls.py)): each special at each kind of target, each weapon with each charge, and everything an arena has for itself driven into, shot at and destroyed. And 28 through the menus ([`tools/port_menus.py`](../tools/port_menus.py)): every page, a title that is left alone, films, and memory units that are new, damaged, full, not formatted or pulled out.
 
 | | Result |

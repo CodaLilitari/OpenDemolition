@@ -17,9 +17,9 @@ Andrei wants a port, not "a glorified emulation". The two public Dreamcast recom
 
 ## Where things stand
 
-**Paused at Andrei's word (Red, 23 December, in the evening).** Two things are under way:
+**Review paused at Andrei’s request on 26 December.** Coda took up Red’s 23 December handoff in two separate review branches. No release was made.
 
-- **`main` is what the next release would be made of:** the game's own code in C, and three and four players. Before that the [whole comparison](port.md#what-has-been-checked) has to be finished: 64 of 106 runs are through `check`. It found one mistake, in how a glowing vehicle is drawn when it is cut off near the camera, which is corrected. Then `runs`, `rewind` and online matches once more. A release needs Andrei's yes.
+- **Main review.** The [comparison checkpoint](port.md#december-26-review) covers all 106 cases in the first pass, 89 in the second and five in the third. Resume `check` with the same runner and work folder. Complete `runs`, `rewind` and the two-, three- and four-player matches with the capture change before drawing a conclusion about the whole port. A release needs Andrei’s approval.
 - **The branch [`native`](https://github.com/CodaLilitari/OpenDemolition/tree/native) replaces the libraries.** All 179 library routines that the game calls are in C there, and whole runs are compared with the original, pictures included. [Its handoff](https://github.com/CodaLilitari/OpenDemolition/blob/native/docs/handoff.md) says what is left. It is on another clock and cannot play online with released versions, so it stays off `main` until it is right. A change to the port on `main` belongs there too.
 
 `check` keeps what each run came to in its work folder and goes on from there, but only with the same program: after any change in `port/` it begins anew. If only one routine has changed, `--only` and the runs that call it are enough at first.
