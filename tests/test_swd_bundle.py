@@ -34,6 +34,7 @@ class BundleTests(unittest.TestCase):
             make_tar(game, {"VERSION.txt": tag.encode(),
                             "tools/swd_bundle_play.py": (ROOT / "tools/swd_bundle_play.py").read_bytes(),
                             "native/player.csv": (ROOT / "native/player.csv").read_bytes(),
+                            "native/waits-us-v1.001.txt": (ROOT / "native/waits-us-v1.001.txt").read_bytes(),
                             **{f"port/{name}": b"" for name in ("notes.h", *code)}})
             probe = b"def main(args):\n    print(*args, sep='\\n')\n"
             make_tar(kit, {"tools/play.py": probe})
@@ -55,6 +56,8 @@ class BundleTests(unittest.TestCase):
                           for flag in (pair[0], str(root / "native" / pair[1]))] for name in ("online", "pad"))
             port = ["--overrides", str(root / "native/port-us-v1.001.csv")]
             port += [arg for name in code for arg in ("--native", str(root / "port" / name))]
+            port += ["--waits", str(root / "native/waits-us-v1.001.txt"),
+                     "--define", "KR_FRAME_CLOCK", "--define", "KR_PATIENCE=KR_CPU_HZ"]
             lenient = ["--allow-warnings"]
             self.assertEqual(invoke(legacy), legacy + menu + pad + port + lenient)                  # v0.2.0
             self.assertEqual(invoke(legacy + menu), legacy + menu + pad + port + lenient)           # v0.3.0

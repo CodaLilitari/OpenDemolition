@@ -39,7 +39,6 @@ struct coming {
     uint32_t is_part;                               /* Another follows that is drawn over it. This one is never shown by itself. */
     int32_t stays;                                  /* for so many more blanks */
     int32_t left, top, right, bottom;
-    struct behind behind;
 };
 enum { IS_SENT = 3, WAITS, IS_DRAWN_NOW, IS_READY, IS_SHOWN, IS_GONE };
 enum { COMING_MOST = 8, TWO = 2, NEITHER = 2 };
@@ -55,8 +54,8 @@ struct kept {
     uint32_t when_drawn;                            /* a routine of the game's */
     uint32_t palette_format, solid_from, texture_row;
     float smallest;
-    struct behind behind;
-    uint32_t count;
+    struct behind proposed, behind;                 /* shared by the pictures still waiting to be drawn */
+    uint32_t new_corners, count;
     struct coming coming[COMING_MOST];              /* the oldest first */
 };
 _Static_assert(KEPT + sizeof(struct kept) <= 0x8C1B2098u, "room for it, below what the game looks at (screen.c)");
@@ -70,7 +69,10 @@ static struct kept *edit_kept(void) { return EDIT(struct kept, KEPT); }
 #define OTHER_HALF 0x400000u                        /* and the same again for the other picture that waits */
 enum { WITH_DITHERING = 0x00FF000B, ROW_BYTES = 1280 };                         /* 16 bits for a pixel */
 
-static void start_to_draw(const struct kept *k, struct coming *p) {
+/* Submitting a picture makes the new corners available to all waiting pictures. Starting a draw clears the request,
+ * even when an older picture starts while the game is still waiting for room to submit its own (docs/libraries.md). */
+static void start_to_draw(struct kept *k, struct coming *p) {
+    k->new_corners = 0;
     kr_picture_draw(p->place, &(kr_picture_look){
         .to = VIEW(struct texture, p->frame ? FRAME_A : FRAME_B)->address, .row_bytes = ROW_BYTES, .format = WITH_DITHERING,
         .left = (uint16_t)(p->left & 2047), .right = (uint16_t)((p->right - 1) & 2047),
@@ -79,7 +81,7 @@ static void start_to_draw(const struct kept *k, struct coming *p) {
         .fog_colour = *VIEW(uint32_t, FOG_COLOUR_NOW), .vertex_fog_colour = 0x7F7F7F, .fog_density = *VIEW(uint32_t, FOG_DENSITY_NOW),
         .fog = kr_port_view(FOG_TABLE_NOW, 512), .brightest = 0xFFFFFFFFu,
         .palette_format = k->palette_format, .palette = kr_port_view(COLOURS, 4096), .texture_row = k->texture_row / 32u,
-        .behind = p->behind.near, .plane_at = PLANE_AT + OTHER_HALF * p->place, .plane_words = PLANE_WORDS, .plane = p->behind.plane});
+        .behind = k->behind.near, .plane_at = PLANE_AT + OTHER_HALF * p->place, .plane_words = PLANE_WORDS, .plane = k->behind.plane});
     p->state = IS_DRAWN_NOW;
 }
 
@@ -271,7 +273,10 @@ PORT(8c0c1f28) {
     p->top = k->top;
     p->right = k->right;
     p->bottom = k->bottom;
-    p->behind = k->behind;
+    if (k->new_corners) {
+        k->behind = k->proposed;
+        k->new_corners = 0;
+    }
     c->r[0] = p->number;
     go_on(k, 0);
 }
@@ -306,7 +311,7 @@ PORT(8c0c3a7e) {
 /* What is behind everything: 0x8C0C50C8 what it is made of, 0x8C0C51DC its corners, each with a colour from 0 to 1 */
 PORT(8c0c50c8) {
     const uint32_t *header = VIEW(struct description, c->r[4])->header.words;
-    uint32_t *plane = edit_kept()->behind.plane;
+    uint32_t *plane = edit_kept()->proposed.plane;
     plane[0] = (header[1] & 0xFC300000u) | (header[0] & 15u) << 22;
     plane[1] = header[2];
     plane[2] = header[3];
@@ -314,7 +319,9 @@ PORT(8c0c50c8) {
 struct corner { uint32_t what; float x, y, near; argb colour; };
 PORT(8c0c51dc) {
     const uint32_t *corners = kr_port_view(c->r[4], 12);
-    struct behind *b = &edit_kept()->behind;
+    struct kept *k = edit_kept();
+    struct behind *b = &k->proposed;
+    k->new_corners = 1;
     for (uint32_t i = 0; i < 3; i++) {
         const struct corner *v = VIEW(struct corner, corners[i]);
         uint32_t *to = &b->plane[3u + 4u * i];

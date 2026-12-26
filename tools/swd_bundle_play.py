@@ -33,6 +33,10 @@ def build_args(args, root):
         for flag, path in ours:
             if path.name not in given:
                 args.extend([flag, str(path)])
+        # Older installers do not know about the native libraries' clock.
+        if not any(a == "--waits" or a.startswith("--waits=") for a in args):
+            args.extend(["--waits", str(root / "native/waits-us-v1.001.txt"),
+                         "--define", "KR_FRAME_CLOCK", "--define", "KR_PATIENCE=KR_CPU_HZ"])
     if "--allow-warnings" not in args:
         args.append("--allow-warnings")
     return args

@@ -194,6 +194,16 @@ class Install(unittest.TestCase):
                     self.install()
                 self.assertFalse(setup.player_path(self.folder).exists())
 
+    def test_frame_clock_belongs_to_the_source_being_built(self):
+        self.assertNotIn("--waits", setup._native(self.root))
+        (self.root / "port/console_picture.c").touch()
+        with self.assertRaisesRegex(setup.InstallError, "waits-us-v1.001"):
+            setup._native(self.root)
+        waits = self.root / "native/waits-us-v1.001.txt"
+        waits.write_text("8c0c4e7a\n", encoding="ascii")
+        self.assertEqual(setup._native(self.root)[-6:],
+                         ["--waits", waits, "--define", "KR_FRAME_CLOCK", "--define", "KR_PATIENCE=KR_CPU_HZ"])
+
     def test_release_being_built_decides_its_native_code(self):
         source = shutil.copytree(self.root, self.base / "newer release")
         for name in ("later-us-v1.001.csv", "swd_later.c"):

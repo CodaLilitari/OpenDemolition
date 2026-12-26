@@ -17,11 +17,10 @@
 #include "kr/kr_mixer.h"
 #include "kr/kr_voice.h"
 
-/* The film itself is not in the game's memory: the loop never says that a snapshot can be taken (CAN_SAVE), so nobody goes back in
- * the middle of one. */
+/* A film does not offer CAN_SAVE, but online play can still go back in the middle of one, even across its end.
+ * Only the decoder is kept here. Its file and both positions belong to the checkpoint. */
 static struct kr_disc_file source;
 static kr_film *film;                               /* or NULL */
-static const struct kr_film_picture *next;          /* the one that comes next, if it has been looked at already */
 
 /* What else there is to know is where the library kept its own. */
 #define FILM     0x8C33A660u                        /* struct film: there is one at a time */
@@ -37,9 +36,20 @@ struct film {
     uint32_t filled;                                /* how many samples have been put into the ring */
     struct film_place { float x, y, width, height; } place;                     /* on the screen */
     float depth;
+    struct kr_disc_file file;
 };
 enum { PLAYS = 2, IS_OVER = 3, HAS_FAILED = 4 };
 enum { FIRST_TURN = 5 };                            /* So long the library took until it had read enough. */
+
+static int ready(struct film *f) {
+    if (f->state != PLAYS) return 0;
+    if (film && f->file.lba == source.lba && f->file.bytes == source.bytes) return 1;
+    kr_film_close(film);
+    source = f->file;
+    film = source.bytes ? kr_film_open(kr_disc_read_file, &source) : NULL;
+    if (!film) f->state = HAS_FAILED;
+    return film != NULL;
+}
 
 /* ---- sound -------------------------------------------------------------------------------------------------------------------- */
 
@@ -60,7 +70,7 @@ static void fill_ring(struct film *f) {
         uint32_t at = f->filled % ROUND, count = until - f->filled;
         if (count > 256) count = 256;
         if (count > ROUND - at) count = ROUND - at;
-        kr_film_sound(film, left, right, count);    /* and silence after the last one */
+        kr_film_sound_at(film, f->filled, left, right, count);  /* and silence after the last one */
         memcpy(kr_voice_edit(ring_of(LEFT) + 2u * at, 2u * count), left, 2u * count);
         memcpy(kr_voice_edit(ring_of(RIGHT) + 2u * at, 2u * count), right, 2u * count);
         f->filled += count;
@@ -125,10 +135,11 @@ static void put_into_texture(const struct kr_film_picture *p, uint32_t at) {
     }
 }
 
-static int look_ahead(struct film *f) {
-    if (!next && !f->was_last) next = kr_film_next(film);
+static const struct kr_film_picture *look_ahead(struct film *f) {
+    if (f->was_last) return NULL;
+    const struct kr_film_picture *next = kr_film_picture_at(film, f->shown);
     if (!next) f->was_last = 1;
-    return next != NULL;
+    return next;
 }
 
 /* The picture that is due now, if it is another one than before. Its time has to have begun a while ago: at 30 pictures a second the first
@@ -136,7 +147,11 @@ static int look_ahead(struct film *f) {
 static void show_next(struct film *f) {
     const struct kr_film_about *about = kr_film_about(film);
     uint64_t time = (uint64_t)(swd_count_blanks() - f->began) * about->pictures, each = 60u * about->seconds;
-    for (uint64_t due = time ? (time - 1u) / each : 0; f->shown <= due && look_ahead(f); next = NULL) put_into_texture(next, texture_of(f->shown++));
+    for (uint64_t due = time ? (time - 1u) / each : 0; f->shown <= due;) {
+        const struct kr_film_picture *next = look_ahead(f);
+        if (!next) break;
+        put_into_texture(next, texture_of(f->shown++));
+    }
     if (f->shown <= time / each) look_ahead(f);
 }
 
@@ -189,9 +204,10 @@ PORT(8c010b50) {
 /* 0x8C011068: a file in the folder that the game has gone to */
 PORT(8c011068) {
     uint32_t file = swd_find_file(c, c->r[5], 0);
-    if (file && kr_files_place(c, file, &source)) film = kr_film_open(kr_disc_read_file, &source);
+    struct film *f = EDIT(struct film, FILM);
+    if (file && kr_files_place(c, file, &f->file)) ready(f);
+    else f->state = HAS_FAILED;
     if (file) swd_close_file(c, file);
-    if (!film) EDIT(struct film, FILM)->state = HAS_FAILED;
 }
 
 /* 0x8C012208, 0x8C012254 and 0x8C01233C: where it is shown, how large, or below 0 if it is to be as large as it is, and how near */
@@ -214,13 +230,13 @@ static void wait_for_blanks(kr_ctx *c, uint32_t count) {
 }
 PORT(8c011f80) {
     struct film *f = EDIT(struct film, FILM);
-    if (!film) return;
+    if (!ready(f)) return;
     if (++f->turns < 3) wait_for_blanks(c, 3u - f->turns);
 }
 /* 0x8C01015C: while it is made. When the library had seen how large the film is, it made the textures again. */
 PORT(8c01015c) {
     struct film *f = EDIT(struct film, FILM);
-    if (!film) return;
+    if (!ready(f)) return;
     if (f->turns == 1) {
         free_textures(c);
         make_textures(c);
@@ -232,7 +248,7 @@ PORT(8c01015c) {
 /* 0x8C011FDC: into it */
 PORT(8c011fdc) {
     struct film *f = EDIT(struct film, FILM);
-    if (!film || f->turns < FIRST_TURN) return;
+    if (!ready(f) || f->turns < FIRST_TURN) return;
     if (f->turns == FIRST_TURN) f->began = swd_count_blanks();
     show_next(f);
     draw(c, f);
@@ -247,7 +263,7 @@ static int all_heard(void) {
 PORT(8c01129a) {
     struct film *f = EDIT(struct film, FILM);
     c->r[0] = f->state;
-    if (f->state == PLAYS && f->was_last && all_heard()) f->state = IS_OVER;
+    if (f->was_last && ready(f) && all_heard()) f->state = IS_OVER;
 }
 
 /* 0x8C011258 and 0x8C010EF2: silence, and the end of it */
@@ -260,7 +276,6 @@ PORT(8c010ef2) {
     free_textures(c);
     kr_film_close(film);
     film = NULL;
-    next = NULL;
 }
 
 /* ---- the library ---------------------------------------------------------------------------------------------------------------------------- */

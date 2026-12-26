@@ -12,7 +12,10 @@
 /* Who is called at each vertical blank, and in which order */
 #define LISTENERS 0x8C37B528u
 enum { MOST_LISTENERS = 16 };
-struct listener { uint32_t routine, order, argument; };        /* 0: nobody */
+struct listener {
+    uint32_t routine, order, argument, unused;       /* routine 0 means nobody */
+    uint64_t registered;
+};
 
 uint32_t swd_on_event(kr_ctx *c, uint32_t event, uint32_t routine, uint32_t order, uint32_t argument) {
     (void)c;
@@ -20,7 +23,7 @@ uint32_t swd_on_event(kr_ctx *c, uint32_t event, uint32_t routine, uint32_t orde
     if (event != EACH_BLANK) return 0;
     for (uint32_t i = 0; i < MOST_LISTENERS; i++) {
         if (l[i].routine) continue;
-        l[i] = (struct listener){routine, order, argument};
+        l[i] = (struct listener){routine, order, argument, 0, kr_cycles};
         return i + 1u;
     }
     return 0;
@@ -32,10 +35,13 @@ void swd_on_event_no_more(kr_ctx *c, uint32_t which) {
 PORT(8c02def8) { c->r[0] = swd_on_event(c, c->r[4], c->r[5], c->r[6], c->r[7]); }
 
 static void tell_listeners(kr_ctx *c) {
+    /* A blank may already be pending when a listener joins, as the controllers do at startup.
+     * Take the time once. A listener can itself wait for the next scan line. */
+    uint64_t now = kr_cycles;
     for (uint32_t last = 0;;) {
         const struct listener *l = kr_port_view(LISTENERS, MOST_LISTENERS * sizeof *l), *next = NULL;
         for (uint32_t i = 0; i < MOST_LISTENERS; i++)
-            if (l[i].routine && l[i].order > last && (!next || l[i].order < next->order)) next = &l[i];
+            if (l[i].routine && l[i].registered < now && l[i].order > last && (!next || l[i].order < next->order)) next = &l[i];
         if (!next) return;
         last = next->order;
         c->r[4] = next->argument;

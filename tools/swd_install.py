@@ -175,6 +175,12 @@ def _native(source):
         args.extend(["--overrides", table])
         for path in code:
             args.extend(["--native", path])
+        # The source being installed decides. Older releases use the instruction clock.
+        waits = source / "native/waits-us-v1.001.txt"
+        if (source / "port/console_picture.c").is_file() and not waits.is_file():
+            raise InstallError("Missing native/waits-us-v1.001.txt. Restore the complete OpenDemolition source bundle.")
+        if waits.is_file():
+            args.extend(["--waits", waits, "--define", "KR_FRAME_CLOCK", "--define", "KR_PATIENCE=KR_CPU_HZ"])
     return args
 
 

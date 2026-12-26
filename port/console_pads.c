@@ -31,6 +31,7 @@ struct seen { uint16_t held; uint8_t is_there, x, y, left, right, unused; };
 /* 0x8C035A08: at each vertical blank */
 PORT(8c035a08) {
     ENTER(0x8c035a08u);
+    WAIT(8);                                       /* the call at 0x8C035EE8 reads the scan line */
     for (unsigned port = 0; port < PORTS; port++) {
         struct seen s = {0};
         s.is_there = (uint8_t)kr_maple_port_read(port, &s.held, &s.x, &s.y, &s.left, &s.right);
@@ -42,6 +43,7 @@ PORT(8c035a08) {
 /* 0x8C035A14: later in the same one */
 PORT(8c035a14) {
     ENTER(0x8c035a14u);
+    WAIT(8);                                       /* again in the call at 0x8C036062 */
     swd_serve_units(c);
 }
 

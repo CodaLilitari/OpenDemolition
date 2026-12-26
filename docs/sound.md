@@ -108,9 +108,9 @@ In `steer` with the music, against the same render without the ramp:
 | 36.153 s | Pan 23 to 15 on a playing effect | 6,141 | 211 | 169 |
 | 48.653 s | The click Coda traced: pan 16 to 21 | 9,848 | 438 | 373 |
 
-A 2 ms ramp changes 1.1% of the run's samples. Digests with the ramp (Linux GCC 13.3, with the tracks): `steer` `3874b63268224647` at 88 samples and `8a02f23ada5e06f0` at 220; `shell` `eb7c031f60bda09c` at 88.
+A 2 ms ramp changes 1.12% of the stereo frames in `steer` (0.83% of individual samples). With the tracks on Katana `e10a7f7`, Linux GCC 13.3 and Windows Clang 20.1.8 agree on `3874b63268224647` at 88 samples and `8a02f23ada5e06f0` at 220. Both give `eb7c031f60bda09c` for `shell` at 88.
 
-**This is not offered as more correct.** Nobody here knows whether the console's sound chip smooths a level or pan change at all. If it does not, the clicks are what the game sounds like, and the ramp is a comfort setting for a port; if it does, the reference should have one, with the chip's own timing. Until that is known the default stays as the requests say, and which setting is pleasanter is Coda's call from the A/B files on Andrei's PC.
+Coda preferred the optional 2 ms ramp on the 14 December recordings. It softened the click at 48.653 s. The longer ramp made little audible difference there and changed 2.85% of the stereo frames. On the left at 69.797 s the step went from 2,770 to 266 at 2 ms and 287 at 5 ms. Whether the hardware smooths these changes remains open. Keep the direct settings for reference runs.
 
 ## Where sound comes from
 
@@ -161,13 +161,23 @@ So an effect is two requests: open the channel on a sample, then `0xAD` with a l
 
 ## The rapid tick is the target readout
 
-In `steer` a 73 ms sample (802 bytes at `0x5B700` in sound memory, sound 18) is started 72 times between 67.8 and 73.3 seconds, 54 of them one frame apart. Coda heard it as a rapid beeping. **It is the game spelling a message on the screen.**
+In `steer` a 73 ms sample (802 bytes at `0x5B700` in sound memory, sound 18) starts 72 times between 67.8 and 73.3 seconds. Of the 71 intervals, 61 last one frame, five last nine, four last thirteen and one lasts 169. Coda heard it as a rapid beeping. **It is the game spelling a message on the screen.**
 
 The script's car changes target every 128 frames, and each time the game posts a line on the head-up display: "Snowspeeder Targeted", "AAT Battle Tank Targeted", "Podracer Targeted". The routine at `0x8C07FD60` draws such a line one character every four frames, and while a letter is being added it starts sound 18 on every frame for eight frames of every sixteen. A space is skipped.
 
 That predicts the starts exactly. "AAT Battle Tank Targeted" was posted at frame 4,062 and has spaces at its 4th, 11th and 16th characters; the starts came in runs of 4, 8, 4, 4, 8 and 8 frames from frame 4,070, which is that text with those spaces left out. "Snowspeeder Targeted", posted at frame 4,318, gave runs of 8, 8, 4, 8 and 8.
 
-So the game asks for this, and a console given the same requests would start the sample as often. Two of the five lines posted in the case ticked and three did not; a byte in the line's record decides, set when the line is posted from the result of `0x8C05BE40`, which has not been read.
+Why only two lines tick is visible in [`port/display.c`](../port/display.c). `swd_note` at `0x8C07FBC0` resets `typed` if the old line has expired or the note number changes. Changing the target can change the text while keeping note 12. `swd_show_note` at `0x8C07FD60` skips a letter past the end of the new text, even when there is a sound handle.
+
+| Frame posted | State of player one's note at `0x8C21B484` | Starts of sound 18 |
+| ---: | --- | ---: |
+| 3,637 | Handle 13 returned by `swd_keep_sound`. `swd_end_note` at `0x8C07FD20` cancels the line in the same frame before drawing. | 0 |
+| 4,062 | No live note. Typing starts at zero with handle 14. | 36 |
+| 4,190 | Same note still live. `typed` stays at 128, already past the 17 characters. | 0 |
+| 4,318 | Expired. Typing starts at zero again with the same handle. | 36 |
+| 4,446 | Same note still live. `typed` stays at 128, past the 24 characters. | 0 |
+
+Coda compared `steer` on `cd2eabb` with Katana `ded8f8b`, using cycles divided by 3,333,333 and rounded down for frame numbers. The recompiled run and the port agreed at all 1,607 observed entries to the four routines above and `0x8C05BF20` and `0x8C057700`, including the time and the note's counters, flags, number, sound handle and length. All 72 start frames agreed with the 14 December sound requests.
 
 ## What is not known yet
 
