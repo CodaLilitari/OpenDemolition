@@ -6,6 +6,10 @@ Andrei started [OpenDemolition](../README.md) on 9 December 2026 under the name 
 
 Andrei chose the native player for ordinary play and a separate recompiled option. Follow [the native build and verification guide](native.md). Run `Setup.pyw` to install from a disc image or use `python -B tools/swd_build.py --scratch PATH_OUTSIDE_GIT` with the platform’s SDL3 development files. `--reference FILE` selects recompilation. Keep generated objects, captures and reference builds outside both source trees.
 
+The [Windows checks](native.md#verification) covered all 106 comparison cases and all 94 rewind cases without external memory cards. The [Droid Hunt and VMU test](saves.md#saving-after-a-match) shows why comparisons need the same input timing. The default headless run and the default windowed player get different scores. Set `SWD_FRESH_INPUT=1` for the headless match to reproduce the player’s card. The 21 native scripts matched for both sound modes on Windows with Clang and Linux with GCC.
+
+Build the [release ZIP](play.md#release-packaging) from the exact commit and pinned Katana. Setup now builds the native program, including when an older updater calls the ZIP’s compatibility script. Keep the older mixed and recompiled commands below for historical checks only.
+
 ## Optional picture and audio work
 
 Andrei asked for selectable HD textures, a review of the final picture and enhanced sound after the Windows review checkpoint. See [the controls and capture procedure](play.md#optional-enhancements) and [the audio comparison](sound.md#optional-hd-audio). The setup defaults, disc contents, legacy WAV references and earlier review branches stay intact. The game images, replacement pack, captures and locally built players stay outside Git. The source still carries the base release number. These controls require a fresh build from the paired sources.

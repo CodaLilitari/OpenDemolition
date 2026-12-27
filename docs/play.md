@@ -128,7 +128,9 @@ The [updater](../tools/swd_update.py) builds from your image under the data fold
 
 **Manual downloads.** Opening a new copy of the launcher can still start the previously selected player. To upgrade with save transfer, use **Check now** and approve **Install & play**. For an independent build, choose a fresh empty player folder under **Player folder**. If you started with v0.1.0, keep its separate save folder and back up your VMU files before moving any progress.
 
-**Release packaging.** From a clean recursive checkout at the release commit, export the two tracked trees to a fresh folder outside Git. Confirm the Katana checkout matches the pinned submodule. Use [swd_bundle.py](../tools/swd_bundle.py) to make the ZIP. For example, with the output folder already created, run the following from the repository root.
+### Release packaging
+
+From a clean recursive checkout at the release commit, export the two tracked trees to a fresh folder outside Git. Confirm the Katana checkout matches the pinned submodule. Use [swd_bundle.py](../tools/swd_bundle.py) to make the ZIP. For example, with the output folder already created, run the following from the repository root.
 
 ```sh
 git archive --output=../release/game.tar HEAD
@@ -265,6 +267,8 @@ The pack changed nothing else: requests, triangles (7,135,216) and decodes were 
 
 ## What has been checked
 
+For the current release, see the [native comparison](native.md#verification) and the [full Droid Hunt and VMU reload](saves.md#saving-after-a-match). The following results describe earlier versions.
+
 [`tools/check_play.py`](../tools/check_play.py) runs a case's controller script through both builds. The trace build renders the case's reference request on the CPU, verified against the [pinned digests](preview.md#measurements); the play build saves the frame it drew on the GPU for the same request; the two images are compared pixel by pixel. A case passes when at least 98% of pixels are within 8/255 per channel.
 
 ```sh
@@ -303,9 +307,9 @@ On 14 December 2026, with Katana [37f8f3a](https://github.com/CodaLilitari/katan
 ## Not there yet
 
 - **Ears on the sound.** Effects, movie soundtracks, voice streams and the music are [mixed](sound.md) and played through SDL3 (`--mute` to switch off). The [Windows comparison](#windows-comparison) exercised device timing. A listening test through speakers is still needed. Please include the two [sound queue lines](https://github.com/CodaLilitari/katana-recomp/blob/main/docs/play.md#sound) at start and exit with what you hear.
-- **The save after a match.** The game creates and loads its save through `--memory`, but no run has yet played a match and saved what it changed.
-- **Long Windows sessions.** The [v0.2.0 setup and arena checks](agent.md#verified-behavior) reached all eight arenas. Coda ran the MinGW build on Windows on 14 December (NVIDIA RTX 5070 Ti, driver 621.47, OpenGL 3.3): 600 paced frames, every render request drawn, and four captures within 8/255 of the CPU preview for 98.7% to 100% of pixels. A whole match, a controller and long sessions are untested there.
+- **Long-term progress.** One complete [Droid Hunt and reload](saves.md#saving-after-a-match) verified the hunt counter. A full tournament and unlocks still need play testing.
+- **Long Windows sessions.** Earlier [Windows checks](agent.md#verified-behavior) reached all eight arenas. Multi-hour play and reconnecting physical controllers still need testing.
 - **Per-pixel sorting of translucent polygons**, modifier volumes and the other [renderer differences](https://github.com/CodaLilitari/katana-recomp/blob/main/docs/play.md#the-gpu-renderer).
 - **Vibration and widescreen.** [Two](controls.md#two-players) to [four players](controls.md#three-and-four-players) are in, played by scripts only so far.
 - **Hands on the controls.** [Keyboard, mouse and gamepad](controls.md) reach the game as tested above, but nobody has played with them, and no real gamepad has been connected to any build.
-- **Play itself.** The checks stop a few seconds into each arena. Whether a whole match plays correctly is the next thing to find out by playing.
+- **Hands-on matches.** The [scripted tests](native.md#verification) cover more than the opening of a match. Extended play by people on separate PCs still needs checking.

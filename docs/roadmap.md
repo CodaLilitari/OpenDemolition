@@ -37,7 +37,8 @@
 
 ## Phase 2: playable
 
-- [ ] Play whole matches: arenas, vehicles, weapons and split screen
+- [x] Finish a [scripted Droid Hunt, save it to a VMU and reload the changed counter](saves.md#saving-after-a-match)
+- [ ] Play through full matches by hand across arenas, vehicles, weapons and split screen
 - [x] List the [library boundary](library-boundary.md): 186 functions, 73 with hardware behind them
 - [x] Profile the boundary at run time: [185 functions called, 57 reaching a device](library-boundary.md#what-the-runs-show); the game's own code touches only the tile accelerator, the store-queue registers and the frame buffer
 - [x] Sound on the baseline, part one: [effects, movie soundtracks and streams mixed](sound.md) from the sound driver's requests; the `logos` render agrees with the disc's own soundtracks

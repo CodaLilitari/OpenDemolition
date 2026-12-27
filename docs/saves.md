@@ -30,6 +30,35 @@ Run the checker from the directory where your relative paths make sense. It reso
 
 `tools/check_saves.py RUNNER BOOT TRACKS` runs both starts on a fresh unit with a trace build, checks the file system the game wrote and that loading leaves it unchanged, and compares the unit with [`data/saves-us-v1.001.json`](../data/saves-us-v1.001.json): a digest of the whole image and one of the file's six blocks. The play build makes the same unit from the same choices, byte for byte, on Linux and on Windows: on 15 December the ninth Windows build ran the same two starts from a script on Andrei's PC (NVIDIA RTX 5070 Ti), with the offer and the "loaded" message on screen at render request 68 each time, and left a unit with the pinned digest. The second start only read. Nothing from the unit is committed. `tests/test_saves.py` checks the reading of the file system and of the logs without a disc.
 
+## Saving after a match
+
+The [native player](native.md#verification) completed a three-minute Droid Hunt, returned to the menus and wrote the six blocks of `SWDEMOLI.TIO`. A fresh process loaded the changed hunt count and left the card untouched. The test used controller input only. Starting with empty test directories on Windows x64 and Linux x86-64, the headless runs produced identical 131,072-byte cards.
+
+The [results code](../port/results.c) increments the hunt count. On return to the menu, [the game](../port/menus.c) calls [`swd_keep_progress`](../port/progress.c). The first prompt after a restart lets us read the three words at `0x8C214260` covering [wins, losses, droids, hunts and money](../port/match.h) for profile zero.
+
+The two [controller timings](../native/swd_pad.c) give different scores for the same script. In both cases the hunt count went from zero to one.
+
+| Timing in the match | Droids | Words after reload | SHA-256 of `A1.bin` |
+| --- | ---: | --- | --- |
+| Headless default, original reader | 0 | `00000000,00010000,00000000` | `e1fecf5b228d0030f980882fb898ebb81f7a7462eaea294e461a04b24075e0fc` |
+| Windows player default, newest reading | 1 | `00000000,00010001,00000000` | `a8ff54b6e37deb686bc3bf02feb3a7cf3db7cb9b317f054ef857e34be276b454` |
+
+With the same test card and only `SWD_FRESH_INPUT=1` added for the match, the Windows headless runner reproduced the playable build's entire card. A separate process loaded that card with the original reader and recovered the same counters.
+
+To repeat this with the [headless runner](native.md#check-the-native-game-with-your-own-disc), use a disposable `KR_MAPLE_MEMORY` directory. Start with the card from `saves1` and then `names3` in [`port_runs.cases()`](../tools/port_runs.py). Keep the same folder between processes. Use the following controller script for 18,600 frames. The 290-frame shift allows for the profile row on the main menu. To verify the reload, start again for 720 frames with [`port_menus.TITLE`](../tools/port_menus.py), `KR_WATCH=8c05fec0` and `KR_WATCH_VEC=8c05fec0:8c214260`. Use `KR_LOG_BACKUP=1` to see the file operations.
+
+```python
+# Run with the project's tools directory on the Python import path.
+import port_menus as menu
+import port_runs as game
+
+changes = game.one_player(3, arena=1, craft=2, seed=700, last=15400).split(",")
+inputs = [item.split(":", 1) for item in changes]
+shifted = [f"{int(frame) + 290}:{buttons}" for frame, buttons in inputs if int(frame) >= 1000]
+script = menu.with_unit(menu.walk(1240, (0, game.DOWN)), shifted,
+                        game.presses((16290, game.Y), (16690, game.Y)))
+```
+
 ## The native library
 
 [`native/backup-us-v1.001.csv`](../native/backup-us-v1.001.csv) puts the native functions at thirteen addresses: the twelve the game calls and the service the library had the system call each frame (`0x8C02F30C`). [`native/swd_backup.c`](../native/swd_backup.c) does starting and stopping, which are the game's own. Start-up (`0x8C02F1B4`) registers the service in the library's slot with the system's `0x8C0368CA` (the slot's number is at `0x8C0430A0`), calls the manager's function, and returns 0 as the library always did. Stopping (`0x8C02F29A`) returns −1 while an operation is outstanding, which the game asks again on, and otherwise takes the slot back.
@@ -83,4 +112,4 @@ Not called in these runs: `0x8C02F29A` (stop: −1 while a drive is busy), `0x8C
 1. **Done: the baseline unit**, Andrei's choice. The game finds it, creates its save and loads it, and the reference cases are unchanged.
 2. **Done: each call's contract**, from the library's own code and the manager's use of it ([Katana's notes](https://github.com/CodaLilitari/katana-recomp/blob/main/docs/backup.md)).
 3. **Done: a native save library in Katana**, working on the same units without the bus. `tools/check_saves.py --native` gives the same unit, byte for byte, and fails if anything about storage goes over the bus. The memory unit model stays: it is the reference, and the peripheral library still sees the unit in its socket through it.
-4. **Opt-in, like the file library.** The startup cases keep running with no unit. A run that saves after a match comes next. The tenth Windows build (`play-textures.bat`) is the first with the native library on Andrei's PC; it shares the ninth build's `saves` folder.
+4. **Original opt-in tests.** The startup cases keep running without a unit. The tenth Windows build (`play-textures.bat`) introduced the native library on Andrei's PC and shared the ninth build's `saves` folder. See [saving after a match](#saving-after-a-match) for the later native test.
