@@ -1,4 +1,4 @@
-# OpenDemolition en español
+# OpenDemolition — Port nativo en C
 
 **[Juego en línea](#cómo-jugar-en-línea-entre-dos-personas)** · [English](../README.md) · [Última versión](https://github.com/CodaLilitari/OpenDemolition/releases/latest) · [Instalación](play.md) · [Controles](controls.md) · [Actualizaciones](play.md#updates)
 

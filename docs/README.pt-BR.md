@@ -1,4 +1,4 @@
-# OpenDemolition em português do Brasil
+# OpenDemolition — Versão nativa em C
 
 **[Jogo online](#como-jogar-online-com-um-amigo)** · [README em inglês](../README.md) · [Guia de instalação](play.md) · [Controles](controls.md)
 

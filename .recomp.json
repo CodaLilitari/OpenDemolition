@@ -9,8 +9,12 @@
   "status": "released",
   "targets": ["Windows", "Linux"],
   "toolchain": "katana-recomp",
-  "approach": "Native C game and library replacements by default. A separate local build can statically recompile the original executable for comparison.",
+  "approach": "Native C source port by default. Static recompilation is an optional reference build for comparison.",
   "maintainers": [{ "name": "Andrei Kiralv", "link": "https://github.com/CodaLilitari" }],
-  "help": ["Playing a match between two PCs"],
-  "notes": "All eight arenas, two to four players on one screen or online with rollback. The native player requires the original US V1.001 disc data. Use matching builds for online play."
+  "links": [
+    { "label": "Native build and verification", "url": "https://github.com/CodaLilitari/OpenDemolition/blob/main/docs/native.md" },
+    { "label": "Setup and updates", "url": "https://github.com/CodaLilitari/OpenDemolition/blob/main/docs/play.md" }
+  ],
+  "help": ["Testing online matches between separate PCs", "Testing gamepads and tournament saves"],
+  "notes": "Supply your own US V1.001 disc image. The default player reads game data from the disc and runs entirely in native code. All eight arenas, 2–4 players locally or online with rollback, and optional HD textures, movies and audio. Use matching native builds online."
 }

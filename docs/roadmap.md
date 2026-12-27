@@ -1,8 +1,18 @@
 # OpenDemolition roadmap
 
-[OpenDemolition v0.5.0](../README.md) builds a [native C player](native.md) by default. This roadmap traces the steps from the first recompiled baseline through the game code and library replacements. A [recompiled reference](play.md#recompiled-reference) remains available as a separate local build.
+[OpenDemolition v0.5.0](https://github.com/CodaLilitari/OpenDemolition/releases/tag/v0.5.0) ships the [native C source port](native.md) for Windows and Linux. Setup builds it from C, and the user’s disc supplies the data. The [recompiled reference](play.md#recompiled-reference) is a separate, optional build.
 
-**The approach** (agreed 9 December 2026) is [katana-recomp](https://github.com/CodaLilitari/katana-recomp)'s design ([architecture](https://github.com/CodaLilitari/katana-recomp/blob/main/docs/architecture.md)): recompile Luxoflux's game code ahead of time, replace the SDK libraries the game calls (Shinobi 1.68, Kamui2, CRI ADX/ADXF and Sofdec) with native code, and handle hardware at register level only where the game's own code touches it directly. Recompilation is how the game is brought up and how every replacement is checked; it is not where the project stops. The generic work happens in katana-recomp, which this repository uses as a submodule; this repository holds what is specific to Demolition.
+**How we got here.** The first builds used [Katana](https://github.com/CodaLilitari/katana-recomp) to recompile the Dreamcast executable. Those builds gave us a way to compare each replacement as the game and its libraries moved to C. The [current build](native.md#what-runs) uses Katana’s native services. The following milestones retain the history of the earlier builds.
+
+## Android
+
+The first target is a local, offline build of the native player on 64-bit Arm. The [desktop release](play.md) remains the supported way to play.
+
+- [ ] Cross-compile the C player and link it with [SDL3 for Android](https://wiki.libsdl.org/SDL3/README-android). Keep the disc and generated game files out of the app.
+- [ ] Draw the opening, menus and a match with OpenGL ES. Compare GPU output and the game’s own frame readbacks with the [desktop checks](native.md#verification).
+- [ ] Choose a US V1.001 CHD using Android’s file picker, verify the disc and keep saves in app storage.
+- [ ] Check gamepad input, sound and app suspension on a device. Finish a Droid Hunt and [load the result after restarting](saves.md#saving-after-a-match).
+- [ ] Check touch controls and performance before recommending settings. Track Android as a supported system only after on-device testing.
 
 ## Phase 0: disc and survey
 
@@ -45,16 +55,17 @@
 - [x] Sound on the baseline, part two: [the disc's music](sound.md#the-music), mixed from exported track files at the level the game sets; a play-build sound queue that follows the device's clock
 - [x] Sound on the baseline, part three: the game [sees its effects play and end](sound.md#what-the-driver-reading-settled) (request `0xAD` in Katana's cursor model), with [new references](startup.md#the-references-changed-on-14-december-2026) for 20 of the 21 cases
 - [x] An optional [gain and pan ramp](sound.md#the-ramp-experiment), off by default, for Coda to A/B
-- [ ] Sound on the baseline, what is left: the new references confirmed on Windows, a digest per case, a verdict on the ramp, the play build heard on a real device
+- [ ] Listen on speakers and compare the [optional ramp](sound.md#the-ramp-experiment) with the original transitions. The [Windows device checks](native.md#verification) measured the output path.
 - [x] Replace all [179 game-facing library entries](libraries.md) and build them into the default player.
 - [x] Files: [the interface is mapped](files.md), Katana has the native library, and [`native/`](../native) puts it at this game's addresses
 - [x] Files: the native library [checked call by call](files.md#checked-call-by-call) against the game's own over all 21 cases (436,461,846 calls, no difference; Linux and GCC only)
 - [x] Scripted cases that [follow the game](startup.md#scripts-that-follow-the-game) (`--follow`), and a [random seed that can be set](../native/swd_seed.c): with both, all 21 cases pass on the native file library
 - [x] Files: [instant reads](files.md#instant-reads) as an experiment (`SWD_INSTANT_FILES`): all 21 cases pass, and a level is reached about 190 frames sooner
-- [ ] References of its own for the native-library build; whether instant reads become the default
-- [ ] Frames whose length the runtime decides: the game measures each frame with the timer, so play is not the same to the last digit when a library's timing changes (and online play needs it)
+- [x] Verify [native picture and audio references](native.md#check-the-native-game-with-your-own-disc) for all 21 cases on Windows and Linux, with both audio modes.
+- [ ] Decide whether to enable [instant reads](files.md#instant-reads) by default. This remains an experiment.
+- [x] Use the [native frame clock](../katana-recomp/runtime/standalone/kr_frame.c) in the default player. The [network handshake](native.md#saves-and-online-play) checks build identity before a match.
 - [x] Give the game its last frame back: `0x8C057EC0` reads the frame buffer for its transitions, and the play build writes the GPU's frame there when it does (Katana bbdd584)
-- [ ] The mixer moves under the sound library and ADX replacements, unchanged: effects, voice clips, movie audio, and music from the CD audio tracks
+- [x] Connect the [native sound library](../port/console_sound.c) and [movies](../port/console_films.c) to the [mixer](sound.md). The [HD audio option](sound.md#optional-hd-audio) covers effects, voice, movie audio and music.
 - [x] VMU saves as files on the baseline: Katana's memory unit, the game's own save library; the game creates its save and loads it ([saves.md](saves.md), checked by `tools/check_saves.py`)
 - [x] The save library replaced natively, making the same unit byte for byte ([saves.md](saves.md#the-native-library), `tools/check_saves.py --native`)
 - [x] Play straight from the CHD or GDI image, checked against the build's boot file ([play.md](play.md#from-the-image), Katana 7dbe099)
@@ -71,7 +82,8 @@
 - [x] [Two players](controls.md#two-players), split screen: a second controller in port B (Katana 2af2a47), the keyboard and a gamepad, checked end to end on Tatooine
 - [x] [Three and four players](controls.md#three-and-four-players) (MULTI PLAYER GAMES), on one screen and [online](online.md#in-game-online-menu): the fourth controller answers, all views are drawn, and the Online menu asks for how many (23 December)
 - [ ] Vibration
-- [ ] Widescreen with the HUD placed correctly, high resolution, frame pacing
+- [x] Offer 1× to 4× rendering, [antialiasing, final picture filtering and HD cinematics](play.md#optional-enhancements).
+- [ ] Place the HUD correctly in widescreen and improve frame pacing on slower devices.
 - [ ] Shorter loading (the game is notorious for long loads on the console)
 
 ## Phase 4: HD texture packs
@@ -79,8 +91,9 @@
 - [x] Dump and replace textures through katana-recomp's [texture packs](play.md#texture-packs): `--dump-textures`, `--textures`, a digest of each decoded texture (15 December)
 - [x] Every texture the arenas show from scripts, with a list of how each is drawn: [`tools/dump_textures.py`](../tools/dump_textures.py), 1,551 textures (15 December)
 - [x] A first pack: all of them four times the size by an image model ([PBRify V4](play.md#texture-packs)), 1,532 images, on Andrei's PC, outside this repository (15 December)
-- [ ] A person looking at it on a real GPU, and the textures the scripts never reach
-- [ ] Packs are made from the game's art, so they are distributed separately and never live in this repository
+- [x] [Preload 1,520 replacement textures](native.md#full-matches-and-platform-checks) on a Windows GPU. The full Droid Hunt used 590 of them.
+- [ ] Review the pack by eye during play and find textures the scripts miss.
+- [x] Provide [local texture pack tools](play.md#texture-packs). Keep original and enhanced game assets out of the source release.
 
 ## Phase 5: online multiplayer
 
@@ -101,7 +114,7 @@
 
 ## End state: a true port
 
-Set by Andrei on 18 December 2026. A recompilation with native libraries is the road, not the destination. The destination is a true port: Luxoflux's game logic as readable native source that a person can maintain, extend and fix — with no generated recompiled code and no Dreamcast device models in the shipping build. The disc still supplies the game's data; the code that runs is ours.
+Andrei set this goal on 18 December 2026. [v0.5.0](native.md#what-runs) runs the reachable game code and library replacements in C. The default player has no generated game functions or fallback to translated instructions. The disc still supplies constants, tables and initialized data at their original addresses.
 
 [Verification](native.md#verification) records what was compared, the controls used and what still needs testing.
 
@@ -118,4 +131,4 @@ Set by Andrei on 18 December 2026. A recompilation with native libraries is the 
 - [ ] **Matching decompilation where it helps.** Readable C that compiles back to the original bytes is the strongest evidence a replacement means what the original meant. It needs the exact original compiler (the GCC version question in phase 0 matters here), and decompiled code is derived from the game, so that track lives in a separate repository; public or private is Andrei's call. Where matching is impractical, behaviour-verified native reimplementation against the baseline is the standard — the goal is a maintainable port, not byte identity for its own sake.
 - [x] **Separate the players.** The [default build](native.md) excludes the recompiler, generated game code and the old device, sound-register and BIOS translation units. A separate [reference build](play.md#recompiled-reference) remains available for comparison.
 
-The libraries need none of this: they are replaced, not decompiled. This phase is about the game's own code, and it is deliberately last — every earlier phase makes it safer, because each one shrinks what the native game code has to talk to and sharpens the reference it is checked against.
+Further work can improve readability and document the data that the port reads from the disc. Keep the reference available for [comparisons](native.md#verification).

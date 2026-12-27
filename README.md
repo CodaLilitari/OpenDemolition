@@ -1,8 +1,12 @@
-# OpenDemolition
+# OpenDemolition — Native C port
 
-**[Play online with a friend](#play-online)** · [Español](docs/README.es.md) · [Português do Brasil](docs/README.pt-BR.md) · [Français](docs/README.fr.md)
+**Star Wars: Demolition** · Dreamcast (2000) · Windows and Linux
 
-OpenDemolition brings **Star Wars: Demolition** (Dreamcast, 2000) to Windows and Linux. **v0.5.0 builds the native C player by default.** Bring your own US V1.001 disc image. The [recompiled reference](docs/play.md#recompiled-reference) is a separate, optional build.
+OpenDemolition is an unofficial source port. **[The native C player](docs/native.md) is the default.** It builds directly from source and runs the game and its libraries in C. You supply a US V1.001 Dreamcast disc image for the game data.
+
+Play with the original graphics and sound or turn on [HD enhancements](docs/play.md#optional-enhancements). For comparison, you can [build a separate reference player](docs/play.md#recompiled-reference) using static recompilation.
+
+[Play online](#play-online) · [Controls](docs/controls.md) · [How the native port works](docs/native.md#what-runs) · [Español](docs/README.es.md) · [Português do Brasil](docs/README.pt-BR.md) · [Français](docs/README.fr.md)
 
 ## Start playing
 
@@ -10,7 +14,7 @@ OpenDemolition brings **Star Wars: Demolition** (Dreamcast, 2000) to Windows and
 
 ### New in v0.5.0
 
-The [game and its libraries](docs/native.md) now run in C. Play with two to four players on one screen or online with matching builds. In **Setup → Enhancements**, select [texture packs, antialiasing, picture filtering, HD audio or movie reconstruction](docs/play.md#optional-enhancements) individually. The ZIP includes the tools to prepare a local texture pack. Keep your game files and the pack on your own computer.
+[v0.5.0](https://github.com/CodaLilitari/OpenDemolition/releases/tag/v0.5.0) brings the native player to Setup and the updater. Play with two to four players on one screen or online with matching native builds. In **Setup → Enhancements**, choose a local texture pack, antialiasing, picture filtering, 48 kHz sound or movie reconstruction at 1080p or 2160p. The ZIP includes tools for preparing a pack from your own disc.
 
 ### First launch
 
@@ -72,7 +76,7 @@ To start from a terminal instead, run the commands below in the installed player
 
 ## Project status
 
-The [native build](docs/native.md) compiles the [game](port/), [library replacements](docs/libraries.md), and Katana’s native services directly. It has no SH-4 translator, generated game functions or fallback to the original code. Disc data still uses the original layouts. The game keeps its frame timing, address-based callbacks and data structures so we can compare its behaviour against earlier builds.
+The [native build](docs/native.md) links the [game](port/), [library replacements](docs/libraries.md) and Katana’s native services. All **1,114 reachable game routines** and **179 game-facing library entries** have C implementations. The [verified Windows build](docs/native.md#verification) contains zero translated game functions. It reads constants, tables and other data from the original executable on your disc and never executes its instructions.
 
 **What can I play?** The player supports menus, all eight arenas, sound, [keyboard, mouse and gamepad input](docs/controls.md), split screen and [online play](docs/online.md). The [native test record](docs/native.md#verification) distinguishes scripted runs from manual play.
 
@@ -96,18 +100,18 @@ The [native build](docs/native.md) compiles the [game](port/), [library replacem
 - **Library calls** use C for all 179 entries on the [measured boundary](docs/libraries.md). The player starts at [its own entry point](native/swd_program.c) and reads data from the owner’s disc.
 - **Regression checks.** [The native checker](docs/native.md#check-the-native-game-with-your-own-disc) covers 21 scripts from the opening movies through all eight arenas, with standard and HD audio. The [earlier baseline](docs/startup.md) used the recompiled game.
 - **Saves.** Setup configures a [memory unit](docs/saves.md) in the player folder. The native save library uses the same VMU file format as the previous player.
-- **Texture packs.** `--dump-textures` writes the game's textures as PNG images; `--textures` draws your own, at any size, in their place ([play.md](docs/play.md#texture-packs)). `tools/dump_textures.py` dumps every arena from scripts, and Katana's upscale tool makes a pack from that with an image model: a first one, all 1,532 textures four times the size, exists on Andrei's PC. Packs are the game's art and never go in this repository.
+- **Texture packs.** `--dump-textures` saves decoded textures as PNGs. `--textures` loads replacements by texture hash. [Prepare a local pack](docs/play.md#texture-packs) with the included tools. The [Windows test](docs/native.md#full-matches-and-platform-checks) used 1,520 replacement images. Keep the original images and your pack outside the repository.
 - **Quick saves.** F5 requests a save at the next supported menu, start prompt or match checkpoint. F9 restores `states/quick-native.state`. File saves are separate from the [in-process rollback history](docs/native.md#saves-and-online-play).
 - **Online play with rollback.** The [Online menu](#play-online) connects players directly. Each PC simulates the match locally, predicts remote inputs and replays frames when a prediction is wrong.
 - **Three and four players** can share [one screen](docs/controls.md#three-and-four-players), with a controller for each, or play [online](docs/online.md#in-game-online-menu).
-- **Still open** are verification across two PCs and widescreen support. See the [roadmap](docs/roadmap.md).
+- **Testing.** A [full Droid Hunt](docs/saves.md#saving-after-a-match) on Windows saved the result and loaded it after restarting. [More play testing](docs/play.md#not-there-yet) is welcome.
 
 ## Goals
 
-- A native PC build for Windows and Linux, with macOS to follow.
-- **Online PC multiplayer** with modern netcode, for the game's 2 to 4 player modes.
-- **HD texture packs** work by decoded texture hash. [Prepare a local pack](docs/play.md#texture-packs) and select its folder in Setup.
-- **Quality of life**: mouse and keyboard play with rebinding ([in, and untried by hand](docs/controls.md)), high resolutions, widescreen, shorter loads.
+- Bring the native player to [Android](docs/roadmap.md#android). The current release supports Windows and Linux.
+- Check [online play](docs/online.md#what-has-been-tested) across separate PCs and play a full tournament with saves.
+- Test the game on macOS and check controller support on physical hardware.
+- Work on widescreen HUD placement, controller vibration and loading times. See the [roadmap](docs/roadmap.md).
 
 ## Bring your own disc
 

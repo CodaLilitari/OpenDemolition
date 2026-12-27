@@ -8,11 +8,11 @@ Andrei chose the native player for ordinary play and a separate recompiled optio
 
 The [Windows checks](native.md#verification) covered all 106 comparison cases and all 94 rewind cases without external memory cards. The [Droid Hunt and VMU test](saves.md#saving-after-a-match) shows why comparisons need the same input timing. The default headless run and the default windowed player get different scores. Set `SWD_FRESH_INPUT=1` for the headless match to reproduce the player’s card. The 21 native scripts matched for both sound modes on Windows with Clang and Linux with GCC.
 
-Build the [release ZIP](play.md#release-packaging) from the exact commit and pinned Katana. Setup now builds the native program, including when an older updater calls the ZIP’s compatibility script. Keep the older mixed and recompiled commands below for historical checks only.
+[v0.5.0](https://github.com/CodaLilitari/OpenDemolition/releases/tag/v0.5.0) was published from [f02b394](https://github.com/CodaLilitari/OpenDemolition/commit/f02b394202de7b48386c42fc38218ffa13e0d089) with [Katana c11620a](https://github.com/CodaLilitari/katana-recomp/commit/c11620ab2b395d953784273b32f5b1301804ead8). The [source ZIP](play.md#release-packaging) contains both codebases. Its compatibility script lets the v0.4.0 updater build the native program. The older mixed and recompiled commands below remain useful for historical checks. See the [Android roadmap](roadmap.md#android) for mobile work.
 
 ## Optional picture and audio work
 
-Andrei asked for selectable HD textures, a review of the final picture and enhanced sound after the Windows review checkpoint. See [the controls and capture procedure](play.md#optional-enhancements) and [the audio comparison](sound.md#optional-hd-audio). The setup defaults, disc contents, legacy WAV references and earlier review branches stay intact. The game images, replacement pack, captures and locally built players stay outside Git. The source still carries the base release number. These controls require a fresh build from the paired sources.
+The v0.5.0 launcher offers [optional picture and sound controls](play.md#optional-enhancements), including [HD audio](sound.md#optional-hd-audio). Use the [updater or a fresh player folder](play.md#updates) to move from an older installation. Keep the disc, replacement pack, captures and locally built players outside Git.
 
 The [HD cinematics](play.md#hd-cinematics) option works on the decoded movie texture. This keeps the console library and native port on the same display path. The disc supplies all 24 movies. Leave cinematics off when dumping a texture pack or checking the original presentation. The video filter has no files of its own to install.
 
