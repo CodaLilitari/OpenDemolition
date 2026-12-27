@@ -2,6 +2,10 @@
 
 Andrei started [OpenDemolition](../README.md) on 9 December 2026 under the name `demolition-dc-recomp`. Kimi worked on startup on 10 December. Coda reviewed the changes and tested [three builds](startup.md#fresh-clone-results) on 12 December. Red rebuilt everything on 14 December, added the [first playable build](play.md) and fixed the logo movies. **The same day Andrei decided that the approach below stands as agreed**: read [Direction](../AGENTS.md#direction-a-port-not-an-emulation) before anything else. Read [AGENTS.md](../AGENTS.md) before contributing. The [motion graph](motion.md#reading-the-graph) and [arena report](arenas.md#cross-platform-retest) show headless measurements. Keep game artwork out of the repository.
 
+## Optional picture and audio work
+
+Andrei asked for selectable HD textures, a review of the final picture and enhanced sound after the Windows review checkpoint. See [the controls and capture procedure](play.md#optional-enhancements) and [the audio comparison](sound.md#optional-hd-audio). The setup defaults, disc contents, legacy WAV references and earlier review branches stay intact. The game images, replacement pack, captures and locally built players stay outside Git. The source still carries the base release number. These controls require a fresh build from the paired sources.
+
 ## Why this project
 
 Andrei asked whether a recomp of Star Wars: Demolition existed. One exists for the **PlayStation** version (GTTeancum's, on RecompOne), but nobody had done the **Dreamcast** version, which he considers the better one. His goals: online PC multiplayer with modern netcode, HD texture packs, and general quality of life including mouse and keyboard play. The repository is public. The licence is the OpenOutwars arrangement: Apache-2.0 plus the AI Attribution Addendum, with the AI collaborators credited in `NOTICE`.

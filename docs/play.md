@@ -55,6 +55,44 @@ Select **Play** to save your choices and launch the selected player. The **Autom
 
 The default data folder is `%LOCALAPPDATA%\OpenDemolition` on Windows or `$XDG_DATA_HOME/OpenDemolition` on Linux (usually `~/.local/share/OpenDemolition`). It holds `launcher.json` and the default `player` folder. The player folder contains `controls.txt`, `options.txt`, `disc.txt`, `saves` for [VMU saves](saves.md) and `states` for quick states. Older standalone builds can keep their own separate folders.
 
+## Optional enhancements
+
+These controls are in this source branch. To keep a released player intact, build in a new empty player folder. Setup reuses an existing executable even if the source changes. On Windows, run `python -B Setup.pyw --data-dir D:\Games\DemolitionHD` for a separate profile, then use the same `--data-dir` with `OpenDemolition.pyw`. Store profiles and texture packs outside Git. Standard setup and the ordinary mix remain the defaults.
+
+Open **Setup → Enhancements** and select any combination. Choose **Done**, then **Play** to save it. **Turn all off** remembers the pack location. Any manual settings in `options.txt` still apply. With a fresh setup, try 3× resolution and 4× MSAA on a fast GPU. Drop MSAA or resolution first if frames arrive late.
+
+| Control | Command line | Effect |
+| --- | --- | --- |
+| HD texture pack | `--textures FOLDER` | Choose the folder of [replacement PNGs](#texture-packs). Select **Stream** to read images during play. Original art stays visible for missing images and while replacements load. |
+| Preload textures | Add `--preload-textures` | Tap the same control again for **Preload**. Wait at the progress bar to put up to 2 GiB of images and mipmaps in video memory before the first frame. Press **Esc** to stream the rest. |
+| Anti-aliasing | `--msaa 4` | Smooth polygon boundaries. 0, 2, 4 and 8 are accepted. |
+| Final picture | `--hd-picture` | Filter the completed image as it fits the window, including corner smoothing at 1:1 and clamped cubic enlargement. The internal render and the game's readback stay separate. |
+| HD audio | `--hd-audio` | Use the [enhanced mixer](sound.md#optional-hd-audio) for effects, voices, movies and disc music. |
+| Pan and level | `--ramp 2` | Smooth abrupt changes to already sounding voices over 2 ms. Starts, stops and game timing are unchanged. |
+| Preload CHD | `--preload-chd` | Allow extra startup time and RAM equal to the compressed CHD size to avoid in-game reads of that file. The cap is 1 GiB or an eighth of RAM, whichever is less. GDI and unavailable caches use normal reads. |
+
+With HD audio, preloading either the CHD or textures also adds 33 ms to the queue target to accommodate loading pauses. Leave both preload options off for lower latency. On Windows preloading also reads the player's own code pages at startup. It cannot prevent every pause on a busy machine.
+
+The equivalent switches to override settings from `options.txt` are `--no-textures --no-preload-textures --msaa 0 --no-hd-picture --no-hd-audio --ramp 0 --no-preload-chd`. Use `last-run.log` to check the renderer, sound device and queue, pack reads and CHD cache.
+
+For comparisons, `--present-shot 4360=window.ppm` captures the back buffer before swap at vertical blank 4,360. F12 also captures that view with HD picture enabled. `--shot 3500=render.ppm` still captures the internal render at request 3,500. Those two counters advance differently. Use `--wait-for-textures` for fixed captures so the first use of every replacement waits for its file. Leave that switch out for ordinary play.
+
+### Windows comparison
+
+**Experimental native port.** The 2× original and 4× HD runs of this branch matched each other at all 4,659 safe points. Each drew 3,824 requests and read back two frames in 4,660 video frames, with no dropped or unsupported geometry. On the native port with the revised 1,520-image pack, a separate 4,740-frame WASAPI test captured 7,913 stereo callbacks at 48 kHz, one start and zero late drops. That test silenced the game's output before it reached the speakers. An earlier disk-driver run with all 1,532 replacements dropped sound six times.
+
+**Windows reference branch.** The following measurements used the original game libraries and the same display controls. The two branches have different timing. Compare each to its own baseline.
+
+In the `steer` script on the RTX 5070 Ti, the full-screen 4× renderer with 4× MSAA presented 3840 × 2160 with the original aspect ratio. The final pass visibly affects diagonal edges and HUD contours. Comparing the same internal request (3,500) across runs with the pass off and on gave a maximum difference of one code value per channel. Use a window capture for checking the filter. The test pack held 1,532 replacements, about 1,554 MiB including mipmaps. With the whole pack preloaded, none of the 747 replacement draws reported over 4,740 frames had to start with the original. The count includes repeated use of the same image.
+
+For a state check, run the same disc, bindings and `KR_MAPLE_SCRIPT` twice with `--mute --unthrottled --frames 4660`. Give `KR_STATE_HASHES` a different file each time. The original 2× run and the preloaded 4× run with MSAA and final filtering produced byte-identical logs at all 4,659 safe points. Both drew 3,802 requests with two game readbacks and no unsupported or dropped geometry.
+
+With the [soft-light exceptions](#texture-packs) enabled, all eight arena scripts drew matching counts of requests, triangles and batches at the original settings, with the HD preset, and with just its final filter disabled. For the seven other arenas the comparison used frame 4,540. The preloaded pack now has 1,520 active replacements, about 1,553 MiB. Desert's 4,659 safe points still matched the original log.
+
+Three instrumented runs captured the player's own 48 kHz stereo SDL postmix on Windows WASAPI and zeroed it before delivery to the device. The first two recorded 7,910 callbacks each. With the revised pack the third recorded 7,909. All three reported zero late drops. The queue started once, twice and twice respectively. One logged restart was at frame 3,081, during the long loading silence. No new silence lasting 18 ms or more appeared in the captures. These are timing checks on one PC. They do not establish speaker quality or guarantee uninterrupted play.
+
+The SDL disk driver was less consistent on the same 79-second drive. One run of the installed build produced only 74.13 seconds and dropped late sound 23 times. Its repeat with `KR_LOG_SOUND=1` reported zero drops but restarted the queue near 32 seconds. Compare the [headless WAVs](sound.md#optional-hd-audio) to judge the mix separately from device or disk timing.
+
 ## Updates
 
 **Upgrading from v0.2.0 or v0.3.x?** Save and close the game. Open **Setup.pyw → Check now → Install & play** to build the new player and transfer settings and VMU saves. If you come from v0.2.0, look for **Online** below **Multi Player Games** after the update. If you downloaded the ZIP manually, open the new **Setup.pyw** and choose a new empty **Player folder** before setup. Opening the old player folder reuses the older game.
@@ -147,6 +185,14 @@ With `--memory saves` there is a memory unit, `saves/A1.bin`, made the first tim
 
 ### Texture packs
 
+To use an existing pack, select it directly. For the local PBRify 4× set, the optional [pack preparation tool](../tools/prepare_hd_pack.py) makes a verified copy in a **new** directory. For example, run `python -B tools/prepare_hd_pack.py D:\Games\textures-upscaled D:\Games\textures-tuned`. Select the new folder in Setup. This tool accepts a flat folder of digest-named PNGs and rejects duplicate keys. It leaves every PNG byte intact.
+
+The tool tags three dithered skies and three HUD layers only when their replacement SHA-256 hashes match the inspected versions. The loader reduces low-contrast stipple in `kr-gradient-` images and smooths binary alpha contours in `kr-coverage-` images, in memory. It skips partially transparent images. The radar is `96703e8e0d9ee80d` and the Desert sky is `c6bf7853a26c6f27`. Other packs can use those prefixes by choice. Leave fonts and fine detail untagged.
+
+The tool also appends `.off` to the copied filenames of twelve exact replacements for small soft lights. Their gradients had become hard discs or rings. The game then uses its original light textures, with **1,520** of the **1,532** replacement images active. Remove the extra suffix to try an individual upscale again. A different PNG for the same texture remains active.
+
+The `cloudcity` script shows why. Run with `--shot 3710=internal.ppm --probe 314,69 --present-shot 4540=window.ppm` in a fresh capture folder. The translucent draw above the sky uses `32x32-a11ac5733d5c9810.png`. In the 3840 × 2160 presentation, count pixels in the rectangle from (1800, 48) inclusive to (2024, 388) exclusive where all three channels exceed 214. The original had 1,563 such pixels. The upscale had 9,764 with the final filter and 9,693 without it. Keeping that one original light texture brought the count to 1,648. Coda selected the other eleven exceptions by inspecting their original and upscaled textures side by side.
+
 `--dump-textures FOLDER` writes the game's textures as PNG images as they are drawn, each once, named for [Katana's texture packs](https://github.com/CodaLilitari/katana-recomp/blob/main/docs/play.md#texture-packs). Paint over copies of them at any size, keep the sixteen hex digits at the end of each name, and play with `--textures` pointing at the folder of new images. A pack is made from the game's art: share it apart from this repository, never in it.
 
 Demolition's textures are mostly 64 × 64 and 128 × 128; on the way into the Desert level the `steer` script draws 306 of them, and the sky is 512 × 512. Some are drawn with more than one palette, each a texture of its own: the gauge at the top right is two, `128x128-3ab5855cabaadc75` and `128x128-472309eadb50afe5`. `--probe X,Y` with `--shot` prints the digest of every texture under a pixel, and with `--dump-textures` writes them, which is how to find one. On 15 December a pack of three (the sky at four times the size, grey with a grid painted on it, and both palettes of the gauge with their colours turned round) showed in the Desert frame of request 3,500, and nothing else changed: the run's requests, triangles and texture decodes were the same as without it.
@@ -225,7 +271,7 @@ On 14 December 2026, with Katana [37f8f3a](https://github.com/CodaLilitari/katan
 
 ## Not there yet
 
-- **Ears on the sound.** Effects, movie soundtracks, voice streams and the music are [mixed](sound.md) and played through SDL3 (`--mute` to switch off). The program prints two lines about [its queue to the sound device](https://github.com/CodaLilitari/katana-recomp/blob/main/docs/play.md#sound), at start and at exit; send them along with what you hear. Coda captured the first build's output and found holes in it, which changed the queue; nobody has heard the build since, and nobody has heard any build through speakers.
+- **Ears on the sound.** Effects, movie soundtracks, voice streams and the music are [mixed](sound.md) and played through SDL3 (`--mute` to switch off). The [Windows comparison](#windows-comparison) exercised device timing. A listening test through speakers is still needed. Please include the two [sound queue lines](https://github.com/CodaLilitari/katana-recomp/blob/main/docs/play.md#sound) at start and exit with what you hear.
 - **The save after a match.** The game creates and loads its save through `--memory`, but no run has yet played a match and saved what it changed.
 - **Long Windows sessions.** The [v0.2.0 setup and arena checks](agent.md#verified-behavior) reached all eight arenas. Coda ran the MinGW build on Windows on 14 December (NVIDIA RTX 5070 Ti, driver 621.47, OpenGL 3.3): 600 paced frames, every render request drawn, and four captures within 8/255 of the CPU preview for 98.7% to 100% of pixels. A whole match, a controller and long sessions are untested there.
 - **Per-pixel sorting of translucent polygons**, modifier volumes and the other [renderer differences](https://github.com/CodaLilitari/katana-recomp/blob/main/docs/play.md#the-gpu-renderer).

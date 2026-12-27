@@ -4,6 +4,30 @@ Sound is the [first family](library-boundary.md#order), and it starts on the bas
 
 **As of 14 December 2026 effects, movie soundtracks, streams and the disc's music are mixed, and the game sees its effects play and end.** The play build sends the mix to SDL3. Coda has listened to the first renders (before the music) and captured the second play build's output; her report is [below](#what-coda-heard). Nobody has heard the play build through a real sound device yet.
 
+## Optional HD audio
+
+In this source branch, turn on **HD audio** in [Setup](play.md#optional-enhancements) or pass `--hd-audio`. For an offline comparison set `KR_AUDIO_HD=1` alongside `KR_AUDIO` and use a new WAV path. Unset it or use `0` to reproduce the 44.1 kHz references below. The optional pan ramp stays independent.
+
+Katana's enhanced mixer (`katana-recomp/docs/aica.md` in this checkout) follows live pitch and loop boundaries for all PCM and ADPCM voices, including streamed dialogue and movie audio. It filters low-rate playback and adds a quiet band of synthesized harmonics. These are estimates. They cannot recover missing original recordings. Full-rate sources and CD audio skip harmonic generation. The entire unclipped stereo sum is converted to 48 kHz with linked peak protection. The driver and game still run on the original clock.
+
+For an A/B test, keep `--ramp`, disc music, input script and stop cycle identical. Compare matching times in seconds. Counts differ by the 160/147 rate ratio, rounded up once for the recording. A menu tick or a repeated targeting signal is still a game request. The new path does not cancel repeated requests or add reverb.
+
+### Windows comparison on the reference branch
+
+These measurements use the Windows review player with the original game libraries and the optional HD changes. The experimental native port shares the mixer. It takes a different path into it, so these numbers describe the reference branch only.
+
+On the US V1.001 disc, a one-worker Clang build reproduced the earlier Windows WAVs **byte for byte** with enhancements off. That included `steer` with and without CD audio. With CD tracks available and no pan ramp, the same scripts measured as follows. Loudness is an estimate using stereo K weighting and gated 400 ms blocks at 48 kHz. The peak column uses a 4× resampled signal.
+
+| Script | Original frames at 44.1 kHz | HD frames at 48 kHz | Change in integrated loudness | HD peak estimate |
+| --- | ---: | ---: | ---: | ---: |
+| `logos` | 1,323,000 | 1,440,000 | +0.016 LU | −3.40 dBTP |
+| `shell` | 2,315,251 | 2,520,002 | +0.054 LU | −3.86 dBTP |
+| `steer` | 3,417,751 | 3,720,002 | +0.138 LU | −0.93 dBTP |
+
+After conversion to a common rate, 11 sections of the three mixes aligned at zero lag by cross-correlation. The peak guard limits **samples** to 29,204. A reconstructed waveform can peak slightly higher between samples. For listening without disc music, try `steer` around 48 seconds for the voice and 65–76 seconds for engine pitch, targeting and weapons.
+
+A separate local mixer test used 217 bank entries, 156 `.STA` streams and one `.STR`, 24 demuxed movie soundtracks and 11 CD tracks. It checked both rates with the same source, playing looped entries through an extra quarter pass. All 409 inputs produced sound at the expected lengths and stayed inside the HD sample limit. These are individual mixer inputs, some repeated across banks. The test cannot tell whether every cue is triggered, whether the game refills a streaming buffer in time, or how a physical console would sound.
+
 ## Make a render
 
 A trace runner writes the mixed sound of a run when `KR_AUDIO` names a new WAV file (16-bit stereo, 44.1 kHz), and prints a digest of the samples at the stop:
@@ -119,7 +143,7 @@ Coda preferred the optional 2 ms ramp on the 14 December recordings. It softened
 | Music | CD audio, tracks 4 to 14 of the disc. The game asks the drive to play a track; the driver only gets a volume (`0x35`) and a pan (`0x36`) for the CD input | [Mixed](#the-music) from exported track files, and checked by subtraction |
 | Effects | Samples from the sound banks, copied into sound memory, started with an open request and a start request per voice | Mixed |
 | Movie sound | Two 16-bit buffers of 16,384 bytes at the top of sound memory, channels 14 and 15, which the movie player keeps filling | Mixed, and [checked](#checked-against-the-discs-own-soundtracks) |
-| Streams | `.STA` files (for example `WVSH004.STA`) read from the disc into a 4,096-byte buffer on channel 12 | Mixed, not checked |
+| Streams | `.STA` files (for example `WVSH004.STA`) read from the disc into a 4,096-byte buffer | Mixed. The isolated stream test below does not check buffer refills in play. |
 
 ## The requests
 
@@ -184,7 +208,7 @@ Coda compared `steer` on `cd2eabb` with Katana `ded8f8b`, using cycles divided b
 - **Whether it sounds right.** See the checks above for what has and has not been compared.
 - **Whether the music's level against the effects is right.** It is what the requests say: the disc 9 dB down, effects at the levels the game sets every frame. Nobody has compared it with a console.
 - **Whether the two sudden pan steps left in `steer` are right.** See [what Coda heard](#what-coda-heard).
-- **The `.STA` streams.** By their names they are voice lines (`/DEFEAT1/BFDF001.STA` and so on; the ones under `/DEFEAT1` to `/DEFEAT4` are 20 to 47 KB each), played through the format 3 buffer. None has been checked.
+- **The `.STA` streams in play.** The isolated test feeds each stream directly to the mixer as format 3. Matching each voice line to its trigger, tracking the game's buffer refills and checking those boundaries against the original hardware remain open.
 - **What the pitch-changed 16-bit voices are** (channels 1 to 5, 14 and 15 in `steer` now). They follow the accelerator, which fits an engine.
 
 ## Who checks

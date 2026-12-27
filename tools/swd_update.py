@@ -64,10 +64,12 @@ def preferences(home):
     return {}
 
 
-def activate(home, folder, scale, fullscreen, sdl, cc):
+def activate(home, folder, scale, fullscreen, sdl, cc, enhancements=None):
     home.mkdir(parents=True, exist_ok=True)
     data = dict(folder=str(folder), scale=scale, fullscreen=fullscreen,
                 sdl=str(sdl) if sdl else None, cc=cc)
+    if enhancements:
+        data["enhancements"] = enhancements
     with tempfile.TemporaryDirectory(dir=home, prefix="settings-") as temp:
         pending = Path(temp) / "launcher.json"
         pending.write_text(json.dumps(data) + "\n", encoding="utf-8")

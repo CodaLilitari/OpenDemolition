@@ -4,6 +4,7 @@ SPDX-License-Identifier: Apache-2.0 (with the project's AI Attribution Addendum)
 """
 
 import argparse
+import mmap
 import os
 from pathlib import Path
 from queue import Empty, SimpleQueue
@@ -35,16 +36,72 @@ def data_dir():
 def settings(home):
     prefs = updates.preferences(home)
     folder = prefs.get("folder")
-    if not isinstance(folder, str) or not Path(folder).is_absolute():
+    if not isinstance(folder, str) or "\x00" in folder or not Path(folder).is_absolute():
         folder = home / "player"
     scale = prefs.get("scale")
     return Path(folder), scale if type(scale) is int and 1 <= scale <= 4 else 2, prefs.get("fullscreen") is True
 
 
-def launch(folder, scale, fullscreen):
+def enhancements(home):
+    """Only pass known options to the executable, even for hand-edited preferences."""
+    saved = updates.preferences(home).get("enhancements")
+    if not isinstance(saved, dict):
+        return {}
+    result = {name: True for name in ("picture", "audio", "ramp", "preload") if saved.get(name) is True}
+    if type(saved.get("msaa")) is int and saved["msaa"] in (2, 4, 8):
+        result["msaa"] = saved["msaa"]
+    path = saved.get("pack")
+    if isinstance(path, str) and "\x00" not in path and Path(path).is_absolute() and Path(path).name:
+        result["pack"] = path
+        if saved.get("textures") is True:
+            result["textures"] = True
+            if saved.get("resident") is True:
+                result["resident"] = True
+    return result
+
+
+def enhancement_args(options):
+    args = []
+    pack = options.get("pack")
+    if options.get("textures") and pack and Path(pack).is_dir():
+        args.extend(["--textures", pack])
+        if options.get("resident"):
+            args.append("--preload-textures")
+    if options.get("msaa"):
+        args.extend(["--msaa", str(options["msaa"])])
+    if options.get("picture"):
+        args.append("--hd-picture")
+    if options.get("audio"):
+        args.append("--hd-audio")
+    if options.get("ramp"):
+        args.extend(["--ramp", "2"])
+    if options.get("preload"):
+        args.append("--preload-chd")
+    return args
+
+
+def check_player(player, options):
+    """Existing players are reused by setup. Some share a version with newer builds."""
+    flags = [arg.encode("ascii") + b"\0" for arg in enhancement_args(options)
+             if arg in ("--hd-audio", "--hd-picture", "--msaa", "--textures", "--ramp", "--preload-chd",
+                        "--preload-textures")]
+    if not flags:
+        return
+    with player.open("rb") as f:
+        if not os.fstat(f.fileno()).st_size:
+            raise OSError("Empty player executable. Choose an empty player folder to rebuild.")
+        with mmap.mmap(f.fileno(), 0, access=mmap.ACCESS_READ) as exe:
+            if any(exe.find(flag) < 0 for flag in flags):
+                raise OSError("This player predates these options. Choose an empty player folder to rebuild.")
+
+
+def launch(folder, scale, fullscreen, options=None):
     args = [installer.player_path(folder), "--scale", str(scale)]
     if fullscreen:
         args.append("--fullscreen")
+    if options:
+        check_player(args[0], options)
+        args.extend(enhancement_args(options))
     # Player mode reads the verified image path and controls beside the executable.
     subprocess.Popen(args, cwd=folder, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
 
@@ -76,6 +133,9 @@ class Setup:
 
         self.root, self.home = root, home
         self.folder, self.scale, self.full = settings(home)
+        self.options = enhancements(home)
+        self.pack_available = bool(self.options.get("pack") and Path(self.options["pack"]).is_dir())
+        self.enhancing = False
         self.image = self.cc = None
         prefs = updates.preferences(home)
         saved = prefs.get("sdl")
@@ -198,6 +258,78 @@ class Setup:
             self.text(dx+half//2+(6 if selected else 0), mid, name, 15, WHITE if selected else SOFT,
                       selected, "center")
 
+    def enhancement_screen(self, first):
+        x, right = self.pad, self.right
+        pack = self.options.get("pack")
+        self.picker("pack", first, "HD texture pack", "Folder of replacement PNGs",
+                    pack, "Choose a pack folder", self.pick_pack)
+        y = first + (82 if self.compact else 96)
+        base = self.height - (59 if self.compact else 74)
+        step = (base - y - 26) // 5
+        rows = (("textures", "Use texture pack", "Off, stream during play or preload"),
+                ("picture", "Final picture", "Smooth edges and fit the window"),
+                ("msaa", "Anti-aliasing", "Smooth polygon edges"),
+                ("audio", "HD audio", "48 kHz stereo with peak protection"),
+                ("ramp", "Pan and level", "Soften jumps over 2 ms"),
+                ("preload", "Preload CHD", "Fewer disc reads, uses up to 1 GiB RAM"))
+        for i, (key, label, note) in enumerate(rows):
+            mid = y + step*i
+            value = self.options.get(key)
+            if key == "textures" and self.options.get("resident"):
+                note = "Load first, up to 2 GiB video memory"
+            if key == "textures" and pack and not self.pack_available:
+                note = "Folder missing. Using originals."
+            self.text(x, mid, label, 16, WHITE, True)
+            self.text(x+183, mid, note, 14, MUTED, limit=right-x-294)
+            self.target(key, right-94, mid-14, 94, 28, lambda k=key: self.change(k), selected=bool(value))
+            text = f"{value}×" if value and key == "msaa" else "On" if value else "Off"
+            if key == "textures" and value:
+                text = "Preload" if self.options.get("resident") else "Stream"
+            self.text(right-47, mid, text, 15, GOLD if value else SOFT, True, "center")
+        h = 43 if self.compact else 50
+        self.target("defaults", x, base, 167, h, self.defaults)
+        self.text(x+84, base+h//2, "Turn all off", 16, SOFT, True, "center")
+        self.target("start", right-177, base, 177, h, self.show_enhancements, primary=True)
+        self.text(right-89, base+h//2, "Done", 18, DARK, True, "center")
+
+    def change(self, key):
+        if key == "textures" and not self.options.get("textures") and not self.options.get("pack"):
+            self.pick_pack()
+            return
+        if key == "textures" and self.options.get("textures"):
+            if self.options.get("resident"):
+                self.options.pop("resident")
+            else:
+                key = "resident"
+        if key == "msaa":
+            value = {0: 2, 2: 4, 4: 8, 8: 0}[self.options.get(key, 0)]
+        else:
+            value = not self.options.get(key)
+        if value:
+            self.options[key] = value
+        else:
+            self.options.pop(key, None)
+        self.draw()
+
+    def defaults(self):
+        self.options = {k: v for k, v in self.options.items() if k == "pack"}
+        self.draw()
+
+    def show_enhancements(self):
+        self.enhancing = not self.enhancing
+        if self.enhancing and self.options.get("pack"):
+            self.pack_available = Path(self.options["pack"]).is_dir()
+        self.focus, self.hover, self.error = None, "", ""
+        self.draw()
+
+    def pick_pack(self):
+        from tkinter import filedialog
+        path = filedialog.askdirectory(parent=self.root, title="Choose the HD texture pack folder", mustexist=True)
+        if path and Path(path).name:
+            self.options.update(pack=str(Path(path)), textures=True)
+            self.pack_available = True
+            self.draw()
+
     def draw(self):
         c, x, right, bottom = self.canvas, self.pad, self.right, self.height
         c.delete("all")
@@ -207,13 +339,17 @@ class Setup:
         if self.release and not self.busy:
             self.update_screen(top, x, right, 154 if self.compact else 183)
             return
-        self.text(x+2, top+(125 if self.compact else 133), "B U I L D   S E T T I N G S" if self.advanced else
+        self.text(x+2, top+(125 if self.compact else 133), "E N H A N C E M E N T S" if self.enhancing else
+                  "B U I L D   S E T T I N G S" if self.advanced else
                   "P L A Y E R   S E T U P" if self.installed else "O N E - T I M E   S E T U P",
                   14, "#e2e3ff", True)
         first = 154 if self.compact else 183
         spacing = (bottom - first - (144 if self.compact else 180)) // 3
         self.line(x, first-24, right, first-24)
         self.line(x, first-24, x+68, first-24, width=2, color=GOLD)
+        if self.enhancing:
+            self.enhancement_screen(first)
+            return
         if self.advanced:
             self.picker("sdl", first, "SDL3 development folder", "For the first build",
                         self.sdl, "Choose the unpacked SDL3 folder" if os.name == "nt"
@@ -265,8 +401,13 @@ class Setup:
         if not self.advanced:
             self.update_row(x, right, rule)
         secondary = "Reset paths" if self.advanced else "Build settings"
-        self.target("settings", x, y, 183, h, self.reset if self.advanced else self.toggle)
-        self.text(x+92, y+h//2, secondary, 16, SOFT, True, "center")
+        width = min(183, (right-x-269)//2)
+        self.target("settings", x, y, width, h, self.reset if self.advanced else self.toggle)
+        self.text(x+width//2, y+h//2, secondary, 16, SOFT, True, "center")
+        if not self.advanced:
+            self.target("enhancements", x+width+12, y, width, h, self.show_enhancements,
+                        selected=any(k != "pack" for k in self.options))
+            self.text(x+width+12+width//2, y+h//2, "Enhancements", 16, SOFT, True, "center")
         primary = "Done" if self.advanced else "Play" if self.installed else "Set up & play"
         self.target("start", right-245, y, 245, h, self.toggle if self.advanced else self.start, primary=True)
         self.text(right-133, y+h//2, primary, 19, DARK, True, "center")
@@ -304,7 +445,7 @@ class Setup:
         self.release = None
         if self.on_open:
             try:
-                launch(self.folder, self.scale, self.full)
+                launch(self.folder, self.scale, self.full, self.options)
             except OSError as exc:
                 self.error = f"Could not start the player. {exc}"
             else:
@@ -391,6 +532,8 @@ class Setup:
     def close(self):
         if self.busy:
             self.root.bell()
+        elif self.enhancing:
+            self.show_enhancements()
         elif self.advanced:
             self.toggle()
         else:
@@ -465,6 +608,13 @@ class Setup:
             self.error, self.focus = "Disc image not found. Choose its new location.", "image"
             self.draw()
             return
+        if self.installed and not self.release:
+            try:
+                check_player(installer.player_path(self.folder), self.options)
+            except OSError as exc:
+                self.error = str(exc)
+                self.draw()
+                return
         if self.needs_sdk():
             self.toggle()
             self.focus = "sdl"
@@ -491,7 +641,7 @@ class Setup:
                 folder = updates.upgrade(self.home, folder, self.release, self.sdl, self.cc, progress)
             else:
                 installer.install(self.image, folder, self.sdl, self.cc, progress)
-                updates.activate(self.home, folder, self.scale, self.full, self.sdl, self.cc)
+                updates.activate(self.home, folder, self.scale, self.full, self.sdl, self.cc, self.options)
         # Every worker exit must release the busy state on the Tk thread.
         except Exception as exc:
             self.events.put(("error", str(exc)))
@@ -525,10 +675,10 @@ class Setup:
         if event == "ready":
             folder = message
             try:
-                launch(folder, self.scale, self.full)
+                launch(folder, self.scale, self.full, self.options)
                 if upgrading:
                     # Keep the old selection if the OS cannot open the new executable.
-                    updates.activate(self.home, folder, self.scale, self.full, self.sdl, self.cc)
+                    updates.activate(self.home, folder, self.scale, self.full, self.sdl, self.cc, self.options)
             except OSError as exc:
                 message = f"Could not launch or select {folder}. {exc}"
             else:
@@ -543,9 +693,12 @@ class Setup:
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--setup", action="store_true", help="open settings even if the player is ready")
+    parser.add_argument("--data-dir", type=Path, help="use a separate launcher profile outside Git")
     parser.add_argument("--check-updates", action="store_true", help="check for a stable release once")
     args = parser.parse_args(argv)
-    home = data_dir()
+    home = args.data_dir.resolve() if args.data_dir else data_dir()
+    if args.data_dir and any(p.name.casefold() == ".git" or os.path.lexists(p / ".git") for p in (home, *home.parents)):
+        parser.error("Keep the launcher profile outside Git checkouts.")
     folder, scale, full = settings(home)
     error, release = "", None
     if not args.setup and not args.check_updates and installer.is_installed(folder):
@@ -556,7 +709,7 @@ def main(argv=None):
             pass
         if not release:
             try:
-                launch(folder, scale, full)
+                launch(folder, scale, full, enhancements(home))
                 return
             except OSError as exc:
                 error = f"Could not start the player. {exc}"

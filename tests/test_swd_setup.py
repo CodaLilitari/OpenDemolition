@@ -38,6 +38,56 @@ class Preferences(unittest.TestCase):
                                                     "--scale", "3", "--fullscreen"])
             self.assertEqual(run.call_args.kwargs["cwd"], player)
 
+    def test_optional_controls_are_independent_and_persist(self):
+        with tempfile.TemporaryDirectory() as folder:
+            home = Path(folder)
+            player = home / "player"
+            pack = home / "HD pack"
+            player.mkdir()
+            pack.mkdir()
+            exe = gui.installer.player_path(player)
+            exe.write_bytes(b"demo\0--hd-audio\0--hd-picture\0--msaa\0--textures\0--ramp\0--preload-chd\0")
+            options = dict(audio=True, picture=True, pack=str(pack), textures=True, msaa=4, ramp=True, preload=True)
+            gui.updates.activate(home, player, 3, False, None, None, options)
+            self.assertEqual(gui.enhancements(home), options)
+            resident = dict(options, resident=True)
+            self.assertIn("--preload-textures", gui.enhancement_args(resident))
+            with self.assertRaises(OSError):
+                gui.check_player(exe, resident)
+            with exe.open("ab") as handle:
+                handle.write(b"--preload-textures\0")
+            gui.check_player(exe, resident)
+            with (mock.patch.object(gui.installer, "is_installed", return_value=True),
+                  mock.patch.object(gui.subprocess, "Popen") as run):
+                gui.main(["--data-dir", str(home)])
+            self.assertEqual(run.call_args.args[0], [exe, "--scale", "3", "--textures", str(pack),
+                                                     "--msaa", "4", "--hd-picture", "--hd-audio", "--ramp", "2",
+                                                     "--preload-chd"])
+            pack.rmdir()
+            self.assertEqual(gui.enhancement_args(gui.enhancements(home)),
+                             ["--msaa", "4", "--hd-picture", "--hd-audio", "--ramp", "2", "--preload-chd"])
+            gui.updates.activate(home, player, 3, False, None, None, {"pack": str(pack)})
+            self.assertEqual(gui.enhancement_args(gui.enhancements(home)), [])
+
+    def test_invalid_options_and_legacy_player(self):
+        with tempfile.TemporaryDirectory() as folder:
+            home = Path(folder)
+            for text in (None, ["--bad"], "bad", dict(textures=True, pack="relative", msaa="2",
+                                                       ramp=1, picture="yes", audio=False),
+                         dict(textures=True, pack=str(home) + "\x00", msaa=16)):
+                (home / "launcher.json").write_text(json.dumps(dict(enhancements=text)), encoding="utf-8")
+                self.assertEqual(gui.enhancements(home), {})
+            exe = gui.installer.player_path(home)
+            exe.write_bytes(b"old\0--msaa\0--hd-audio-other\0")
+            gui.check_player(exe, dict(msaa=2))
+            with mock.patch.object(gui.subprocess, "Popen") as run:
+                with self.assertRaisesRegex(OSError, "predates"):
+                    gui.launch(home, 2, False, dict(audio=True))
+                run.assert_not_called()
+            exe.write_bytes(b"")
+            with self.assertRaises(OSError):
+                gui.check_player(exe, dict(picture=True))
+
     def test_long_name_retains_extension(self):
         text = gui.short_name("A very long filename " * 12 + "game.chd", len, 24)
         self.assertTrue(text.startswith("A very") and text.endswith(".chd"))
@@ -90,21 +140,59 @@ class SetupWindow(unittest.TestCase):
         key("Tab", 1)
         self.assertEqual(view.focus, "start")
 
+    def test_enhancement_keyboard(self):
+        view = self.window
+
+        def key(target, button="Return"):
+            view.focus = target
+            view.key(SimpleNamespace(keysym=button, state=0))
+
+        key("enhancements")
+        self.assertTrue(view.enhancing)
+        with mock.patch("tkinter.filedialog.askdirectory", return_value=""):
+            key("textures")
+        self.assertFalse(view.options)
+        with mock.patch("tkinter.filedialog.askdirectory", return_value=str(self.home)):
+            key("pack")
+        key("textures")
+        self.assertTrue(view.options["resident"])
+        key("textures")
+        self.assertEqual(view.options, dict(pack=str(self.home)))
+        key("textures")
+        for value in (2, 4, 8, 0):
+            key("msaa", "space")
+            self.assertEqual(view.options.get("msaa", 0), value)
+        key("audio")
+        key("picture")
+        key("ramp")
+        key("preload")
+        self.assertEqual(view.options, dict(pack=str(self.home), textures=True, audio=True, picture=True, ramp=True,
+                                            preload=True))
+        key("defaults")
+        self.assertEqual(view.options, {"pack": str(self.home)})
+        key("start", "Escape")
+        self.assertIn("enhancements", view.targets)
+        self.assertFalse(view.enhancing)
+
     def test_compact_and_full_window(self):
         for width, height in ((640, 490), (864, 620)):
             self.root.winfo_screenwidth = lambda: width + 40
             self.root.winfo_screenheight = lambda: height + 90
             view = gui.Setup(self.root, self.home)
             view.image = Path("very long disc name " * 10 + ".chd")
-            for advanced in (False, True):
-                view.advanced = advanced
+            for view.advanced, view.enhancing in ((False, False), (True, False), (False, True)):
                 view.draw()
                 for x, y, x2, y2, _ in view.targets.values():
                     self.assertTrue(0 <= x < x2 < width and 0 <= y < y2 < height)
+                boxes = []
                 for item in view.canvas.find_all():
                     if view.canvas.type(item) == "text":
                         x, y, x2, y2 = view.canvas.bbox(item)
                         self.assertTrue(0 <= x < x2 <= width and 0 <= y < y2 <= height)
+                        if view.enhancing:
+                            for a, b, c, d in boxes:
+                                self.assertTrue(x >= c or x2 <= a or y >= d or y2 <= b)
+                            boxes.append((x, y, x2, y2))
             view.canvas.destroy()
 
     def test_manual_update_defaults_to_defer(self):
