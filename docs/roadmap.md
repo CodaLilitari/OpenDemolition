@@ -1,6 +1,6 @@
 # OpenDemolition roadmap
 
-[OpenDemolition](../README.md) builds a [native C player](native.md) by default. This roadmap records the route from the first recompiled baseline to that player. The existing releases and the current source branch have different build paths.
+[OpenDemolition v0.5.0](../README.md) builds a [native C player](native.md) by default. This roadmap traces the steps from the first recompiled baseline through the game code and library replacements. A [recompiled reference](play.md#recompiled-reference) remains available as a separate local build.
 
 **The approach** (agreed 9 December 2026) is [katana-recomp](https://github.com/CodaLilitari/katana-recomp)'s design ([architecture](https://github.com/CodaLilitari/katana-recomp/blob/main/docs/architecture.md)): recompile Luxoflux's game code ahead of time, replace the SDK libraries the game calls (Shinobi 1.68, Kamui2, CRI ADX/ADXF and Sofdec) with native code, and handle hardware at register level only where the game's own code touches it directly. Recompilation is how the game is brought up and how every replacement is checked; it is not where the project stops. The generic work happens in katana-recomp, which this repository uses as a submodule; this repository holds what is specific to Demolition.
 
@@ -45,7 +45,7 @@
 - [x] Sound on the baseline, part three: the game [sees its effects play and end](sound.md#what-the-driver-reading-settled) (request `0xAD` in Katana's cursor model), with [new references](startup.md#the-references-changed-on-14-december-2026) for 20 of the 21 cases
 - [x] An optional [gain and pan ramp](sound.md#the-ramp-experiment), off by default, for Coda to A/B
 - [ ] Sound on the baseline, what is left: the new references confirmed on Windows, a digest per case, a verdict on the ramp, the play build heard on a real device
-- [ ] (all are [in C](libraries.md), and not in a player yet) Replace the libraries family by family, in [this order](library-boundary.md#order): sound, files, controller, movies, graphics, system and timing, saves
+- [x] Replace all [179 game-facing library entries](libraries.md) and build them into the default player.
 - [x] Files: [the interface is mapped](files.md), Katana has the native library, and [`native/`](../native) puts it at this game's addresses
 - [x] Files: the native library [checked call by call](files.md#checked-call-by-call) against the game's own over all 21 cases (436,461,846 calls, no difference; Linux and GCC only)
 - [x] Scripted cases that [follow the game](startup.md#scripts-that-follow-the-game) (`--follow`), and a [random seed that can be set](../native/swd_seed.c): with both, all 21 cases pass on the native file library
@@ -60,7 +60,7 @@
 - [x] Releases for Windows and Linux that build the player from the player's own disc ([v0.1.0 to v0.4.0](https://github.com/CodaLilitari/OpenDemolition/releases), 19 to 22 December)
 - [x] A release that builds with GCC on Linux, the usual compiler there (v0.3.1)
 - [x] The newest controller reading in the player that setup builds, with no press lost, and agreed between two players online (v0.4.0)
-- [x] Native file and save libraries in a fresh build from this branch’s setup window.
+- [x] Native file and save libraries in the player built by v0.5.0 Setup.
 
 ## Phase 3: quality of life
 
@@ -102,7 +102,7 @@
 
 Set by Andrei on 18 December 2026. A recompilation with native libraries is the road, not the destination. The destination is a true port: Luxoflux's game logic as readable native source that a person can maintain, extend and fix — with no generated recompiled code and no Dreamcast device models in the shipping build. The disc still supplies the game's data; the code that runs is ours.
 
-The steps below describe the code in this branch. Publication and cross-platform checks are separate milestones.
+[Verification](native.md#verification) records what was compared, the controls used and what still needs testing.
 
 - [x] **Begin.** The tools, the way a routine in C takes a recompiled one's place, and the first 17 routines: the ground of an arena (22 December 2026, [port.md](port.md)).
 - [x] **Drawing.** Everything the game draws during a match: ground, water, roads, sky, fog, models, what can be seen through, pictures and text, with the maths under it. 147 routines, 10.4% of the code (22 December 2026).

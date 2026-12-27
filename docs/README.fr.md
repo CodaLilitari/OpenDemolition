@@ -1,23 +1,23 @@
 # OpenDemolition — Guide de jeu
 
-**[Jeu en ligne](#jouer-à-deux-en-réseau)** · [English](../README.md) · [Télécharger la version 0.4.0](https://github.com/CodaLilitari/OpenDemolition/releases/download/v0.4.0/OpenDemolition-v0.4.0-source.zip) · [Dernière version](https://github.com/CodaLilitari/OpenDemolition/releases/latest) · [Installation](play.md) · [Commandes](controls.md)
+**[Jeu en ligne](#jouer-à-deux-en-réseau)** · [English](../README.md) · [Télécharger la version 0.5.0](https://github.com/CodaLilitari/OpenDemolition/releases/download/v0.5.0/OpenDemolition-v0.5.0-source.zip) · [Dernière version](https://github.com/CodaLilitari/OpenDemolition/releases/latest) · [Installation](play.md) · [Commandes](controls.md)
 
-**Version native.** Cette branche compile par défaut [le jeu en C](native.md). Avec les sources complètes et le sous-module Katana, ouvrez `Setup.pyw` et choisissez un dossier d’installation vide. La [version recompilée de référence](play.md#recompiled-reference) se construit séparément. En réseau, tous les joueurs doivent utiliser la même version native. Les instructions de téléchargement ci-dessous concernent la version précédente, v0.4.0.
+**Version native.** La v0.5.0 compile par défaut [le jeu en C](native.md). Dans **Setup → Enhancements**, vous pouvez choisir un pack de textures local et activer séparément les améliorations de l’image, du son et des vidéos. La [version recompilée de référence](play.md#recompiled-reference) se construit à part.
 
 Pour jouer à **Star Wars: Demolition** sur PC, il vous faut votre propre image du disque Dreamcast **US V1.001** au format CHD ou GDI.
 
 ## Préparer la première partie
 
-Décompressez tout le contenu de **OpenDemolition-v0.4.0-source.zip** dans un nouveau dossier. Le menu **Online** est inclus. Les archives automatiques **Source code** de GitHub ne contiennent pas Katana.
+Décompressez tout le contenu de **OpenDemolition-v0.5.0-source.zip** dans un nouveau dossier. Le menu **Online** est inclus. Les archives automatiques **Source code** de GitHub ne contiennent pas Katana.
 
-**Vous utilisez la v0.2.0, la v0.3.0 ou la v0.3.1 ?** Sauvegardez et quittez le jeu. Ouvrez `Setup.pyw` et choisissez **Check now → Install & play** pour transférer les commandes et les sauvegardes VMU. Pour une installation manuelle, décompressez la v0.4.0 dans un nouveau dossier, ouvrez son `Setup.pyw` et choisissez un autre dossier vide dans **Player folder**. L’ancien dossier réutilise le jeu déjà installé.
+**Vous utilisez une version entre la v0.2.0 et la v0.4.0 ?** Sauvegardez et quittez le jeu. Ouvrez `Setup.pyw` et choisissez **Check now → Install & play** pour transférer les commandes et les sauvegardes VMU. Pour une installation manuelle, décompressez la v0.5.0 dans un nouveau dossier, ouvrez son `Setup.pyw` et choisissez un dossier vide dans **Player folder**. L’ancien dossier conserve le programme précédent.
 
 Il vous faut **Python 3.10 ou plus récent avec Tk 8.6** et une carte graphique compatible **OpenGL 3.3**. Certains CHD nécessitent aussi libFLAC.
 
 | Système | Outils nécessaires | Lancement depuis le dossier décompressé |
 | --- | --- | --- |
 | Windows x64 | LLVM Clang, outils de compilation C++ de Visual Studio, SDK Windows et [SDL3](https://github.com/libsdl-org/SDL/releases) pour développeurs (`VC`). Vous pouvez aussi utiliser MinGW-w64 GCC 64 bits avec SDL3 `mingw`. | Double-cliquez sur `OpenDemolition.pyw`. |
-| Linux | GCC ou Clang, `pkg-config` et le paquet de développement SDL3. Selon la distribution, installez aussi `python3-tk`. La v0.3.0 ne se compilait pas avec GCC. Si c’était votre cas, téléchargez la v0.4.0 et recommencez l’installation. | Exécutez `python3 OpenDemolition.pyw`. |
+| Linux | GCC ou Clang, `pkg-config` et le paquet de développement SDL3. Selon la distribution, installez aussi `python3-tk`. La v0.3.0 ne se compilait pas avec GCC. Si c’était votre cas, téléchargez la v0.5.0 et recommencez l’installation. | Exécutez `python3 OpenDemolition.pyw`. |
 
 1. Sous **Disc image**, cliquez sur **Browse** et sélectionnez votre fichier. Gardez toutes les pistes du GDI ensemble.
 2. Pour une première installation, gardez le dossier proposé sous **Player folder**.
@@ -30,7 +30,7 @@ Il vous faut **Python 3.10 ou plus récent avec Tk 8.6** et une carte graphique 
 
 ## Jouer à deux en réseau
 
-Utilisez les mêmes options et, si possible, la même version. La v0.4.0 joue aussi avec les v0.3.0 et v0.3.1. Les essais en [écran partagé](screenshots/online-match.png) ont eu lieu sur une même machine. Le jeu entre deux PC reste à confirmer.
+Tous les joueurs doivent avoir la même version native. La v0.5.0 ne peut pas rejoindre les parties des anciennes versions ou de la version recompilée. À trois ou quatre, réglez **PLAYERS** dans **Host Game**, puis sélectionnez **MULTI PLAYER GAMES** une fois tout le monde connecté. Les [essais en écran partagé](online.md#in-game-online-menu) ont eu lieu sur une même machine. Le jeu entre deux PC reste à confirmer.
 
 Le joueur 1 (l’hôte) communique en privé son IPv4 locale si vous êtes sur le même réseau ou son IPv4 publique si vous jouez par Internet. Dans ce dernier cas, l’hôte devra peut-être rediriger le port UDP `7845` du routeur vers son PC. `127.0.0.1` désigne votre propre ordinateur.
 
@@ -58,5 +58,7 @@ Une fois connectés, suivez les mêmes étapes pour lancer la partie.
 ## Commandes et mises à jour
 
 Utilisez les flèches pour conduire, le clic gauche pour le laser et le clic droit pour l’arme ramassée. **F10** libère la souris. Le dossier du jeu contient vos [commandes](controls.md) dans `controls.txt` et vos sauvegardes VMU dans `saves/`.
+
+Hors ligne, **F5** enregistre la partie au prochain point compatible et **F9** recharge `states/quick-native.state`. Pour garder votre progression lors d’une mise à jour, sauvegardez sur la VMU depuis le menu du jeu.
 
 Pour les prochaines [mises à jour](play.md#updates), sauvegardez et quittez le jeu. Ouvrez `Setup.pyw`, puis choisissez **Check now** et **Install & play**. La recherche automatique est désactivée par défaut.

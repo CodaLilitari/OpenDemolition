@@ -72,10 +72,16 @@ class Programs(unittest.TestCase):
         old = ["example.bin", "--waits", str(ROOT / "native/waits-us-v1.001.txt"),
                "--define", "KR_FRAME_CLOCK", "--define", "KR_PATIENCE=KR_CPU_HZ"] + common
         expected = list(map(str, build.program_args(ROOT)))
-        for request in (old, ["example.bin"] + common, expected + common):
+        defaults = ["--allow-warnings", "-j", "1"] + (["--gui"] if sys.platform == "win32" else [])
+        for request in (old, ["example.bin"] + common):
             args = wrapper.build_args(request, ROOT)
-            self.assertEqual(sorted(args), sorted(expected + common + ["--allow-warnings"]))
+            self.assertCountEqual(args, expected + common + defaults)
             self.assertEqual(wrapper.build_args(args, ROOT), args)
+        explicit = old + ["--jobs=2", "--gui"]
+        self.assertCountEqual(wrapper.build_args(explicit, ROOT),
+                              expected + common + ["--jobs=2", "--gui", "--allow-warnings"])
+        # Preserve the strict warning policy of a direct standalone build.
+        self.assertEqual(wrapper.build_args(expected + common, ROOT), expected + common)
 
     def test_refuses_scratch_inside_a_worktree(self):
         with tempfile.TemporaryDirectory() as tmp, redirect_stderr(io.StringIO()):

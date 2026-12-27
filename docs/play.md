@@ -1,14 +1,14 @@
 # Play it in a window
 
-**This branch builds OpenDemolition in C.** The link below is for the earlier release. It does not include this branch’s native player or optional enhancements.
+**OpenDemolition v0.5.0 builds the [native C player](native.md) by default.** The [recompiled reference](#recompiled-reference) is optional.
 
-**[Download v0.4.0 with the graphical launcher](https://github.com/CodaLilitari/OpenDemolition/releases/download/v0.4.0/OpenDemolition-v0.4.0-source.zip)** | [Latest release](https://github.com/CodaLilitari/OpenDemolition/releases/latest) | [Controls](controls.md) | [Host or join a match](../README.md#play-online) | [Saves](saves.md) | [Updates](#updates)
+**[Download v0.5.0 with the graphical launcher and Katana](https://github.com/CodaLilitari/OpenDemolition/releases/download/v0.5.0/OpenDemolition-v0.5.0-source.zip)** · [SHA-256](https://github.com/CodaLilitari/OpenDemolition/releases/download/v0.5.0/SHA256SUMS.txt) · [Latest release](https://github.com/CodaLilitari/OpenDemolition/releases/latest) · [Controls](controls.md) · [Online play](../README.md#play-online) · [Saves](saves.md) · [Updates](#updates)
 
-Use the one-time setup window to check your US V1.001 disc and build the [native player](native.md). Keep the disc image available for the game’s data. The [optional recompiled build](#recompiled-reference) is a separate executable.
+Select a US V1.001 disc image in Setup and keep it available while playing. [Graphics, sound and video enhancements](#optional-enhancements) are optional.
 
 ## One-time setup
 
-Use this branch with its pinned Katana submodule, or the complete source bundle made from the pair. An automatic archive of just the game repository lacks Katana. Use a fresh player folder when switching from an older build. Setup reuses a working player in a folder it already owns.
+Extract the complete ZIP above, or clone this revision with its pinned Katana submodule. GitHub’s automatic archives omit the toolkit. When installing manually, choose an empty **Player folder**. Setup reuses an existing player in a folder it already owns.
 
 ### What you need
 
@@ -116,7 +116,7 @@ The SDL disk driver was less consistent on the same 79-second drive. One run of 
 
 ## Updates
 
-**Upgrading from v0.2.0 or v0.3.x?** Save and close the game. Open **Setup.pyw → Check now → Install & play** to build the new player and transfer settings and VMU saves. If you come from v0.2.0, look for **Online** below **Multi Player Games** after the update. If you downloaded the ZIP manually, open the new **Setup.pyw** and choose a new empty **Player folder** before setup. Opening the old player folder reuses the older game.
+**Upgrading from v0.2.0 through v0.4.0?** Save your progress in the game and quit. Open **Setup.pyw → Check now → Install & play**. Once the update finishes, open **Setup.pyw** in the new source folder to see the new enhancement controls. Keep earlier quick states with the build that created them. Update the whole group before your next online match.
 
 After first launch, open [Setup.pyw](../Setup.pyw) and choose **Check now**. You can also run `python OpenDemolition.pyw --check-updates` on Windows or `python3 OpenDemolition.pyw --check-updates` on Linux. Checking before setup only reports whether a release is available.
 
@@ -133,10 +133,10 @@ The [updater](../tools/swd_update.py) builds from your image under the data fold
 ```sh
 git archive --output=../release/game.tar HEAD
 git -C katana-recomp archive --output=../../release/katana.tar HEAD
-python -B tools/swd_bundle.py ../release/game.tar ../release/katana.tar ../release/OpenDemolition-v0.4.0-source.zip
+python -B tools/swd_bundle.py ../release/game.tar ../release/katana.tar ../release/OpenDemolition-v0.5.0-source.zip
 ```
 
-The ZIP must match `VERSION.txt`. Older installers call the bundle's `katana-recomp/tools/play.py` with the arguments of their release. The ZIP places [a compatibility script](../tools/swd_bundle_play.py) there and preserves the original as `katana_play.py`. For recognized installer commands the adapter supplies the [native libraries](../native/player.csv), [game routines](../port/), [entry point](../native/swd_program.c) and their callback tables. It selects `--standalone`, removing obsolete boot, wait and timing arguments. It leaves custom override sets alone. The separate reference builder uses a different player name and keeps its boot input. [Bundle tests](../tests/test_swd_bundle.py) cover the older installers. GitHub's automatic source archives omit the toolkit.
+The ZIP must match `VERSION.txt`. Older installers call the bundle's `katana-recomp/tools/play.py` with the arguments of their release. The ZIP places [a compatibility script](../tools/swd_bundle_play.py) there and preserves the original as `katana_play.py`. For recognized installer commands the adapter supplies the [native libraries](../native/player.csv), [game routines](../port/), [entry point](../native/swd_program.c) and their callback tables. On upgrades from older releases it selects `--standalone`, removes obsolete boot, wait and timing arguments and uses the same single compiler worker as Setup. It leaves current standalone commands and custom override sets alone. The separate reference builder uses a different player name and keeps its boot input. [Bundle tests](../tests/test_swd_bundle.py) cover the older installers. GitHub's automatic source archives omit the toolkit.
 
 Tag the release commit, make the GitHub release as a draft with the ZIP and a `SHA256SUMS.txt`, compare the digest GitHub reports with your own, and only then publish it as the latest release. The updater reads the latest stable release and nothing else, so it never sees one without its ZIP.
 
@@ -150,7 +150,7 @@ On Windows use the SDL3 development archive for your compiler and add `--gui` fo
 
 ```sh
 python -B tools/swd_build.py --scratch ../dc-work/native --sdl PATH_TO_SDL3
-PATH_TO/kr_play ../dc-work/game.chd --bindings play/controls.txt --memory ../dc-work/saves
+PATH_TO/kr_play ../dc-work/game.chd --bindings play/controls.txt --memory ../dc-work/saves --states ../dc-work/states
 ```
 
 Use the executable path printed by the builder. GDI works with its track files. The `--memory` folder keeps the game’s own VMU saves. Without it, no memory unit is connected. `--bindings play/controls.txt` loads the game-specific keyboard, mouse and gamepad layout.
@@ -163,7 +163,7 @@ For an explicit local comparison, use another directory. The recompiler needs a 
 
 ```sh
 python -B tools/swd_build.py --scratch ../dc-work/reference --reference ../dc-work/game.chd --sdl PATH_TO_SDL3
-PATH_TO_REFERENCE/kr_play ../dc-work/game.chd --classic --bindings play/controls.txt --memory ../dc-work/reference-saves
+PATH_TO_REFERENCE/kr_play ../dc-work/game.chd --classic --bindings play/controls.txt --memory ../dc-work/reference-saves --states ../dc-work/reference-states
 ```
 
 The reference keeps the original program and SDK routines, instruction-based timing and Katana’s baseline services. It has no game-specific Online menu or fresh input reader. Use a separate state folder. The native player cannot switch to this code through `--no-port`.

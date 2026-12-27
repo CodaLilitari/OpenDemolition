@@ -4,7 +4,8 @@ An installed release updates by running its own installer against the new ZIP's
 toolkit, and asks only for what it knew of: v0.2.0's names none of our native code,
 v0.3.0's and v0.3.1's the Online menu alone, v0.4.0's nothing in port/, and neither
 v0.2.0's nor v0.3.0's asks for a build that goes on past compiler warnings. This adds
-the rest of what this release's native/player.csv lists, and the port (docs/port.md).
+the rest of what this release's native/player.csv lists and selects the C program.
+Current standalone commands and the optional reference use Katana directly.
 Keep Katana's original script beside this one, unchanged, as katana_play.py.
 """
 
@@ -19,7 +20,7 @@ def build_args(args, root):
     args = list(args)
     # Only complete the exact invocation the installers make.
     installer = ["--name", "OpenDemolition", "--disc-name", "Star Wars: Demolition (Dreamcast US V1.001)"]
-    if not any(args[i:i + len(installer)] == installer for i in range(len(args))):
+    if "--standalone" in args or not any(args[i:i + len(installer)] == installer for i in range(len(args))):
         return args
     with (root / "native/player.csv").open(encoding="ascii", newline="") as listing:
         ours = [(flag, root / "native" / row[column]) for row in csv.DictReader(listing)
@@ -39,10 +40,14 @@ def build_args(args, root):
         if standalone:
             # An old installer already checked its disc. Do not pass the disc's
             # executable, wait sites or redundant clock flags to a native build.
-            if "--standalone" not in args:
-                if args and not args[0].startswith("-"):
-                    args.pop(0)
-                args.insert(0, "--standalone")
+            if args and not args[0].startswith("-"):
+                args.pop(0)
+            args.insert(0, "--standalone")
+            # Match the current installer's worker count and Windows subsystem.
+            if not any(a == "--jobs" or a.startswith(("--jobs=", "-j")) for a in args):
+                args.extend(["-j", "1"])
+            if sys.platform == "win32" and "--gui" not in args:
+                args.append("--gui")
             for option, value in (("--waits", str(root / "native/waits-us-v1.001.txt")),
                                   ("--define", "KR_FRAME_CLOCK"), ("--define", "KR_PATIENCE=KR_CPU_HZ")):
                 for i in range(len(args) - 1):
@@ -61,3 +66,9 @@ if __name__ == "__main__":
     from katana_play import main
 
     sys.exit(main(build_args(sys.argv[1:], Path(__file__).resolve().parents[2])))
+elif __name__ == "play":
+    # Importers (including Katana's own tests) need the original module and
+    # its globals. Only the command-line entry point adapts old installers.
+    import katana_play
+
+    sys.modules[__name__] = katana_play

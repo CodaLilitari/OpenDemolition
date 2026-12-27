@@ -2,7 +2,7 @@
 
 [Host and join in the game](../README.md#play-online) · [Español](README.es.md) · [Português do Brasil](README.pt-BR.md) · [Français](README.fr.md)
 
-**Use matching native builds.** The standalone player checks the game, program and port revision before starting. A recompiled or mixed player cannot join its sessions. The compatibility notes for numbered releases below describe those earlier builds.
+**Use the same native build on every computer.** v0.5.0 checks the game, program and port revision before starting. The separate recompiled player and versions through v0.4.0 cannot join a native match. Earlier test results below describe the versions named in those tests.
 
 Two to four players see the same split screen. Each computer runs the game from its own US V1.001 image and sends controller input to the others. OpenDemolition supports direct connections from v0.3.0 on. There is no public room browser.
 
@@ -12,7 +12,7 @@ Two to four players see the same split screen. Each computer runs the game from 
 
 ## In-game Online menu
 
-Select **Online** below **Multi Player Games**. Use the same version if you can; v0.4.0 also plays v0.3.0 and v0.3.1. The host shares their IPv4 address and port privately. Use the local address on the same network, or see [how to connect over the internet](#connecting-over-the-internet).
+Select **Online** below **Multi Player Games**. The host shares their IPv4 address and port privately. Use the local address on the same network, or see [how to connect over the internet](#connecting-over-the-internet).
 
 **Missing Online?** [Update](play.md#updates) both players. For a manual install, open the new **Setup.pyw**, pick a new, empty **Player folder** and run **Set up & play**. Selecting your old folder reuses the existing game. Keep your old player and [VMU saves](play.md#reopen-setup).
 
@@ -32,15 +32,15 @@ Use arrows to move and Enter to confirm. Highlight a number to type a replacemen
 
 The [game-specific menu hooks](../native/swd_online.c) use the disc's own label renderer. They leave the original menu in place during a match, in classic mode and in the isolated offline agent driver. The menu starts a direct UDP session. The [command line](#playing) also supports advanced options.
 
-**Three and four players.** The host sets **PLAYERS** to 3 or 4 with Left and Right. The others join as above, in any order, and are player 2, 3 and 4 as they come in. Whoever is early sees for how many the game still waits. When the last one is in, it begins for everybody. Then Player 1 chooses **MULTI PLAYER GAMES**. Everyone needs the same version, newer than v0.4.0. The host sends each player's controls on to the others, so only the host needs an open port.
+**Three and four players.** In **Host Game**, use Left and Right to set **PLAYERS** to 3 or 4. Guests get player numbers in the order they join. The match starts once everyone is connected. Player 1 then chooses **MULTI PLAYER GAMES**. The host relays controller input to the other players, so only the host needs an open port.
 
-| The host's page, from the next release on | Four players on Hoth |
+| Host setup for two to four players | Four players on Hoth |
 | --- | --- |
 | ![Host Game with a row for the number of players](screenshots/online-players.png) | ![Four views of a battle on Hoth](screenshots/four-players.jpg) |
 
-**Different versions.** v0.3.0 and later play each other. What only one side has is left out for the match: the newest controller reading of v0.4.0, and since 22 December the [port](port.md#what-has-been-checked).
+**Different versions.** If you see a message about another build, compare your versions and [update](play.md#updates) or rebuild from the same complete ZIP. Check which player folder Setup is launching. The [native player](native.md#saves-and-online-play) has its own network identity.
 
-**Rollback.** Since v0.4.0 both pages have a **Rollback** row, on to begin with, and the input delay starts at two frames instead of four. [Rollback](#rollback) hides the rest of the line, so the game answers sooner and does not stop to wait. It is each player's own choice: with it, you can also play someone on v0.3.x, whose game goes on waiting for every frame. If the picture hesitates, the host can raise the input delay to three or four: each frame of it saves both PCs a frame's work every time a guess was wrong. Rollback can also be turned off. The delay then goes back to four, unless you have set your own.
+**Rollback.** Both pages start with **Rollback** on and two frames of input delay. [Rollback](#rollback) predicts remote inputs and corrects them once they arrive. Each player can turn it off. If the picture hesitates, the host can try three or four frames of input delay.
 
 ## Playing
 
@@ -116,7 +116,7 @@ The same match, as fast as it goes, gave both players the same fingerprint at al
 
 **Is your PC quick enough?** Open a terminal in the [player folder](#playing), start `.\OpenDemolition.exe --rollback-check 5` (`./OpenDemolition` on Linux) and drive alone for a minute. It plays the last five frames again after every one, and `last-run.log` says how many frames came late. On that PC it was 5 of 599. With eight frames it was 85.
 
-**Three and four players** were tried for the first time on 23 December, in the source for the next release: windows on one Linux computer (GCC 13.3, two processor cores), with controller scripts that steer and fire all the time. Each packet was held back for a different time:
+**Three and four players** were tried for the first time on 23 December, before v0.5.0, with windows on one Linux computer (GCC 13.3, two processor cores), with controller scripts that steer and fire all the time. Each packet was held back for a different time:
 
 | Players | How it was set up | The line, each way | Frames | Frames played again by each | Result |
 | ---: | --- | --- | ---: | --- | --- |

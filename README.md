@@ -2,20 +2,20 @@
 
 **[Play online with a friend](#play-online)** · [Español](docs/README.es.md) · [Português do Brasil](docs/README.pt-BR.md) · [Français](docs/README.fr.md)
 
-OpenDemolition brings **Star Wars: Demolition** (Dreamcast, 2000) to PC. **This branch builds the native C player by default.** You need your own US V1.001 disc image to play. The [build guide](docs/play.md#build-and-run) also explains how to make a separate recompiled reference for comparison.
+OpenDemolition brings **Star Wars: Demolition** (Dreamcast, 2000) to Windows and Linux. **v0.5.0 builds the native C player by default.** Bring your own US V1.001 disc image. The [recompiled reference](docs/play.md#recompiled-reference) is a separate, optional build.
 
 ## Start playing
 
-**For the native player**, use this checkout with its pinned Katana submodule, or a complete source bundle built from it. Open `Setup.pyw` and choose a new, empty player folder if you already have an older installation. Setup preserves existing players. Open **Setup → Enhancements** to choose [optional graphics, sound and movie improvements](docs/play.md#optional-enhancements). They work independently of the engine choice.
+**[Download OpenDemolition v0.5.0](https://github.com/CodaLilitari/OpenDemolition/releases/download/v0.5.0/OpenDemolition-v0.5.0-source.zip)** · [SHA-256](https://github.com/CodaLilitari/OpenDemolition/releases/download/v0.5.0/SHA256SUMS.txt) · [Latest release](https://github.com/CodaLilitari/OpenDemolition/releases/latest) · [Illustrated setup guide](docs/play.md#one-time-setup)
 
-### Previously released player
+### New in v0.5.0
 
-The following download is the earlier v0.4.0 release. It predates the native build and these enhancements.
+The [game and its libraries](docs/native.md) now run in C. Play with two to four players on one screen or online with matching builds. In **Setup → Enhancements**, select [texture packs, antialiasing, picture filtering, HD audio or movie reconstruction](docs/play.md#optional-enhancements) individually. The ZIP includes the tools to prepare a local texture pack. Keep your game files and the pack on your own computer.
 
-**[Download OpenDemolition v0.4.0](https://github.com/CodaLilitari/OpenDemolition/releases/download/v0.4.0/OpenDemolition-v0.4.0-source.zip)** | [Latest release](https://github.com/CodaLilitari/OpenDemolition/releases/latest) | [Illustrated setup guide](docs/play.md#one-time-setup)
+### First launch
 
-1. Extract the complete **OpenDemolition-v0.4.0-source.zip**. It includes Katana, the toolkit the launcher uses. GitHub's automatic source archives omit the toolkit.
-2. Install [Python with Tk, a C compiler and SDL3 development files](docs/play.md#what-you-need). The launcher handles disc extraction, verification and compilation.
+1. Extract **OpenDemolition-v0.5.0-source.zip** into a fresh folder. It includes the pinned Katana toolkit. GitHub's automatic source archives omit Katana.
+2. Install [Python with Tk, a C compiler and SDL3 development files](docs/play.md#what-you-need). Setup checks your disc and compiles the player locally.
 3. On **Windows**, double-click **OpenDemolition.pyw** in the extracted folder. On **Linux**, run `python3 OpenDemolition.pyw` there.
 4. Select your `.chd` or `.gdi` file. If setup asks for SDL3, open [**Build settings**](docs/play.md#build-settings), select the unpacked development folder and choose **Done**. Pick your display settings and choose **Set up & play**.
 5. For offline play, choose **Yes** when the game asks to create a [VMU save](docs/saves.md#saving-now). Keep the image available for future launches.
@@ -24,9 +24,9 @@ The following download is the earlier v0.4.0 release. It predates the native bui
 
 **Next time**, open **OpenDemolition.pyw** to play. Use [**Setup.pyw**](docs/play.md#reopen-setup) to change display settings, locate a moved disc or check for updates. Automatic checks start off.
 
-**Did v0.3.0's setup fail on Linux?** v0.3.0 did not build with GCC. Extract the ZIP above and run setup from the new folder.
+### Updating from an earlier version
 
-**Already on v0.2.0 or v0.3.x?** Save and quit the game. In **Setup.pyw**, choose **Check now → Install & play** to build v0.4.0 and carry over your settings and VMU saves. For a [manual upgrade](docs/play.md#updates), choose a new, empty **Player folder**. Reusing the old folder starts the old player.
+**Already on v0.2.0 through v0.4.0?** Save in the game and quit. In **Setup.pyw**, choose **Check now → Install & play** to carry over your controls, settings and VMU saves. For a [manual installation](docs/play.md#updates), choose a new, empty **Player folder**. Reusing the old folder starts the old player. Keep quick states with their original builds.
 
 **Coming from v0.1.0?** Download the complete ZIP above and extract it into a fresh folder. The older release predates the graphical launcher. Keep your old player and saves. See [updates and save locations](docs/play.md#updates).
 
@@ -47,7 +47,7 @@ Select **Online** on the main menu below **Multi Player Games**. Each player nee
 
 **Rollback** is on for both players to begin with. The game goes on without waiting for the other PC and corrects itself when the other player did something it had not expected. If the picture hesitates when you play somebody far away, the host can raise **Input Delay** to 3 or 4.
 
-**Three or four players** will be able to play online in the next release. The host then chooses how many in **Host Game** ([more](docs/online.md#in-game-online-menu)).
+**Three or four players** can join the same match. Choose **PLAYERS** in **Host Game** and set the count before starting. Once everyone connects, choose **MULTI PLAYER GAMES**. See [the host screen and a four-player match](docs/online.md#in-game-online-menu).
 
 [Host and join screens](docs/online.md#in-game-online-menu) · [Connection help](docs/online.md#connection-help) · [Controls](docs/controls.md)
 
@@ -68,7 +68,7 @@ To start from a terminal instead, run the commands below in the installed player
 
 [See the split screen](docs/screenshots/online-windows.jpg) · [Connection help](docs/online.md#connection-help) · [Controls](docs/controls.md)
 
-Scripts have played whole matches from these menus between two windows on one PC, on [Linux and on Windows](docs/online.md#what-has-been-tested), over simulated lines of up to 130 ms each way. A match between two PCs still needs somebody to play it.
+[Windows tests](docs/native.md#verification) ran two, three and four native players on one PC. Earlier [network tests](docs/online.md#what-has-been-tested) included simulated delay. A match across separate PCs still needs verification.
 
 ## Project status
 
@@ -90,17 +90,17 @@ The [native build](docs/native.md) compiles the [game](port/), [library replacem
 ## What the build does today
 
 - **The game plays in a window.** Katana's front end draws every frame on the GPU (OpenGL 3.3) at a target of 60 frames per second. The setup window offers 1× to 4× the console's 640 × 480 resolution. In the 16 cases compared, 98.7% to 100% of its pixels are within 8/255 of the CPU preview ([play.md](docs/play.md#what-has-been-checked)).
-- **Sound.** Effects, movie soundtracks, voices and the disc's music are mixed natively and played through SDL3 ([sound.md](docs/sound.md)). Nobody has heard it on a real sound device yet.
+- **Sound.** The [mixer](docs/sound.md) combines effects, voices, film soundtracks and music from your own disc. Choose the original 44.1 kHz mix or the [optional 48 kHz mode](docs/sound.md#optional-hd-audio).
 - **Controls.** A keyboard and mouse layout made for this game, any gamepad, rebinding by file. The game always acts on the [newest reading](docs/controls.md#the-game-acts-on-old-readings); its own reader could be four frames behind. Typed keys and mouse movement reach the game exactly as a controller script does ([controls.md](docs/controls.md)).
 - **The game** has 1,113 reachable routines in [C](port/) plus the [controller reader](native/swd_pad.c). `python -B tools/swd_port.py coverage` checks these against the game’s reachable routine map. See [port.md](docs/port.md) for the earlier comparisons against recompiled code.
 - **Library calls** use C for all 179 entries on the [measured boundary](docs/libraries.md). The player starts at [its own entry point](native/swd_program.c) and reads data from the owner’s disc.
-- **Checked from power-on.** 21 scripted runs, from the logo movies into all eight arenas with pause and resume, are pinned as reference summaries ([startup.md](docs/startup.md)), along with the car's measured [response to input](docs/motion.md#when-the-images-change). Windows Clang, Linux GCC and Linux Clang agreed on them before the sound work changed 20 of them on 14 December; the current ones come from Linux and wait for a Windows run.
+- **Regression checks.** [The native checker](docs/native.md#check-the-native-game-with-your-own-disc) covers 21 scripts from the opening movies through all eight arenas, with standard and HD audio. The [earlier baseline](docs/startup.md) used the recompiled game.
 - **Saves.** Setup configures a [memory unit](docs/saves.md) in the player folder. The native save library uses the same VMU file format as the previous player.
 - **Texture packs.** `--dump-textures` writes the game's textures as PNG images; `--textures` draws your own, at any size, in their place ([play.md](docs/play.md#texture-packs)). `tools/dump_textures.py` dumps every arena from scripts, and Katana's upscale tool makes a pack from that with an image model: a first one, all 1,532 textures four times the size, exists on Andrei's PC. Packs are the game's art and never go in this repository.
 - **Quick saves.** F5 requests a save at the next supported menu, start prompt or match checkpoint. F9 restores `states/quick-native.state`. File saves are separate from the [in-process rollback history](docs/native.md#saves-and-online-play).
-- **Online play with rollback.** The [Online menu](#play-online) connects two players directly. Both PCs run the full game and exchange controller inputs. A PC guesses the other player's until they arrive, and when a guess was wrong it goes back and plays those frames again, unseen. In [tests](docs/online.md#what-has-been-tested) on one PC with simulated lines, both players' games stayed the same at every frame.
-- **Three and four players**, in the source here and the next release: on [one screen](docs/controls.md#three-and-four-players), with a controller for each, or [online](docs/online.md#in-game-online-menu). Earlier versions never found the fourth controller and drew half of each picture. Scripts have played such matches, people have not yet.
-- **Not yet:** a match between two PCs, widescreen. The [roadmap](docs/roadmap.md) has the order.
+- **Online play with rollback.** The [Online menu](#play-online) connects players directly. Each PC simulates the match locally, predicts remote inputs and replays frames when a prediction is wrong.
+- **Three and four players** can share [one screen](docs/controls.md#three-and-four-players), with a controller for each, or play [online](docs/online.md#in-game-online-menu).
+- **Still open** are verification across two PCs and widescreen support. See the [roadmap](docs/roadmap.md).
 
 ## Goals
 
@@ -140,7 +140,7 @@ python -B tools/swd_disc.py ls ../dc-work/game.chd
 
 To explore the disc layout without running a build, see the [EXP inspector](docs/containers.md) and [disc notes](docs/disc-notes.md).
 
-**Playing from the image.** Since 15 December the play build reads the CHD or GDI itself: `kr_play game.chd`, or start it with nothing and it finds the image or asks for it ([play.md](docs/play.md#from-the-image)). It plays only an image whose `1ST_READ.BIN` is the one the build was made from. The launcher extracts and checks the boot file during setup. The resulting player contains translated game code and must stay on your computer.
+**Playing from the image.** The [native player](docs/native.md#what-runs) verifies the original `1ST_READ.BIN` and reads its tables and initialized data. All executable game routines come from the C build. Keep the separate [recompiled reference](docs/play.md#recompiled-reference) and any generated code local.
 
 ## What we know so far
 
@@ -161,6 +161,7 @@ data/known-files.json             hashes of the supported disc image, IP.BIN and
 data/disc-files-us-v1.001.tsv     LBA, size and SHA-256 of every file on the disc
 docs/                             disc notes, headless measurements, roadmap and handoff
 tools/check_startup.py            verify the local inputs and run the headless cases
+tools/check_native.py             compare the native player’s timed drawing requests and stereo output with recorded hashes
 tools/check_play.py               compare frames drawn on the GPU by the play build with the CPU preview
 tools/inspect_exp.py              check EXP layouts and report offsets without extracting assets
 tools/swd_disc.py                 identify, list, extract and hash a disc image (wraps katana-recomp's dcdisc.py)

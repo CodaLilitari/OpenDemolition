@@ -2,9 +2,9 @@
 
 Andrei started [OpenDemolition](../README.md) on 9 December 2026 under the name `demolition-dc-recomp`. Kimi worked on startup on 10 December. Coda reviewed the changes and tested [three builds](startup.md#fresh-clone-results) on 12 December. Red rebuilt everything on 14 December, added the [first playable build](play.md) and fixed the logo movies. **The same day Andrei decided that the approach below stands as agreed**: read [Direction](../AGENTS.md#direction-a-port-not-an-emulation) before anything else. Read [AGENTS.md](../AGENTS.md) before contributing. The [motion graph](motion.md#reading-the-graph) and [arena report](arenas.md#cross-platform-retest) show headless measurements. Keep game artwork out of the repository.
 
-## Native player by default
+## v0.5.0 · Native player by default
 
-Andrei chose a native primary player and a separate recompiled option. On this branch use [the build and verification guide](native.md). For a fresh install use Setup, or run `python -B tools/swd_build.py --scratch PATH_OUTSIDE_GIT` with the platform’s SDL3 development files. Only `--reference FILE` requests recompilation. The native build has its own C entry and controller reader, has no generated fallback and refuses incompatible peers. Keep all generated objects, captures and reference builds outside the source trees.
+Andrei chose the native player for ordinary play and a separate recompiled option. Follow [the native build and verification guide](native.md). Run `Setup.pyw` to install from a disc image or use `python -B tools/swd_build.py --scratch PATH_OUTSIDE_GIT` with the platform’s SDL3 development files. `--reference FILE` selects recompilation. Keep generated objects, captures and reference builds outside both source trees.
 
 ## Optional picture and audio work
 
@@ -77,9 +77,9 @@ The logs of all three runs are on Andrei's PC in `Downloads\OpenDemolition-play\
 
 Red's cloud session can push branches, but GitHub tags and releases are refused there. For v0.3.1 and v0.4.0 the release commit went to a branch, and Andrei had Red publish it from GitHub's website in his Chrome, which made the tag; main was then moved up to it. The browser tool uploads 3.8 MB at a time, so the ZIP goes up in two pieces that are joined in the page. Compare the SHA-256 there and in the saved draft before publishing.
 
-**Next, besides the port, as Red sees it:**
+**Earlier priorities from Red’s handoff**
 
-1. The native file and save libraries in the setup window's build. Players with and without them would fall out of step. The newest reading got a [feature bit](../native/swd_features.h), which both must offer; a whole library cannot be switched off for a match so easily, and may need a revision (`kr_overlay_register_net_features`), which keeps the two builds apart.
+1. The [native libraries](libraries.md) now build through Setup. The [network handshake](native.md#saves-and-online-play) checks the program identity. Incompatible versions stop before play.
 2. The lobby and relay, so that nobody shares an address or forwards a port.
 3. A match between two PCs. Still nobody has played one.
 

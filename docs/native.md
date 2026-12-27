@@ -50,6 +50,8 @@ The playable build completed the steering test with the original presentation, s
 
 A Windows test route played the four opening movies and called both lists of ten endings. At 1080p the native player and mixed C control matched at all 36,837 movie draws, including 17,752 changes in the decoded picture. The 30,559,846 stereo frames at 48 kHz also matched. In the production players, 15 sampled 3840 × 2160 pictures agreed, with four more checks against an earlier test of the frame clock. The [standard player](play.md#optional-enhancements) from `18f4c0c` used the earlier film library and timing. Its 15,355 visible picture changes and different frame contents predate the standalone port. An equal render number does not guarantee the same movie picture.
 
+The separate recompiled reference reproduced all four sampled opening pictures from `18f4c0c` with the same HD settings. In the native build, aligning three logo samples by the order of changes in the decoded image gave mean absolute differences of 0.132, 0.087 and 1.685 levels per color channel out of 255. The third sample had larger local differences, with 1.16% of channels differing by more than five levels. These checks compare PC builds.
+
 For local checks without disc data, run these from the source root.
 
 ```sh

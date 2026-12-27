@@ -45,6 +45,9 @@ class BundleTests(unittest.TestCase):
                 swd_release._unpack(archive, root)
             scripts = root / "katana-recomp/tools"
             self.assertEqual((scripts / "katana_play.py").read_bytes(), probe)
+            subprocess.run([sys.executable, "-B", "-c",
+                            "import play, katana_play\nassert play is katana_play"],
+                           cwd=scripts, timeout=15, check=True)
 
             def invoke(args):
                 return subprocess.check_output([sys.executable, "-B", scripts / "play.py", *args],

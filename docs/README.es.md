@@ -2,20 +2,20 @@
 
 **[Juego en línea](#cómo-jugar-en-línea-entre-dos-personas)** · [English](../README.md) · [Última versión](https://github.com/CodaLilitari/OpenDemolition/releases/latest) · [Instalación](play.md) · [Controles](controls.md) · [Actualizaciones](play.md#updates)
 
-**Versión nativa.** Esta rama compila por defecto el [juego en C](native.md). Abre `Setup.pyw` con el código completo y el submódulo Katana, y elige una carpeta de instalación vacía. La [recompilación de referencia](play.md#recompiled-reference) se genera por separado. Para jugar en línea, todos deben usar la misma versión nativa. Las instrucciones de descarga que siguen corresponden a la versión anterior, v0.4.0.
+**Versión nativa.** La v0.5.0 compila por defecto el [juego en C](native.md). En **Setup → Enhancements** puedes activar por separado las mejoras de imagen, sonido y vídeo, y elegir un paquete de texturas local. La [recompilación de referencia](play.md#recompiled-reference) se genera por separado.
 
 Para jugar **Star Wars: Demolition** necesitas tu propia imagen CHD o GDI del disco de Dreamcast **US V1.001**. El iniciador compila el juego en tu computadora.
 
 ## Descarga y requisitos
 
-**[Descarga OpenDemolition-v0.4.0-source.zip](https://github.com/CodaLilitari/OpenDemolition/releases/download/v0.4.0/OpenDemolition-v0.4.0-source.zip)** y extrae el paquete completo en una carpeta nueva. Incluye Katana y el menú **Online**. Los archivos automáticos **Source code** de GitHub no incluyen Katana.
+**[Descarga OpenDemolition-v0.5.0-source.zip](https://github.com/CodaLilitari/OpenDemolition/releases/download/v0.5.0/OpenDemolition-v0.5.0-source.zip)** y extrae el paquete completo en una carpeta nueva. Incluye Katana y el menú **Online**. Los archivos automáticos **Source code** de GitHub no incluyen Katana.
 
-**¿Ya tienes la v0.2.0, la v0.3.0 o la v0.3.1?** Guarda la partida y cierra el juego. Abre `Setup.pyw` y elige **Check now → Install & play** para conservar los controles y las partidas de la VMU. Si prefieres instalar la v0.4.0 a mano, extrae el paquete completo en una carpeta nueva, abre el nuevo `Setup.pyw` y selecciona otra carpeta vacía en **Player folder**. Si eliges la anterior, se reutilizará el ejecutable antiguo.
+**¿Usas una versión entre la v0.2.0 y la v0.4.0?** Guarda la partida y cierra el juego. Abre `Setup.pyw` y elige **Check now → Install & play** para conservar los controles y las partidas de la VMU. Para instalar la v0.5.0 a mano, extrae el paquete en una carpeta nueva, abre su `Setup.pyw` y elige una carpeta vacía en **Player folder**. La carpeta anterior conserva el ejecutable antiguo.
 
 Necesitas **Python 3.10 o posterior con Tk 8.6**, compatibilidad con **OpenGL 3.3** y las herramientas de tu sistema.
 
 - **Windows x64**. Instala LLVM Clang, las herramientas de compilación de Visual Studio para C++, el SDK de Windows y el paquete de desarrollo de [SDL3](https://github.com/libsdl-org/SDL/releases) marcado como `VC`. También puedes usar GCC de MinGW-w64 de 64 bits con el paquete `mingw` de SDL3.
-- **Linux**. Instala GCC o Clang, `pkg-config` y el paquete de desarrollo de SDL3. Si te falta Tk, busca `python3-tk`. La v0.3.0 no compilaba con GCC. Si te pasó eso, descarga la v0.4.0 y repite la instalación.
+- **Linux**. Instala GCC o Clang, `pkg-config` y el paquete de desarrollo de SDL3. Si te falta Tk, busca `python3-tk`. La v0.3.0 no compilaba con GCC. Si te pasó eso, descarga la v0.5.0 y repite la instalación.
 
 ## Primera partida
 
@@ -30,7 +30,7 @@ Para volver a jugar, abre `OpenDemolition.pyw` sin mover la imagen del disco.
 
 ## Cómo jugar en línea entre dos personas
 
-Usen las mismas opciones y, si pueden, la misma versión. La v0.4.0 también juega con las v0.3.0 y v0.3.1. La [pantalla dividida](screenshots/online-match.png) se probó con dos copias en un equipo. Queda por comprobar el juego entre dos computadoras.
+Todos los jugadores necesitan la misma versión nativa. La v0.5.0 no se conecta con versiones anteriores ni con la recompilación de referencia. Para tres o cuatro jugadores, ajusta **PLAYERS** en **Host Game** y elige **MULTI PLAYER GAMES** una vez conectados. Las [pruebas en pantalla dividida](online.md#in-game-online-menu) se hicieron en un solo equipo. Falta comprobar una partida entre equipos distintos.
 
 El anfitrión (P1) comparte por privado su IPv4 local si están en la misma red o su IPv4 pública si juegan por Internet. En este último caso, quizás tenga que redirigir el puerto UDP `7845` del router a su computadora. `127.0.0.1` apunta al propio equipo.
 
@@ -58,5 +58,7 @@ Una vez conectados, sigan los mismos pasos para iniciar la partida.
 ## Controles, partidas guardadas y actualizaciones
 
 Acelera con `W`, frena con `S`, gira con `A` y `D` y dispara el láser con el botón izquierdo del mouse. Cierra el juego antes de respaldar `saves/A1.bin` o editar `controls.txt` en **Player folder**.
+
+Sin conexión, **F5** guarda la partida en el siguiente punto compatible y **F9** carga `states/quick-native.state`. Para conservar el progreso entre versiones, guarda en la VMU desde el menú del juego.
 
 Para futuras [actualizaciones](play.md#updates), guarda la partida, cierra el juego y abre `Setup.pyw`. Pulsa **Check now** y luego **Install & play**. La búsqueda automática viene desactivada.
