@@ -6,6 +6,8 @@ Andrei started [OpenDemolition](../README.md) on 9 December 2026 under the name 
 
 Andrei asked for selectable HD textures, a review of the final picture and enhanced sound after the Windows review checkpoint. See [the controls and capture procedure](play.md#optional-enhancements) and [the audio comparison](sound.md#optional-hd-audio). The setup defaults, disc contents, legacy WAV references and earlier review branches stay intact. The game images, replacement pack, captures and locally built players stay outside Git. The source still carries the base release number. These controls require a fresh build from the paired sources.
 
+The [HD cinematics](play.md#hd-cinematics) option works on the decoded movie texture. This keeps the console library and native port on the same display path. The disc supplies all 24 movies. Leave cinematics off when dumping a texture pack or checking the original presentation. The video filter has no files of its own to install.
+
 ## Why this project
 
 Andrei asked whether a recomp of Star Wars: Demolition existed. One exists for the **PlayStation** version (GTTeancum's, on RecompOne), but nobody had done the **Dreamcast** version, which he considers the better one. His goals: online PC multiplayer with modern netcode, HD texture packs, and general quality of life including mouse and keyboard play. The repository is public. The licence is the OpenOutwars arrangement: Apache-2.0 plus the AI Attribution Addendum, with the AI collaborators credited in `NOTICE`.

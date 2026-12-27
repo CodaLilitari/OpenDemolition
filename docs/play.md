@@ -67,15 +67,32 @@ Open **Setup → Enhancements** and select any combination. Choose **Done**, the
 | Preload textures | Add `--preload-textures` | Tap the same control again for **Preload**. Wait at the progress bar to put up to 2 GiB of images and mipmaps in video memory before the first frame. Press **Esc** to stream the rest. |
 | Anti-aliasing | `--msaa 4` | Smooth polygon boundaries. 0, 2, 4 and 8 are accepted. |
 | Final picture | `--hd-picture` | Filter the completed image as it fits the window, including corner smoothing at 1:1 and clamped cubic enlargement. The internal render and the game's readback stay separate. |
+| HD cinematics | `--hd-cinematics` or `--4k-cinematics` | Cycle through Off, 1080p and 2160p. Reconstruct the movie before the game draws its text and other overlays. |
 | HD audio | `--hd-audio` | Use the [enhanced mixer](sound.md#optional-hd-audio) for effects, voices, movies and disc music. |
 | Pan and level | `--ramp 2` | Smooth abrupt changes to already sounding voices over 2 ms. Starts, stops and game timing are unchanged. |
 | Preload CHD | `--preload-chd` | Allow extra startup time and RAM equal to the compressed CHD size to avoid in-game reads of that file. The cap is 1 GiB or an eighth of RAM, whichever is less. GDI and unavailable caches use normal reads. |
 
 With HD audio, preloading either the CHD or textures also adds 33 ms to the queue target to accommodate loading pauses. Leave both preload options off for lower latency. On Windows preloading also reads the player's own code pages at startup. It cannot prevent every pause on a busy machine.
 
-The equivalent switches to override settings from `options.txt` are `--no-textures --no-preload-textures --msaa 0 --no-hd-picture --no-hd-audio --ramp 0 --no-preload-chd`. Use `last-run.log` to check the renderer, sound device and queue, pack reads and CHD cache.
+The equivalent switches to override settings from `options.txt` are `--no-textures --no-preload-textures --msaa 0 --no-hd-picture --no-hd-cinematics --no-hd-audio --ramp 0 --no-preload-chd`. Use `last-run.log` to check the renderer, sound device and queue, pack reads and CHD cache.
 
 For comparisons, `--present-shot 4360=window.ppm` captures the back buffer before swap at vertical blank 4,360. F12 also captures that view with HD picture enabled. `--shot 3500=render.ppm` still captures the internal render at request 3,500. Those two counters advance differently. Use `--wait-for-textures` for fixed captures so the first use of every replacement waits for its file. Leave that switch out for ordinary play.
+
+### HD cinematics
+
+The three logos, introduction, ten victories and ten defeats on the US V1.001 disc use 320-pixel-wide Sofdec movies. No movie pack, video encoder or extra media files are needed. The game still chooses the frames, draws the rectangle, controls skipping and plays the sound. Its separate slogan below the smaller Luxoflux picture stays separate. The opening crawl and any encoded black bars are part of the original frames.
+
+Start with **1080p** and a 3× or 4× render scale. **2160p** is a finer sampling option for a high-resolution display. The settings specify the height of the reconstructed movie texture. The internal render scale and the window still limit visible detail. Neither setting recovers detail absent from the source. The filter takes precedence over texture-pack entries made from individual movie frames. It works with or without **Final picture** and **HD audio**.
+
+While the game plays a movie, the [renderer](../katana-recomp/runtime/play/kr_cinema_gl.h) reconstructs the colour from the original luma and chroma, softens weak block edges and limits sharpening near high-contrast text. A small amount of the preceding frame is used only in stable areas. On exit, the log counts movie draws and fresh reconstructions separately because frames repeat. If the shader or its buffers are unavailable the player keeps the regular texture path. Use `--no-hd-cinematics` to override either mode.
+
+#### Checking the movie filter
+
+For the Windows US V1.001 comparison, leave `KR_MAPLE_SCRIPT` unset and use the same disc and replacement pack for three launches. Keep `--no-vsync --mute --unthrottled --frames 15030 --fullscreen --scale 4 --msaa 4 --preload-textures --hd-picture` fixed. Change only the movie setting. Give each run a separate `KR_STATE_HASHES` file and its own capture names, for example `--present-shot 1210=logo.ppm --present-shot 4770=crawl.ppm --present-shot 15020=title.ppm`. Sample 1,733 also checks the text below the Luxoflux movie. Keep captures outside the checkout. Test real-time audio without capture switches because writing large images can interrupt playback.
+
+On the RTX 5070 Ti, the standard player matched all 15,029 checkpoints across Off, 1080p and 2160p. The two filtered runs each counted 14,381 movie draws and 6,253 reconstructions. The 14 movie captures changed, while the separate slogan and the title screen stayed identical. Across those 14 views the enhanced modes differed by 0.107 of 255 per channel on average within the 4:3 picture.
+
+Separate test copies called the game's two ending lists after the introduction. In both editions, Off and 1080p matched at all 38,199 checkpoints and all 30,559,846 stereo frames of the 48 kHz mix before device output. The standard and native editions presented 15,355 and 17,752 movie image changes respectively. Those counts also matched the visible source bytes measured in the respective earlier players. Compare each edition to its own baseline.
 
 ### Windows comparison
 

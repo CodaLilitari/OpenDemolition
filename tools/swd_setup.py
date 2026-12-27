@@ -50,6 +50,8 @@ def enhancements(home):
     result = {name: True for name in ("picture", "audio", "ramp", "preload") if saved.get(name) is True}
     if type(saved.get("msaa")) is int and saved["msaa"] in (2, 4, 8):
         result["msaa"] = saved["msaa"]
+    if type(saved.get("cinematics")) is int and saved["cinematics"] in (1080, 2160):
+        result["cinematics"] = saved["cinematics"]
     path = saved.get("pack")
     if isinstance(path, str) and "\x00" not in path and Path(path).is_absolute() and Path(path).name:
         result["pack"] = path
@@ -71,6 +73,8 @@ def enhancement_args(options):
         args.extend(["--msaa", str(options["msaa"])])
     if options.get("picture"):
         args.append("--hd-picture")
+    if options.get("cinematics") in (1080, 2160):
+        args.append("--4k-cinematics" if options["cinematics"] == 2160 else "--hd-cinematics")
     if options.get("audio"):
         args.append("--hd-audio")
     if options.get("ramp"):
@@ -84,7 +88,7 @@ def check_player(player, options):
     """Existing players are reused by setup. Some share a version with newer builds."""
     flags = [arg.encode("ascii") + b"\0" for arg in enhancement_args(options)
              if arg in ("--hd-audio", "--hd-picture", "--msaa", "--textures", "--ramp", "--preload-chd",
-                        "--preload-textures")]
+                        "--preload-textures", "--hd-cinematics", "--4k-cinematics")]
     if not flags:
         return
     with player.open("rb") as f:
@@ -265,13 +269,15 @@ class Setup:
                     pack, "Choose a pack folder", self.pick_pack)
         y = first + (82 if self.compact else 96)
         base = self.height - (59 if self.compact else 74)
-        step = (base - y - 26) // 5
         rows = (("textures", "Use texture pack", "Off, stream during play or preload"),
                 ("picture", "Final picture", "Smooth edges and fit the window"),
+                ("cinematics", "HD cinematics", "Movie filter at 1080p or 2160p"),
                 ("msaa", "Anti-aliasing", "Smooth polygon edges"),
                 ("audio", "HD audio", "48 kHz stereo with peak protection"),
                 ("ramp", "Pan and level", "Soften jumps over 2 ms"),
                 ("preload", "Preload CHD", "Fewer disc reads, uses up to 1 GiB RAM"))
+        step = (base - y - 26) // (len(rows) - 1)
+        half = min(14, step // 2 - 2)
         for i, (key, label, note) in enumerate(rows):
             mid = y + step*i
             value = self.options.get(key)
@@ -281,8 +287,10 @@ class Setup:
                 note = "Folder missing. Using originals."
             self.text(x, mid, label, 16, WHITE, True)
             self.text(x+183, mid, note, 14, MUTED, limit=right-x-294)
-            self.target(key, right-94, mid-14, 94, 28, lambda k=key: self.change(k), selected=bool(value))
+            self.target(key, right-94, mid-half, 94, 2*half, lambda k=key: self.change(k), selected=bool(value))
             text = f"{value}×" if value and key == "msaa" else "On" if value else "Off"
+            if key == "cinematics" and value:
+                text = f"{value}p"
             if key == "textures" and value:
                 text = "Preload" if self.options.get("resident") else "Stream"
             self.text(right-47, mid, text, 15, GOLD if value else SOFT, True, "center")
@@ -303,6 +311,8 @@ class Setup:
                 key = "resident"
         if key == "msaa":
             value = {0: 2, 2: 4, 4: 8, 8: 0}[self.options.get(key, 0)]
+        elif key == "cinematics":
+            value = {0: 1080, 1080: 2160, 2160: 0}[self.options.get(key, 0)]
         else:
             value = not self.options.get(key)
         if value:

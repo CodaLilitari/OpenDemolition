@@ -38,6 +38,26 @@ class Preferences(unittest.TestCase):
                                                     "--scale", "3", "--fullscreen"])
             self.assertEqual(run.call_args.kwargs["cwd"], player)
 
+    def test_movie_resolution_and_player_compatibility(self):
+        with tempfile.TemporaryDirectory() as folder:
+            home = Path(folder)
+            exe = gui.installer.player_path(home)
+            exe.write_bytes(b"old\0--hd-picture\0--hd-cinematics\0--4k-cinematics-other\0")
+            for value, flag in [(1080, "--hd-cinematics"), (2160, "--4k-cinematics")]:
+                gui.updates.activate(home, home, 2, False, None, None, dict(cinematics=value))
+                opts = gui.enhancements(home)
+                self.assertEqual(opts, {"cinematics": value})
+                self.assertEqual(gui.enhancement_args(opts), [flag])
+                if value == 2160:
+                    with self.assertRaises(OSError):
+                        gui.check_player(exe, opts)
+                    with exe.open("ab") as handle:
+                        handle.write(b"--4k-cinematics\0")
+                gui.check_player(exe, opts)
+            for invalid in ("2160", 1080.0, True, None, 0, 720, 4320, [1080]):
+                gui.updates.activate(home, home, 2, False, None, None, dict(cinematics=invalid))
+                self.assertEqual(gui.enhancements(home), {})
+
     def test_optional_controls_are_independent_and_persist(self):
         with tempfile.TemporaryDirectory() as folder:
             home = Path(folder)
@@ -162,6 +182,9 @@ class SetupWindow(unittest.TestCase):
         for value in (2, 4, 8, 0):
             key("msaa", "space")
             self.assertEqual(view.options.get("msaa", 0), value)
+        for value in (1080, 2160, 0):
+            key("cinematics", "space")
+            self.assertEqual(view.options.get("cinematics", 0), value)
         key("audio")
         key("picture")
         key("ramp")

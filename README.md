@@ -6,7 +6,7 @@ OpenDemolition brings **Star Wars: Demolition** (Dreamcast, 2000) to PC. The gra
 
 ## Start playing
 
-**In this source branch**, open **Setup → Enhancements** to choose a texture pack, anti-aliasing, final-picture filtering, 48 kHz audio, smoother pan and level changes, or CHD preloading. [Settings and capture guide](docs/play.md#optional-enhancements) · [How the audio works](docs/sound.md#optional-hd-audio). The released v0.4.0 player predates these controls. Keep the game and any texture packs local.
+**In this source branch**, open **Setup → Enhancements** to choose a texture pack, anti-aliasing, final-picture filtering, [HD cinematics](docs/play.md#hd-cinematics), 48 kHz audio, smoother pan and level changes, or CHD preloading. [Settings and capture guide](docs/play.md#optional-enhancements) · [How the audio works](docs/sound.md#optional-hd-audio). The released v0.4.0 player predates these controls. Keep the game and any texture packs local.
 
 **[Download OpenDemolition v0.4.0](https://github.com/CodaLilitari/OpenDemolition/releases/download/v0.4.0/OpenDemolition-v0.4.0-source.zip)** | [Latest release](https://github.com/CodaLilitari/OpenDemolition/releases/latest) | [Illustrated setup guide](docs/play.md#one-time-setup)
 
