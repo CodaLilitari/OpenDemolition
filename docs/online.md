@@ -2,6 +2,8 @@
 
 [Host and join in the game](../README.md#play-online) · [Español](README.es.md) · [Português do Brasil](README.pt-BR.md) · [Français](README.fr.md)
 
+**Use matching native builds.** The standalone player checks the game, program and port revision before starting. A recompiled or mixed player cannot join its sessions. The compatibility notes for numbered releases below describe those earlier builds.
+
 Two to four players see the same split screen. Each computer runs the game from its own US V1.001 image and sends controller input to the others. OpenDemolition supports direct connections from v0.3.0 on. There is no public room browser.
 
 ![The Windows host's split screen on Tatooine, with Boba Fett on the right](screenshots/online-windows.jpg)

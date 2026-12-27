@@ -1,6 +1,6 @@
 # OpenDemolition roadmap
 
-[OpenDemolition](../README.md) targets a native PC build of the Dreamcast release. The current [headless tests](startup.md) reach all eight level loops, and the game [runs in a window](play.md) with live input and [sound](sound.md). **On 14 December Andrei decided that the approach below stands**: what boots today, with the libraries recompiled over device models, is the baseline, and the work now is [replacing the libraries natively](library-boundary.md). **On 18 December he set the end state explicitly**: this becomes a true port, not merely a recompilation — the recompiled game code is itself replaced, function by function, with readable native source (see [End state](#end-state-a-true-port)). The [v0.2.0 launcher](play.md#one-time-setup) builds a player from a disc image. The [Windows GPU checks](agent.md#verified-behavior) reached all eight arenas. [Mouse and keyboard controls](controls.md), [texture packs](play.md#texture-packs) and [online play](online.md) are available for testing. Complete matches and two-PC sessions still need verification.
+[OpenDemolition](../README.md) builds a [native C player](native.md) by default. This roadmap records the route from the first recompiled baseline to that player. The existing releases and the current source branch have different build paths.
 
 **The approach** (agreed 9 December 2026) is [katana-recomp](https://github.com/CodaLilitari/katana-recomp)'s design ([architecture](https://github.com/CodaLilitari/katana-recomp/blob/main/docs/architecture.md)): recompile Luxoflux's game code ahead of time, replace the SDK libraries the game calls (Shinobi 1.68, Kamui2, CRI ADX/ADXF and Sofdec) with native code, and handle hardware at register level only where the game's own code touches it directly. Recompilation is how the game is brought up and how every replacement is checked; it is not where the project stops. The generic work happens in katana-recomp, which this repository uses as a submodule; this repository holds what is specific to Demolition.
 
@@ -60,7 +60,7 @@
 - [x] Releases for Windows and Linux that build the player from the player's own disc ([v0.1.0 to v0.4.0](https://github.com/CodaLilitari/OpenDemolition/releases), 19 to 22 December)
 - [x] A release that builds with GCC on Linux, the usual compiler there (v0.3.1)
 - [x] The newest controller reading in the player that setup builds, with no press lost, and agreed between two players online (v0.4.0)
-- [ ] The native file and save libraries in the player that setup builds
+- [x] Native file and save libraries in a fresh build from this branch’s setup window.
 
 ## Phase 3: quality of life
 
@@ -102,7 +102,7 @@
 
 Set by Andrei on 18 December 2026. A recompilation with native libraries is the road, not the destination. The destination is a true port: Luxoflux's game logic as readable native source that a person can maintain, extend and fix — with no generated recompiled code and no Dreamcast device models in the shipping build. The disc still supplies the game's data; the code that runs is ours.
 
-How it gets there, in order:
+The steps below describe the code in this branch. Publication and cross-platform checks are separate milestones.
 
 - [x] **Begin.** The tools, the way a routine in C takes a recompiled one's place, and the first 17 routines: the ground of an arena (22 December 2026, [port.md](port.md)).
 - [x] **Drawing.** Everything the game draws during a match: ground, water, roads, sky, fog, models, what can be seen through, pictures and text, with the maths under it. 147 routines, 10.4% of the code (22 December 2026).
@@ -112,9 +112,9 @@ How it gets there, in order:
 - [x] **All of the game's own code.** Loading an arena, films and music, the menus with all their pages, and the loop around everything. 1,114 routines, everything that anything in the program leads to (23 December 2026).
 - [x] **Name and map the game code.** Every routine is on [a list](../symbols/swd_us_v1.001-routines.csv) with its size. What each one does, and what the data it works on is, stands in [`port/`](../port), a file for each part of the game ([port.md](port.md)).
 - [x] **Replace game functions natively, family by family.** Each one stands where the recompiled code stood and was checked against it: same inputs, same observable behaviour, frame fingerprints agreeing.
-- [ ] **The libraries under it.** What the C still calls in recompiled code is Sega's and CRI's: 73 functions with hardware behind them, and the plain ones around those ([library-boundary.md](library-boundary.md)).
+- [x] **The libraries.** All [179 game-facing entries](libraries.md) have C replacements, including the system services, disc, video, sound, input and save functions.
 - [x] **Track coverage honestly.** A running count of game functions (and, where it can be measured, executed instructions) that are native versus still recompiled, published in the docs the way the library boundary is. "True port" is a claim this number has to earn. `python3 -B tools/swd_port.py coverage` counts, and [port.md](port.md) has the number.
 - [ ] **Matching decompilation where it helps.** Readable C that compiles back to the original bytes is the strongest evidence a replacement means what the original meant. It needs the exact original compiler (the GCC version question in phase 0 matters here), and decompiled code is derived from the game, so that track lives in a separate repository; public or private is Andrei's call. Where matching is impractical, behaviour-verified native reimplementation against the baseline is the standard — the goal is a maintainable port, not byte identity for its own sake.
-- [ ] **Retire the scaffolding.** When coverage is complete, the recompiler and the device models leave the shipping build. They remain in the toolkit as the reference and the regression oracle, the way the baseline does today — checked against, no longer shipped.
+- [x] **Separate the players.** The [default build](native.md) excludes the recompiler, generated game code and the old device, sound-register and BIOS translation units. A separate [reference build](play.md#recompiled-reference) remains available for comparison.
 
 The libraries need none of this: they are replaced, not decompiled. This phase is about the game's own code, and it is deliberately last — every earlier phase makes it safer, because each one shrinks what the native game code has to talk to and sharpens the reference it is checked against.

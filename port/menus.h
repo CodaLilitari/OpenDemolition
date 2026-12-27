@@ -70,6 +70,10 @@ void swd_plan_tournament(kr_ctx *c, uint32_t vehicle, uint32_t together);
 
 /* Until a match is chosen. Returns 0 if there is to be none. */
 uint32_t swd_run_menus(kr_ctx *c);
+/* The two frames and the page loop are also the way back into a saved menu. */
+enum { MENU_FRAME = 1060, PAGE_FRAME = 1064 };
+#define SAVED_PAGE 0x8C06A4A6u
+uint32_t swd_resume_menus(kr_ctx *c);
 
 /* They are a room with a few figures in it, and each page is a screen of light that hangs there: an object (objects.h) that shows
  * itself when it is told IS_DRAWN and looks at the controllers at every TICK. What it hangs on is told what has been chosen, with

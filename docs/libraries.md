@@ -1,8 +1,8 @@
 # The libraries in C
 
-On `main`, the [game’s own code](port.md) is in C and the libraries are still recompiled. The experimental `native` branch replaces those libraries. The [boundary page](library-boundary.md) has the survey. [Katana’s port tools](https://github.com/CodaLilitari/katana-recomp/blob/native/docs/port.md#the-libraries) use `PORT` at a routine’s address and compare whole runs frame by frame.
+The [game’s own code](port.md) and its library calls are C in this branch’s [default player](native.md). The [boundary page](library-boundary.md) has the survey. [Katana’s port tools](https://github.com/CodaLilitari/katana-recomp/blob/native/docs/port.md#the-libraries) still compare routines and whole runs against a recompiled baseline.
 
-The game calls [179 library routines](../symbols/swd_us_v1.001-library.csv), some through a pointer. **Since 23 December 2026 all of them are in C.** The console’s startup code at `0x8C010000` and the controller reader at `0x8C04D820` still use generated code in the comparison. The player substitutes [`native/swd_pad.c`](../native/swd_pad.c) for the latter. The [remaining work](#what-is-left) includes removing that build dependency.
+The game calls [179 library routines](../symbols/swd_us_v1.001-library.csv), some through pointers. They have been in C since 23 December 2026. The earlier comparison build retained generated startup code and the old controller reader. The native player has a [C entry](../native/swd_program.c) and [two C controller policies](../native/swd_pad.c).
 
 | File | Stands for | Works with |
 | --- | --- | --- |
@@ -94,13 +94,13 @@ Windows Clang 20.1.8 reached all 780 safe points in `retry` and repeated 688 of 
 
 ## Player
 
-The [installer](../tools/swd_install.py) and [bundle builder](../tools/swd_bundle_play.py) pass the [wait list](../native/waits-us-v1.001.txt), frame clock and patience limit to Katana. The compiled clock, limit and set of loop addresses contribute to the identity checked at connection time. The frame clock also has its own `KR_NET_MACHINE`. Even a two-player connection must reject the other clock before negotiating the port.
+The [installer](../tools/swd_install.py) and [bundle builder](../tools/swd_bundle_play.py) now request Katana’s standalone target. The wait list below belongs to comparisons with generated code. Native online identity includes the frame clock, patience limit, callback addresses, program revision and disc data identity. It cannot negotiate a fallback to an older engine.
 
-On Windows with Clang 20.1.8 and a GeForce RTX 5070 Ti, the corrected player repeated 2,808 frames in 351 rewinds with `--rollback-check 8 --frames 360`. All 11 periodic comparisons matched. A separate 6,600-frame solo run drew all 5,839 render requests. Local connections between the main and frame-clock players were refused in both directions with the message `the host plays another build`. Neither guest reached a game frame.
+**Earlier mixed build.** On Windows with Clang 20.1.8 and a GeForce RTX 5070 Ti, the corrected player repeated 2,808 frames in 351 rewinds with `--rollback-check 8 --frames 360`. All 11 periodic comparisons matched. A separate 6,600-frame solo run drew all 5,839 render requests. Local connections between the main and frame-clock players were refused in both directions with the message `the host plays another build`. Neither guest reached a game frame.
 
 ## What is left
 
-1. Run fresh comparisons at port revision `013a76bb`. Thirteen paired runs and the 12 memory-unit cases were checked before the decoder change. Use the new binary for all 94 cases without memory units, the separate 12 file comparisons, and the 94 rewind checks. Repeat the Windows two-, three- and four-player matches with both film rollback and capture fixes.
-2. Check the player on macOS and between machines. Keep the experimental clock separate from releases.
-3. Finish the controller reader and startup path for a build that needs only program data from the player’s own disc at run time.
+1. See the [standalone verification record](native.md#verification) for the new Windows checks. Keep comparisons against the previous frame-clock player separate from direct comparisons with recompiled SDK code.
+2. Check the player on macOS and between physically separate machines.
+3. Extend paired checks to more late-game transitions and manual save points. Preserve the distinct identity of the frame clock.
 4. Once the reference checks are complete, decide which delays to keep. Candidates include the wait before films, drawing a frame late, reading the sound driver at startup, the two initial blanks and cutting off the last piece of a spoken line.

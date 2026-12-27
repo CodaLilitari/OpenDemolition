@@ -2,6 +2,8 @@
 
 **[Jeu en ligne](#jouer-à-deux-en-réseau)** · [English](../README.md) · [Télécharger la version 0.4.0](https://github.com/CodaLilitari/OpenDemolition/releases/download/v0.4.0/OpenDemolition-v0.4.0-source.zip) · [Dernière version](https://github.com/CodaLilitari/OpenDemolition/releases/latest) · [Installation](play.md) · [Commandes](controls.md)
 
+**Version native.** Cette branche compile par défaut [le jeu en C](native.md). Avec les sources complètes et le sous-module Katana, ouvrez `Setup.pyw` et choisissez un dossier d’installation vide. La [version recompilée de référence](play.md#recompiled-reference) se construit séparément. En réseau, tous les joueurs doivent utiliser la même version native. Les instructions de téléchargement ci-dessous concernent la version précédente, v0.4.0.
+
 Pour jouer à **Star Wars: Demolition** sur PC, il vous faut votre propre image du disque Dreamcast **US V1.001** au format CHD ou GDI.
 
 ## Préparer la première partie

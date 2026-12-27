@@ -90,14 +90,18 @@ def until_they_end():
         # High Stakes to the end, with a stake for the next match, and without another one
         "stakes2": (9800, and_then(one_player(2, arena=1, craft=1, last=0), presses((6400, A), (6500, LEFT), (6540, LEFT)),
                                    ["6600:0080", "6700:0000"], presses((6740, A)))),
-        "stakes3": (7500, and_then(one_player(2, arena=0, craft=2, last=0), presses((6400, Y))), "4700 8c080720([8c20c150]);"),
+        # On the frame clock the CPU has picked the AT-ST (2). Picking it too leaves both
+        # at the selection screen. Never pass a missing player to the wreck routine.
+        "stakes3": (7500, and_then(one_player(2, arena=0, craft=0, last=0), presses((6400, Y))),
+                    "4700 [8c20c150]; 4700 [8c20c150] ? 8c080720([8c20c150]);"),
         # Two of them bet on it before and after: the second one's vehicle is wrecked. A line is put into the text of the results.
         "stakes4": (8400, and_then(together(2, 3, arena=1, seed=720, last=5000), presses(
             (6400, A), (6500, RIGHT), (6540, LEFT), (6580, RIGHT), (6700, A), (7400, A)),
             of_port_b(presses((6520, RIGHT), (6720, A)))),
-            "4700 8c080720([8c20c154]); 5400 8c1e8810 = 20200214;"),
+            "4700 [8c20c154]; 4700 [8c20c154] ? 8c080720([8c20c154]); 5400 8c1e8810 = 20200214;"),
         # His vehicle is wrecked, he does not want another try, and then the main menu has the last match once more, with X.
-        "replays": (9000, and_then(one_player(0, arena=1, craft=3, last=0), presses((6400, Y), (7100, X))), "4700 8c080720([8c20c150]);"),
+        "replays": (9000, and_then(one_player(0, arena=1, craft=3, last=0), presses((6400, Y), (7100, X))),
+                    "4700 [8c20c150]; 4700 [8c20c150] ? 8c080720([8c20c150]);"),
     }
 
 

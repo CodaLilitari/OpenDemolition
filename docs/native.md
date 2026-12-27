@@ -1,0 +1,79 @@
+# Native player
+
+A fresh build of OpenDemolition starts in C. Follow [Build and run](play.md#build-and-run) or use `Setup.pyw` with your own US V1.001 image. An existing launcher can remember an older installation. Choose a new folder for a side-by-side installation. Keep the image available when you play.
+
+| | Default player | [Recompiled reference](play.md#recompiled-reference) |
+| --- | --- | --- |
+| Build input | C source and callback lists | C runtime and the verified original executable |
+| Startup | [`swd_boot`](../native/swd_program.c) calls the C game | Original entry translated by Katana |
+| Calls from the game | C functions and a fixed address-to-function table | Translated game and SDK routines |
+| Timing | Frame clock | Instruction clock |
+| Offline quick save | `quick-native.state` | `quick.state` |
+| Purpose | Regular play, enhancements and compatible multiplayer | A separate local comparison with the game's original routines |
+
+Both require your disc data. The two programs share host services, including the renderer and mixer. The reference is a recompiled PC build, so a difference from it calls for investigation. It cannot by itself establish what happened on a physical Dreamcast.
+
+## What runs
+
+1. [The builder](../tools/swd_build.py) compiles [the game](../port/), [its entry and input code](../native/) and [Katana's native services](../katana-recomp/docs/standalone.md). It generates a sorted list of C callback bindings from CSV. No game executable, SH-4 translator or boot-file analysis is needed to compile it. Setup additionally checks the image before installing.
+2. At play time the host checks the size and SHA-256 of `1ST_READ.BIN` and places its contents at the original data addresses. The game still uses constants, tables, initialized globals and numeric pointers in that layout. The player never fetches instructions from it. Keeping the data together avoids guessing which bytes an uncommon path may read.
+3. C sets up the game, handles input, advances the world and produces the drawing and sound requests. [The frame service](../katana-recomp/runtime/standalone/kr_frame.c) delivers display timing directly. [The callback table](../katana-recomp/runtime/standalone/kr_bindings.c) accepts only registered C targets. An unknown target stops with a diagnostic. There is no switch to a translated routine mid-game. `--no-port` is an error in this build.
+4. The optional [picture, texture, movie and sound settings](play.md) work inside the primary player. Keeping the original presentation does not change which program runs.
+
+[The map](port.md) accounts for 1,114 reachable game routines, 1,113 under `port/` and the controller reader in [`swd_pad.c`](../native/swd_pad.c). [The library inventory](libraries.md) covers 179 entry points. The callback table also has bindings for other entry points, so its size is a different count. The map lists 345 routines outside the reachable set. We do not claim to have rewritten every byte on the disc or identified every possible rare path. Some C routines deliberately retain console-style memory, register and stack conventions for compatibility.
+
+## Saves and online play
+
+Use the game's VMU save menu to carry progress between installations. Back up saved games before transferring them. Keep each player's state directory separate. Earlier `quick.state` files need the matching older build.
+
+For F5, C can save a menu page, the prompt before a match, or the match loop. If the player is still loading, the request waits for a supported point. F9 or `--load-state` reconstructs that loop and checks the saved stack position. The file includes the last displayed picture so a prompt can stay visible while the game waits without drawing. A resolution change scales this picture until a fresh draw. See [save states](state.md).
+
+[Online play](online.md) uses short-lived, in-process checkpoints for rollback. These can also resume mid-call. They exclude the saved display image and cannot be exchanged as files. Use the same native build on each computer. The network handshake checks program identity before play.
+
+## Verification
+
+On Windows x64 with Clang, the default player built in a separate tree containing only the required C sources, headers, data tables and build helpers. The disc, translator, translated code, BIOS, console device dispatcher and AICA command emulator were absent from that tree. The player linked from 147 object files with 1,312 C bindings and zero translated game functions. A separate reference build had 4,480 translated functions and none of the C game overrides.
+
+The closest control for removing the translator is the preceding **mixed** player, OpenDemolition `3704038` with Katana `d0e78ca`. It used the same C game and frame clock with the older dispatcher.
+
+The Windows headless comparison covered [106 cases](../tools/swd_port.py). The 74 input cases and 32 [scripted cases](../tools/port_calls.py) matched on 666,593 timed render records, 560,839,542 stereo frames and 13 VMU images. The render comparison included geometry, palette and texture probes. For the scripted cases, both builds used the same [test driver](../katana-recomp/tools/port/check.c). Its 12,252 completed actions had the same results. One further action asked the game to exit. The two exit cases compared the recorded samples before WAV finalization. The tests used data tracks, with full CD audio checked separately. The original diagnostics remain, including two reports at `0x8C05B902` in `hunt7` when no voice was available.
+
+The playable build matched 14 sampled GPU pictures in `steer`. File saves requested at frames 745, 3,660 and 4,140 resumed a menu, a pre-match prompt and a match. The prompt request waited until 3,678. Across the three reloads 22 sampled pictures and 5,414 subsequent game, host and timing records matched. The first record after loading describes the point inside the loop. F5/F9 matched a separate process loading the same file, including that first record. A picture saved at 1× also survived a reload at 2× until the next draw. Each edition rejected the other's file without modifying it.
+
+The separate rollback comparison is **26 of 94 cases complete** at this checkpoint. The 21 standard scripts plus `battle1`, `battle4`, `battle4b`, `battle6` and `battle7` produced the same 135,430 state records with and without `KR_STATE_REWIND=9:8`. The [headless runner](../katana-recomp/runtime/src/kr_headless.c) replayed 120,256 safe points and `KR_STATE_VERIFY_PAGES=1` reported no unmarked writes. The interrupted `battle2` run is excluded. The 12 cases with external memory cards stay outside this comparison.
+
+The Windows [multiplayer tests](online.md) used separate players on the same computer. Two players agreed for 6,200 shared records, both with and without added network delay. The three- and four-player runs each agreed for 6,598 shared records. Within each run all players produced the same sampled picture. The first three-player test ended before the requested picture, so the three- and four-player tests used 6,600 refreshes. Pairing the native build with the recompiled reference in either host role, or with the previous mixed build, stopped at the handshake. A local test does not measure internet play.
+
+The [native frame clock](../katana-recomp/runtime/standalone/kr_frame.c) also advances the mixer between voice commands. Waiting for a command could deliver several seconds of sound during one loading frame even when the finished audio file had the right samples. [Katana's clock test](../katana-recomp/tests/test_standalone.c) now checks sample delivery at each display interval.
+
+The playable build completed the steering test with the original presentation, saved preferences and HD settings. No run dropped late sound. A separate test build measured the mix and SDL's WASAPI output, then silenced its own output. The saved and HD steering runs each restarted the audio queue once at frame 3,061, during 10.3 seconds of silence in the mix. The original presentation with disc preloading also restarted at frame 622, extending a 67 ms pause to 128 ms at SDL. The HD opening run had no restarts. Counting digital silence of at least 18 ms cannot detect every audible glitch.
+
+A Windows test route played the four opening movies and called both lists of ten endings. At 1080p the native player and mixed C control matched at all 36,837 movie draws, including 17,752 changes in the decoded picture. The 30,559,846 stereo frames at 48 kHz also matched. In the production players, 15 sampled 3840 × 2160 pictures agreed, with four more checks against an earlier test of the frame clock. The [standard player](play.md#optional-enhancements) from `18f4c0c` used the earlier film library and timing. Its 15,355 visible picture changes and different frame contents predate the standalone port. An equal render number does not guarantee the same movie picture.
+
+For local checks without disc data, run these from the source root.
+
+```sh
+python -B tools/swd_port.py table --check
+python -B tools/swd_port.py coverage
+python -B -m unittest discover -s tests -p test_swd_build.py
+python -B -m unittest discover -s tests -p test_check_native.py
+python -B -m unittest discover -s katana-recomp/tests -p test_standalone.py
+python -B katana-recomp/tools/test_runtime.py
+```
+
+### Check the native game with your own disc
+
+Use a new work directory outside the checkout. Replace `PATH_TO/kr_headless` with the path the build printed. The program has an `.exe` suffix on Windows.
+
+```sh
+python -B tools/swd_build.py --headless --scratch ../dc-work/native-tests
+python -B tools/check_native.py PATH_TO/kr_headless ../dc-work/game.chd --scratch ../dc-work/checks
+python -B tools/check_native.py PATH_TO/kr_headless ../dc-work/game.chd --scratch ../dc-work/checks --suite all
+python -B tools/check_native.py PATH_TO/kr_headless ../dc-work/game.chd --scratch ../dc-work/checks --suite all --audio hd
+```
+
+The [checker](../tools/check_native.py) starts with `logos`, `shell` and `steer`. Use `--case hoth` for one case or `--suite all` for all 21 [controller scripts](../tools/check_startup.py). It runs one process at a time and removes its temporary picture list and WAV after each case. No extracted boot file, generated translation or prior build is required.
+
+The [recordings](../data/native-us-v1.001.json) contain SHA-256 digests from the preceding mixed build on Windows x64. For each case, `pictures` covers the timed render log including geometry, palette and texture probes (`KR_PICTURES_TEXTURES=400000-800000`, LF line endings). It does not measure displayed pixels. The other two values cover complete stereo WAVs before device playback. Standard uses 44.1 kHz with no ramps. HD uses 48 kHz and an 88-sample ramp at the mixer input. These runs used all 15 tracks of the US V1.001 image. A different CD audio offset can change the audio digest. Use `--audio off` to isolate a picture comparison. Check any difference before changing a reference.
+
+The [earlier comparison tools](port.md) still need a boot file for their translated side. Use separate scratch folders for [the two builds](play.md#build-and-run). Keep your disc, extracted files, generated code, captures and saves outside the source tree.

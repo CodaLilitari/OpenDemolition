@@ -1,5 +1,7 @@
 # Save states
 
+The standalone build saves at [named C checkpoints](native.md#saves-and-online-play). It uses a separate version tag and stores the resolved picture in disk saves only. The historical checks below were made with earlier builds.
+
 Online play starts here. Both kinds of netcode Andrei asked for need the whole machine as a value: lockstep play compares it between the players every frame, and rollback goes back to it and plays the frames again. Katana's runtime takes it at a **safe point** after each vertical blank, where nothing of the recompiled code is on the host's stack ([Katana's state.md](https://github.com/CodaLilitari/katana-recomp/blob/main/docs/state.md) has how and why). This page is what that does with Demolition.
 
 ## Checked on 15 December 2026

@@ -1,12 +1,14 @@
 # Play it in a window
 
+**This branch builds OpenDemolition in C.** The link below is for the earlier release. It does not include this branch’s native player or optional enhancements.
+
 **[Download v0.4.0 with the graphical launcher](https://github.com/CodaLilitari/OpenDemolition/releases/download/v0.4.0/OpenDemolition-v0.4.0-source.zip)** | [Latest release](https://github.com/CodaLilitari/OpenDemolition/releases/latest) | [Controls](controls.md) | [Host or join a match](../README.md#play-online) | [Saves](saves.md) | [Updates](#updates)
 
-Use the one-time setup window to build the player from your US V1.001 disc. [Katana](https://github.com/CodaLilitari/katana-recomp/blob/main/docs/play.md) translates the game's executable on your machine. Keep your disc files, generated code and player private. The [manual build](#build-and-run) is for developers.
+Use the one-time setup window to check your US V1.001 disc and build the [native player](native.md). Keep the disc image available for the game’s data. The [optional recompiled build](#recompiled-reference) is a separate executable.
 
 ## One-time setup
 
-Download and extract [the complete v0.4.0 bundle](https://github.com/CodaLilitari/OpenDemolition/releases/download/v0.4.0/OpenDemolition-v0.4.0-source.zip) or use a [recursive checkout](../README.md#bring-your-own-disc). Check that the folder contains both `OpenDemolition.pyw` and `katana-recomp/tools/play.py`. If you have the older v0.1.0 release, extract the new bundle into a fresh folder to get the launcher.
+Use this branch with its pinned Katana submodule, or the complete source bundle made from the pair. An automatic archive of just the game repository lacks Katana. Use a fresh player folder when switching from an older build. Setup reuses a working player in a folder it already owns.
 
 ### What you need
 
@@ -43,7 +45,7 @@ Choose **Done** to return to setup. Select **Set up & play** to apply your choic
 
 ### Play online
 
-Choose [Online](online.md#in-game-online-menu) below **Multi Player Games**, then **Host Game** or **Join Game**. A player on v0.2.0 or earlier needs to [update](#updates) first. Keep your disc image available. The game restarts to make the connection.
+Choose [Online](online.md#in-game-online-menu) below **Multi Player Games**, then **Host Game** or **Join Game**. All players need the same native build and game settings. Keep your disc image available. The game restarts to make the connection.
 
 ## Reopen setup
 
@@ -90,15 +92,17 @@ While the game plays a movie, the [renderer](../katana-recomp/runtime/play/kr_ci
 
 For the Windows US V1.001 comparison, leave `KR_MAPLE_SCRIPT` unset and use the same disc and replacement pack for three launches. Keep `--no-vsync --mute --unthrottled --frames 15030 --fullscreen --scale 4 --msaa 4 --preload-textures --hd-picture` fixed. Change only the movie setting. Give each run a separate `KR_STATE_HASHES` file and its own capture names, for example `--present-shot 1210=logo.ppm --present-shot 4770=crawl.ppm --present-shot 15020=title.ppm`. Sample 1,733 also checks the text below the Luxoflux movie. Keep captures outside the checkout. Test real-time audio without capture switches because writing large images can interrupt playback.
 
+The following comparison used OpenDemolition `18f4c0c` (standard) and `3704038` (mixed C) before the standalone player. For current results see the [native checks](native.md#verification).
+
 On the RTX 5070 Ti, the standard player matched all 15,029 checkpoints across Off, 1080p and 2160p. The two filtered runs each counted 14,381 movie draws and 6,253 reconstructions. The 14 movie captures changed, while the separate slogan and the title screen stayed identical. Across those 14 views the enhanced modes differed by 0.107 of 255 per channel on average within the 4:3 picture.
 
 Separate test copies called the game's two ending lists after the introduction. In both editions, Off and 1080p matched at all 38,199 checkpoints and all 30,559,846 stereo frames of the 48 kHz mix before device output. The standard and native editions presented 15,355 and 17,752 movie image changes respectively. Those counts also matched the visible source bytes measured in the respective earlier players. Compare each edition to its own baseline.
 
 ### Windows comparison
 
-**Experimental native port.** The 2× original and 4× HD runs of this branch matched each other at all 4,659 safe points. Each drew 3,824 requests and read back two frames in 4,660 video frames, with no dropped or unsupported geometry. On the native port with the revised 1,520-image pack, a separate 4,740-frame WASAPI test captured 7,913 stereo callbacks at 48 kHz, one start and zero late drops. That test silenced the game's output before it reached the speakers. An earlier disk-driver run with all 1,532 replacements dropped sound six times.
+**Earlier mixed C build (`3704038`).** The 2× original and 4× HD runs matched each other at all 4,659 safe points. Each drew 3,824 requests and read back two frames in 4,660 video frames with no dropped or unsupported geometry. With the revised 1,520-image pack, a separate 4,740-frame WASAPI test captured 7,913 stereo callbacks at 48 kHz, one start and zero late drops. That test silenced the game's output before it reached the speakers. An earlier disk-driver run with all 1,532 replacements dropped sound six times.
 
-**Windows reference branch.** The following measurements used the original game libraries and the same display controls. The two branches have different timing. Compare each to its own baseline.
+**Earlier standard build (`18f4c0c`).** The following measurements used the original game libraries and the same display controls. The two builds have different timing. Compare each to its own baseline.
 
 In the `steer` script on the RTX 5070 Ti, the full-screen 4× renderer with 4× MSAA presented 3840 × 2160 with the original aspect ratio. The final pass visibly affects diagonal edges and HUD contours. Comparing the same internal request (3,500) across runs with the pass off and on gave a maximum difference of one code value per channel. Use a window capture for checking the filter. The test pack held 1,532 replacements, about 1,554 MiB including mipmaps. With the whole pack preloaded, none of the 747 replacement draws reported over 4,740 frames had to start with the original. The count includes repeated use of the same image.
 
@@ -132,7 +136,7 @@ git -C katana-recomp archive --output=../../release/katana.tar HEAD
 python -B tools/swd_bundle.py ../release/game.tar ../release/katana.tar ../release/OpenDemolition-v0.4.0-source.zip
 ```
 
-The ZIP must match `VERSION.txt`. An installed release updates by calling the new bundle's `katana-recomp/tools/play.py` with its own older arguments. The ZIP places [a compatibility script](../tools/swd_bundle_play.py) there and preserves the original toolkit script as `katana_play.py` beside it. For the installers' calls only, the script adds what they leave out: whatever [`native/player.csv`](../native/player.csv) lists that they did not know of, and `--allow-warnings` for v0.2.0 and v0.3.0. That list says which of our own code goes into a player; add a table and its C file there to ship them. The [port](port.md) is not in the list, because installers up to v0.4.0's refuse files outside `native/` there; the script and the installer add `native/port-us-v1.001.csv` and `port/*.c` themselves. [Tests](../tests/test_swd_bundle.py) cover each installer. GitHub's automatic source archives omit the toolkit.
+The ZIP must match `VERSION.txt`. Older installers call the bundle's `katana-recomp/tools/play.py` with the arguments of their release. The ZIP places [a compatibility script](../tools/swd_bundle_play.py) there and preserves the original as `katana_play.py`. For recognized installer commands the adapter supplies the [native libraries](../native/player.csv), [game routines](../port/), [entry point](../native/swd_program.c) and their callback tables. It selects `--standalone`, removing obsolete boot, wait and timing arguments. It leaves custom override sets alone. The separate reference builder uses a different player name and keeps its boot input. [Bundle tests](../tests/test_swd_bundle.py) cover the older installers. GitHub's automatic source archives omit the toolkit.
 
 Tag the release commit, make the GitHub release as a draft with the ZIP and a `SHA256SUMS.txt`, compare the digest GitHub reports with your own, and only then publish it as the latest release. The updater reads the latest stable release and nothing else, so it never sees one without its ZIP.
 
@@ -140,19 +144,29 @@ For offline automation, see [agent controls and MCP](agent.md).
 
 ## Build and run
 
-These developer commands build the baseline player without the game-specific Online menu and without the [port](port.md#working-on-it). Use [one-time setup](#one-time-setup) for the release player.
+The default command compiles the C sources without a disc. The [installer](../tools/swd_install.py) uses the same native program, checks your image and prepares controls and saves. Use Python 3.10+, GCC or Clang and [SDL3 development files](https://github.com/libsdl-org/SDL/releases). Choose a scratch folder outside any Git checkout. The setup screen identifies the selected program. If it reports an existing player or the recompiled reference, choose an empty folder to build a new native player.
 
-You need the boot file and tracks from [Build once](startup.md#build-once), Python 3.10+, GCC or Clang, and [SDL3](https://github.com/libsdl-org/SDL/releases) development files (see [Katana's notes for each platform](https://github.com/CodaLilitari/katana-recomp/blob/main/docs/play.md#build-and-run)).
+On Windows use the SDL3 development archive for your compiler and add `--gui` for a player without a console window. On platforms with SDL3 on the pkg-config path, omit `--sdl PATH_TO_SDL3`.
 
 ```sh
-python -B katana-recomp/tools/play.py ../dc-work/boot/1ST_READ.BIN --scratch ../dc-work/builds --sdl PATH_TO_SDL3
-PATH_TO/kr_play ../dc-work/boot/1ST_READ.BIN --disc ../dc-work/tracks --cdda ../dc-work/cdda --bindings play/controls.txt \
-    --memory ../dc-work/saves
+python -B tools/swd_build.py --scratch ../dc-work/native --sdl PATH_TO_SDL3
+PATH_TO/kr_play ../dc-work/game.chd --bindings play/controls.txt --memory ../dc-work/saves
 ```
 
-`--memory` is the folder for the [memory unit](saves.md) the game saves to; leave it out and the game finds none. `--bindings play/controls.txt` is the [keyboard, mouse and gamepad layout](controls.md) made for this game; leave it out for Katana's built-in one, which has no mouse. `--cdda` is where the disc's eleven music tracks are, [exported once](sound.md#make-a-render) with `dcdisc.py audio`. Leave it out and the game plays without music. `--ramp 2` softens the clicks of sudden level and pan changes; it is [an experiment](sound.md#the-ramp-experiment) and off by default.
+Use the executable path printed by the builder. GDI works with its track files. The `--memory` folder keeps the game’s own VMU saves. Without it, no memory unit is connected. `--bindings play/controls.txt` loads the game-specific keyboard, mouse and gamepad layout.
 
-Omit `--sdl` where `pkg-config` knows SDL3. Add `--scale 3` or `--fullscreen` to taste; the default draws at 1280 × 960.
+To build a runner without SDL, use `python -B tools/swd_build.py --headless --scratch ../dc-work/native-tests`. Pass its printed path and your image to [check_native.py](../tools/check_native.py) as shown in the [verification guide](native.md#verification). For custom runs, set `KR_DISC` to a CHD, GDI or prepared track directory and use `KR_CYCLES` to limit the run.
+
+### Recompiled reference
+
+For an explicit local comparison, use another directory. The recompiler needs a verified original US V1.001 executable. Give the builder your CHD, GDI or previously extracted `1ST_READ.BIN`. Generated files are private to the owner. Add `--discard-intermediates` to retain just the player and its SDL library where needed.
+
+```sh
+python -B tools/swd_build.py --scratch ../dc-work/reference --reference ../dc-work/game.chd --sdl PATH_TO_SDL3
+PATH_TO_REFERENCE/kr_play ../dc-work/game.chd --classic --bindings play/controls.txt --memory ../dc-work/reference-saves
+```
+
+The reference keeps the original program and SDK routines, instruction-based timing and Katana’s baseline services. It has no game-specific Online menu or fresh input reader. Use a separate state folder. The native player cannot switch to this code through `--no-port`.
 
 ### From the image
 
@@ -160,7 +174,7 @@ Builds from Katana 7dbe099 on read the disc image itself, music included, and ne
 
 On Linux on 15 December, the [drive script](online.md) played this way from the CHD gave the same `KR_STATE_HASHES` as from the track folder at all 4,699 frames. A GDI made from the same image gave the same sectors and music ([Katana's notes](https://github.com/CodaLilitari/katana-recomp/blob/main/docs/disc-images.md)). On 19 December 2026, the setup launcher built a Windows player from the US V1.001 CHD with Clang, SDL3 3.4.22 and [Katana b5047ea](https://github.com/CodaLilitari/katana-recomp/commit/b5047eaa88b27c0a8d1f27ee75d96c2c8ebed8f9). First launch and relaunch on an RTX 5070 Ti each drew all 187 render requests over 240 muted frames at scale 1. See the [agent checks](agent.md#verified-behavior) for longer runs.
 
-**On the native file library.** The same build with the game's file library replaced by [Katana's native one](files.md):
+**Historical comparison builds.** These earlier mixed builds used a recompiled executable with individual overrides. They remain useful for library research. The default player includes the C implementations already.
 
 ```sh
 python -B katana-recomp/tools/play.py ../dc-work/boot/1ST_READ.BIN --scratch ../dc-work/builds --sdl PATH_TO_SDL3 \
@@ -170,9 +184,9 @@ SWD_INSTANT_FILES=1 PATH_TO/kr_play ../dc-work/boot/1ST_READ.BIN --disc ../dc-wo
     --cdda ../dc-work/cdda --bindings play/controls.txt
 ```
 
-Add `--overrides native/backup-us-v1.001.csv --native native/swd_backup.c` for [Katana's native save library](saves.md#the-native-library) as well; with `--memory` it saves to the same units, byte for byte as the game's own library would. No Windows build has it yet.
+For these historical builds, add `--overrides native/backup-us-v1.001.csv --native native/swd_backup.c` for [Katana's native save library](saves.md#the-native-library). The standalone player already has save support.
 
-`SWD_INSTANT_FILES=1` makes reads [instant](files.md#instant-reads): a level is reached about three seconds sooner. Leave it out and the library keeps the timing of the game's own. `native/swd_pad.c` gives the game the newest controller reading each time instead of one up to seven frames old; [controls.md](controls.md#the-game-acts-on-old-readings) has why that happens and what it changes. `SWD_FRESH_INPUT=0` has it run the game's own code. (Before 21 December it did so unless `SWD_FRESH_INPUT=1` was set.) On Linux this build was run without a display through the logos, the menus and a load of the Desert level (4,400 frames of the `steer` script, 3,579 frames drawn, with instant reads), and ended cleanly. That is all that has been checked of it: nobody has looked at it or played it, the pinned frame comparisons below are the baseline's, and its Windows builds have never been run. Both are in `Downloads\OpenDemolition-play` on Andrei's PC: `kr_play-native.exe` with `play-native.bat` (from OpenDemolition e905e01 and Katana 4469bef), and since 15 December `kr_play-controls.exe` with `play-controls.bat` and `controls.txt` (the seventh build: the controller table and the new input, with `SWD_INSTANT_FILES` and `SWD_FRESH_INPUT` set; from OpenDemolition 421e690 and Katana d7e9cde; the executable's SHA-256 is `400324a5…167fc7cb`). The ninth build, `kr_play-saves.exe` with `play-saves.bat` and `play-saves-two-players.bat`, is the eighth with Katana 3f42a9a: the same settings, and `--memory` pointing at a `saves` folder beside it (SHA-256 `f7f3fd20…8e8d26e9`). Its `check-saves.bat` runs the two scripted starts of [the save check](saves.md#what-the-game-writes) with the baseline's timing; on 15 December they made the same unit as the Linux builds, byte for byte. Nobody has saved by hand with it yet.
+**Historical file and input trials (December 2026).** `SWD_INSTANT_FILES=1` makes reads [instant](files.md#instant-reads): a level is reached about three seconds sooner. Leave it out and the library keeps the timing of the game's own. `native/swd_pad.c` gives the game the newest controller reading each time instead of one up to seven frames old; [controls.md](controls.md#the-game-acts-on-old-readings) has why that happens and what it changes. `SWD_FRESH_INPUT=0` has it run the game's own code. (Before 21 December it did so unless `SWD_FRESH_INPUT=1` was set.) On Linux this build was run without a display through the logos, the menus and a load of the Desert level (4,400 frames of the `steer` script, 3,579 frames drawn, with instant reads), and ended cleanly. That is all that has been checked of it: nobody has looked at it or played it, the pinned frame comparisons below are the baseline's, and its Windows builds have never been run. Both are in `Downloads\OpenDemolition-play` on Andrei's PC: `kr_play-native.exe` with `play-native.bat` (from OpenDemolition e905e01 and Katana 4469bef), and since 15 December `kr_play-controls.exe` with `play-controls.bat` and `controls.txt` (the seventh build: the controller table and the new input, with `SWD_INSTANT_FILES` and `SWD_FRESH_INPUT` set; from OpenDemolition 421e690 and Katana d7e9cde; the executable's SHA-256 is `400324a5…167fc7cb`). The ninth build, `kr_play-saves.exe` with `play-saves.bat` and `play-saves-two-players.bat`, is the eighth with Katana 3f42a9a: the same settings, and `--memory` pointing at a `saves` folder beside it (SHA-256 `f7f3fd20…8e8d26e9`). Its `check-saves.bat` runs the two scripted starts of [the save check](saves.md#what-the-game-writes) with the baseline's timing; on 15 December they made the same unit as the Linux builds, byte for byte. Nobody has saved by hand with it yet.
 
 ## Input
 

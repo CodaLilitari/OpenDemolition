@@ -56,6 +56,9 @@ assert '--scale' not in args and '--fullscreen' not in args
 assert args.count('--allow-warnings') == 1
 if '--sdl' in args:
     assert Path(value('--sdl')).is_dir()
+"""
+
+MAKE_PLAYER = """
 out = Path('kr-headless-test')
 out.mkdir()
 player = out / ('kr_play.exe' if sys.platform == 'win32' else 'kr_play')
@@ -65,6 +68,9 @@ if sys.platform == 'win32':
     (out / 'SDL3.dll').write_bytes(b'local SDL')
 print('Built:', player.absolute())
 """
+
+
+PLAY += MAKE_PLAYER
 
 
 class Install(unittest.TestCase):
@@ -103,6 +109,55 @@ class Install(unittest.TestCase):
 
     def install(self):
         return setup.install(self.image, self.folder, self.sdk, sys.executable, self.phases.append)
+
+    def native_tree(self):
+        (self.root / "tools").mkdir()
+        for name in ("native/program-us-v1.001.csv", "native/swd_program.c", "tools/swd_build.py",
+                     "katana-recomp/tools/standalone.py"):
+            (self.root / name).touch()
+        (self.tools / "dcdisc.py").write_text("""
+from pathlib import Path
+import sys
+action, source, flag, known = sys.argv[1:]
+assert action == "identify" and flag == "--known"
+assert Path(known).is_file()
+sys.exit(0 if Path(source).read_bytes() == b'expected boot' else 1)
+""", encoding="utf-8")
+        self.play.write_text("""
+from pathlib import Path
+import sys
+args = sys.argv
+assert args.count("--standalone") == 1 and "--waits" not in args
+assert args[args.index("-j") + 1] == "1"
+assert not any(a.lower().endswith((".bin", ".chd", ".gdi")) for a in args)
+assert not (Path.cwd() / "boot").exists()
+for f in ("program-us-v1.001.csv", "swd_program.c", "port-us-v1.001.csv", "ground.c", "sky.c"):
+    assert len([a for a in args if Path(a).name == f]) == 1
+""" + MAKE_PLAYER, encoding="utf-8")
+
+    def test_native_installer_only_validates_disc(self):
+        self.native_tree()
+        self.install()
+        self.assertTrue(setup.is_installed(self.folder))
+        self.assertEqual(self.image.read_bytes(), b"expected boot")
+        self.assertEqual(self.phases[0], "Checking the US V1.001 disc image")
+
+    def test_mismatched_disc_cannot_start_native_build(self):
+        self.native_tree()
+        self.image.write_bytes(b"wrong game")
+        with self.assertRaisesRegex(setup.InstallError, "US V1.001"):
+            self.install()
+        self.assertFalse(setup.player_path(self.folder).exists())
+
+    def test_native_tree_never_falls_back_when_incomplete(self):
+        self.native_tree()
+        for name in ("native/program-us-v1.001.csv", "native/swd_program.c", "tools/swd_build.py",
+                     "katana-recomp/tools/standalone.py", "native/port-us-v1.001.csv"):
+            file = self.root / name
+            file.unlink()
+            with self.subTest(name=name), self.assertRaises(setup.InstallError):
+                setup._native(self.root)
+            file.touch()
 
     def test_version_follows_player_when_launcher_changes(self):
         version = self.root / "VERSION.txt"

@@ -16,12 +16,14 @@ if not CC and os.name == "nt" and not os.environ.get("CC"):
 
 @unittest.skipUnless(CC and (INCLUDE / "kr/kr_overlay.h").is_file(), "needs a C compiler and Katana's headers")
 class PadReader(unittest.TestCase):
+    defines = []
+
     @classmethod
     def setUpClass(cls):
         cls.folder = tempfile.TemporaryDirectory()
         cls.addClassCleanup(cls.folder.cleanup)
         cls.exe = Path(cls.folder.name) / ("reader.exe" if os.name == "nt" else "reader")
-        subprocess.run([CC, "-std=c11", "-O2", "-D_CRT_SECURE_NO_WARNINGS", "-Wall", "-Wextra", "-Werror", "-UNDEBUG",
+        subprocess.run([CC, "-std=c11", "-O2", *cls.defines, "-D_CRT_SECURE_NO_WARNINGS", "-Wall", "-Wextra", "-Werror", "-UNDEBUG",
                         "-I", INCLUDE, ROOT / "tests/test_pad_reader.c", "-o", cls.exe], check=True, timeout=120)
 
     def run_it(self, *args, fresh=None):
@@ -53,6 +55,14 @@ class PadReader(unittest.TestCase):
                 result = self.run_it(reader, player, classic, online, agreed, fresh=fresh)
                 self.assertEqual(result.stdout.strip(), f"{reader}, offers {offers}", result.stderr)
                 self.assertEqual(result.returncode, 0)
+
+
+class StandaloneReader(PadReader):
+    defines = ["-DKR_STANDALONE"]
+
+    def test_all_classic_reader_and_writer_positions(self):
+        result = self.run_it("slots")
+        self.assertEqual(result.returncode, 0, result.stderr)
 
 
 if __name__ == "__main__":

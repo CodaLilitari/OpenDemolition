@@ -4,6 +4,8 @@ Demolition saves to a memory unit (VMU). On 15 December 2026 Andrei chose to do 
 
 ## Saving now
 
+The current [native player](native.md#saves-and-online-play) uses C to read and write the existing VMU format. Its F5/F9 quick save is `states/quick-native.state`. Keep earlier `quick.state` files with the player that made them. They do not replace your VMU saves.
+
 - **Using [one-time setup](play.md#one-time-setup)** automatically enables an offline memory unit at `saves/A1.bin` inside the [selected player folder](play.md#reopen-setup). Choose **Yes** at the first prompt to create the save. Close the game before backing up or moving VMU files.
 - **Manual builds** use `--memory FOLDER` to keep the units in a chosen folder. `A1.bin` is the one in port A's first socket. Without the option a manual build finds no unit.
 - **Headless:** `KR_MAPLE_MEMORY=FOLDER`, the same folder rules.

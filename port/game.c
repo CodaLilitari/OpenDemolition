@@ -8,6 +8,7 @@
 #include "frame.h"
 #include "loading.h"
 #include "match.h"
+#include "menus.h"
 #include "objects.h"
 #include "saves.h"
 #include "screen.h"
@@ -15,6 +16,14 @@
 #include "start.h"
 #include "terrain.h"
 #include "text.h"
+#ifdef KR_STANDALONE
+#include "kr/kr_native.h"
+#endif
+
+#define GAME_FRAME 276u
+#define SAVED_PROMPT 0x8C050EF6u
+#define SAVED_MATCH 0x8C05108Eu
+#define STACK_TOP 0x8CFFFFFCu
 
 /* ---- textures that every match has ----------------------------------------------------------------------------------------------- */
 
@@ -150,7 +159,7 @@ PORT(8c0506c0) { prepare(c, c->r[4]); }
 #define PRESS_A     0x8C0DA71Cu                     /* a text, */
 #define PRESS_A_BOX 0x8C0E5380u                     /* its box: int16_t[4], */
 #define PRESS_A_BAR 0x8C0E5388u                     /* and what is black behind it: struct rectangle */
-static void wait_for_players(kr_ctx *c) {
+static void show_prompt(kr_ctx *c) {
     swd_draw_only(c, 0, 414, 639, 479);
     swd_begin_scene(c);
     swd_choose_tree(c, 0);
@@ -167,12 +176,15 @@ static void wait_for_players(kr_ctx *c) {
         swd_empty_trees(c);
         swd_draw_picture(c, 0);
     }
+}
+
+static void wait_for_players(kr_ctx *c) {
     for (;;) {
         c->r[10] = 2;                               /* as the original has them here */
         c->r[11] = FIRST_PORT;
         c->r[12] = PLAYERS_HOLD;
         c->r[14] = 0;
-        CAN_SAVE(0x8C050EF6u);
+        CAN_SAVE(SAVED_PROMPT);
         swd_look_at_controllers(c);
         CALL(0x8C0299D4u);                          /* the disc library has something to do as well */
         uint32_t held = 0;
@@ -193,7 +205,12 @@ static void wait_for_players(kr_ctx *c) {
                                                     /* the first round, two in the second and so on */
 
 /* All black, then the menus, unless the same match comes once more. Returns 0 if the game is to end. */
-static int go_through_menus(kr_ctx *c) {
+static int go_through_menus(kr_ctx *c, int resume) {
+    if (resume) {
+        c->r[0] = swd_resume_menus(c);
+        c->pr = 0x8C050C78u;
+        goto after_menus;
+    }
     *EDIT(uint32_t, PAUSED) = 0;
     swd_show_logo_on_units(c);
     swd_note_texture_memory(c);
@@ -224,6 +241,7 @@ static int go_through_menus(kr_ctx *c) {
         c->r[13] = 0x8C0C3C38u;                     /* as the original has them */
         c->r[14] = 0;
         CALL_FROM(0x8C06A7C0u, 0x8C050C78u);
+after_menus:;
         uint32_t goes_on = c->r[0];
         swd_note_texture_memory(c);
         swd_note_memory(c);
@@ -252,7 +270,7 @@ static void play_match(kr_ctx *c) {
             c->r[10] = 0x8C04EE40u;
             c->r[11] = 0x8C02B746u;
             c->r[14] = 0;
-            CAN_SAVE(0x8C05108Eu);
+            CAN_SAVE(SAVED_MATCH);
             CALL_FROM(0x8C02B746u, 0x8C051092u);    /* The library asks the controllers for their next reading. */
             c->pr = 0x8C051096u;                    /* where the original calls these two from */
             swd_play_frame(c);
@@ -306,8 +324,8 @@ static void leave_arena(kr_ctx *c) {
 }
 
 /* The game can be saved while it is in here: in the menus, while the players are waited for, and between two frames of a match.
- * Whoever loads that goes on in the original (CAN_SAVE in kr_port.h), so that one's registers and what it has on the stack are
- * here too: at the end of the 276 bytes those of the routine that has called this one, and where it goes on. */
+ * The reference build can go on in the original. In the native player the same three places are explicit C checkpoints.
+ * At the end of the 276 bytes are the caller's registers and where it goes on. */
 static void keep_callers(kr_ctx *c) {
     uint32_t *at = kr_port_edit(IN_FRAME(236), 40);
     *at++ = c->pr;
@@ -317,11 +335,14 @@ static void keep_callers(kr_ctx *c) {
 }
 
 /* 0x8C050B80 */
-void swd_run(kr_ctx *c) {
-    ENTER(0x8c050b80u);
-    FRAME(276);
-    keep_callers(c);
-    while (go_through_menus(c)) {
+static void run_from(kr_ctx *c, uint32_t checkpoint) {
+    if (!checkpoint) ENTER(0x8c050b80u);
+    FRAME(GAME_FRAME);
+    if (checkpoint == SAVED_MATCH) goto match;
+    if (checkpoint == SAVED_PROMPT) goto prompt;
+    if (!checkpoint) keep_callers(c);
+    while (go_through_menus(c, checkpoint == SAVED_PAGE)) {
+        checkpoint = 0;
         swd_note_memory(c);
         swd_let_stay(c, 1);
         swd_note_texture_memory(c);
@@ -330,7 +351,11 @@ void swd_run(kr_ctx *c) {
         if (!*VIEW(uint32_t, RECORDED)) swd_play_song(c, (uint32_t)(*VIEW(int8_t, ARENA_NUMBER) + 1), *VIEW(int8_t, SONG_AFTER));
         swd_set_views(c, 0);
         swd_set_corner(c, 0, 0);
-        if (MODE != A_DEMO) wait_for_players(c);
+        if (MODE != A_DEMO) {
+            show_prompt(c);
+prompt:
+            wait_for_players(c);
+        }
 
         *EDIT(uint32_t, BLANKS) = 0;
         if (MODE > 5) {
@@ -344,12 +369,34 @@ void swd_run(kr_ctx *c) {
         swd_draw_only(c, 0, 0, 639, 479);
         swd_set_views(c, *VIEW(uint32_t, VIEW_COUNT));
         swd_jump(c);
+match:
         play_match(c);
         leave_arena(c);
         SPEND(790);
     }
 }
+void swd_run(kr_ctx *c) { run_from(c, 0); }
 PORT(8c050b80) { swd_run(c); }
+
+#ifdef KR_STANDALONE
+/* There is no C stack in a file. Only accept a named loop with the exact
+ * saved frame layout, then rebuild those frames without rerunning setup. */
+int kr_native_can_resume(const kr_ctx *saved) {
+    uint32_t sp = STACK_TOP - GAME_FRAME;
+    if (saved->resume == SAVED_PAGE)
+        return saved->r[15] == sp - MENU_FRAME - PAGE_FRAME && kr_is_ram(saved->r[14]);
+    return (saved->resume == SAVED_PROMPT || saved->resume == SAVED_MATCH) && saved->r[15] == sp;
+}
+
+void kr_native_resume(kr_ctx *c, uint32_t checkpoint) {
+    c->r[15] = STACK_TOP;
+    kr_port_enter(c, 0x8C04EA60u);
+    run_from(c, checkpoint);
+    swd_end_libraries(c);
+    kr_port_depth--;
+    c->r[0] = 0;
+}
+#endif
 
 /* 0x8C04EA60: the game */
 #define TIMES_STARTED 0x8C0E4B00u                   /* uint32_t */

@@ -2,11 +2,15 @@
 
 **[Play online with a friend](#play-online)** · [Español](docs/README.es.md) · [Português do Brasil](docs/README.pt-BR.md) · [Français](docs/README.fr.md)
 
-OpenDemolition brings **Star Wars: Demolition** (Dreamcast, 2000) to PC. The graphical launcher builds the player on your computer using your own **US V1.001** disc image.
+OpenDemolition brings **Star Wars: Demolition** (Dreamcast, 2000) to PC. **This branch builds the native C player by default.** You need your own US V1.001 disc image to play. The [build guide](docs/play.md#build-and-run) also explains how to make a separate recompiled reference for comparison.
 
 ## Start playing
 
-**In this source branch**, open **Setup → Enhancements** to choose a texture pack, anti-aliasing, final-picture filtering, [HD cinematics](docs/play.md#hd-cinematics), 48 kHz audio, smoother pan and level changes, or CHD preloading. [Settings and capture guide](docs/play.md#optional-enhancements) · [How the audio works](docs/sound.md#optional-hd-audio). The released v0.4.0 player predates these controls. Keep the game and any texture packs local.
+**For the native player**, use this checkout with its pinned Katana submodule, or a complete source bundle built from it. Open `Setup.pyw` and choose a new, empty player folder if you already have an older installation. Setup preserves existing players. Open **Setup → Enhancements** to choose [optional graphics, sound and movie improvements](docs/play.md#optional-enhancements). They work independently of the engine choice.
+
+### Previously released player
+
+The following download is the earlier v0.4.0 release. It predates the native build and these enhancements.
 
 **[Download OpenDemolition v0.4.0](https://github.com/CodaLilitari/OpenDemolition/releases/download/v0.4.0/OpenDemolition-v0.4.0-source.zip)** | [Latest release](https://github.com/CodaLilitari/OpenDemolition/releases/latest) | [Illustrated setup guide](docs/play.md#one-time-setup)
 
@@ -30,7 +34,7 @@ OpenDemolition brings **Star Wars: Demolition** (Dreamcast, 2000) to PC. The gra
 
 ## Play online
 
-Select **Online** on the main menu, just below **Multi Player Games**. Each player needs their own US V1.001 disc image. Use the same version of OpenDemolition if you can. v0.4.0 also plays v0.3.0 and v0.3.1. You can set up the whole match in the game. The [terminal commands](#optional-command-line-play) also work.
+Select **Online** on the main menu below **Multi Player Games**. Each player needs their own US V1.001 disc image. Use the same native build across the group. The native engine refuses incompatible versions before play. Older releases had different compatibility rules. The [terminal commands](#optional-command-line-play) also work.
 
 | Main menu | Online |
 | --- | --- |
@@ -68,9 +72,9 @@ Scripts have played whole matches from these menus between two windows on one PC
 
 ## Project status
 
-**A port, not an emulator — and not merely a recompilation.** Recompilation is the scaffolding, not the destination. The plan is to replace Sega's and CRI's libraries with native code at the [functions the game calls](docs/library-boundary.md), and then, function by function and subsystem by subsystem, to replace Luxoflux's recompiled game code itself with readable native source, verified against the recompiled build as the reference. The end state is a true port: no generated recompiled code and no console device models in the shipping build, only native code reading data from your own disc. The second part of that is done in the source here: all of the game's own code is [written by hand in C](docs/port.md). On this branch, `native`, [the libraries are C as well](docs/libraries.md), all 179 routines of them that the game calls. Whole runs are being compared with the original. No player is built with them yet: to play, take a release or the branch `main`. The [roadmap](docs/roadmap.md#end-state-a-true-port) orders the way there.
+The [native build](docs/native.md) compiles the [game](port/), [library replacements](docs/libraries.md), and Katana’s native services directly. It has no SH-4 translator, generated game functions or fallback to the original code. Disc data still uses the original layouts. The game keeps its frame timing, address-based callbacks and data structures so we can compare its behaviour against earlier builds.
 
-**What can I play?** The current build supports menus, all eight arenas, sound, [keyboard, mouse and gamepad input](docs/controls.md) and [two-player split screen](docs/controls.md#two-players). Claude tested an earlier Windows build from the intro to a battle. The [offline test driver](docs/agent.md#verified-behavior) has since reached all eight arenas on Windows. A complete match remains unverified.
+**What can I play?** The player supports menus, all eight arenas, sound, [keyboard, mouse and gamepad input](docs/controls.md), split screen and [online play](docs/online.md). The [native test record](docs/native.md#verification) distinguishes scripted runs from manual play.
 
 | [![Choosing an arena](docs/screenshots/select-arena.jpg)](docs/screenshots/select-arena.jpg) | [![Choosing a driver and vehicle](docs/screenshots/choose-contestant.jpg)](docs/screenshots/choose-contestant.jpg) |
 | --- | --- |
@@ -88,19 +92,19 @@ Scripts have played whole matches from these menus between two windows on one PC
 - **The game plays in a window.** Katana's front end draws every frame on the GPU (OpenGL 3.3) at a target of 60 frames per second. The setup window offers 1× to 4× the console's 640 × 480 resolution. In the 16 cases compared, 98.7% to 100% of its pixels are within 8/255 of the CPU preview ([play.md](docs/play.md#what-has-been-checked)).
 - **Sound.** Effects, movie soundtracks, voices and the disc's music are mixed natively and played through SDL3 ([sound.md](docs/sound.md)). Nobody has heard it on a real sound device yet.
 - **Controls.** A keyboard and mouse layout made for this game, any gamepad, rebinding by file. The game always acts on the [newest reading](docs/controls.md#the-game-acts-on-old-readings); its own reader could be four frames behind. Typed keys and mouse movement reach the game exactly as a controller script does ([controls.md](docs/controls.md)).
-- **The game's own code is C.** All 1,114 routines that the game uses, 437 KB of them, have been written by hand in place of the recompiled ones: the way from the logos through the menus into a match and back, loading an arena, the ground and the sky, the vehicles with their specials, the weapons, the computer's drivers, and everything in the eight arenas. More than 80 million calls came out as the original's do, and so did every frame of 101 runs ([port.md](docs/port.md)). What is still recompiled are the console's own libraries. This is in the source here and will be in the next release.
-- **The first library replaced.** Katana's native file library answers all 436,461,846 calls of the 21 test runs exactly as the game's own does ([files.md](docs/files.md)). It is built on request, not yet by default.
+- **The game** has 1,113 reachable routines in [C](port/) plus the [controller reader](native/swd_pad.c). `python -B tools/swd_port.py coverage` checks these against the game’s reachable routine map. See [port.md](docs/port.md) for the earlier comparisons against recompiled code.
+- **Library calls** use C for all 179 entries on the [measured boundary](docs/libraries.md). The player starts at [its own entry point](native/swd_program.c) and reads data from the owner’s disc.
 - **Checked from power-on.** 21 scripted runs, from the logo movies into all eight arenas with pause and resume, are pinned as reference summaries ([startup.md](docs/startup.md)), along with the car's measured [response to input](docs/motion.md#when-the-images-change). Windows Clang, Linux GCC and Linux Clang agreed on them before the sound work changed 20 of them on 14 December; the current ones come from Linux and wait for a Windows run.
-- **Saves.** Setup configures the [memory unit](docs/saves.md) in the player folder. The game creates its save on that unit and loads it at the next start. Either the game's own save library over Katana's model of the unit, or [Katana's native one](https://github.com/CodaLilitari/katana-recomp/blob/main/docs/backup.md) in a build with `native/backup-us-v1.001.csv`: the same unit, byte for byte.
+- **Saves.** Setup configures a [memory unit](docs/saves.md) in the player folder. The native save library uses the same VMU file format as the previous player.
 - **Texture packs.** `--dump-textures` writes the game's textures as PNG images; `--textures` draws your own, at any size, in their place ([play.md](docs/play.md#texture-packs)). `tools/dump_textures.py` dumps every arena from scripts, and Katana's upscale tool makes a pack from that with an image model: a first one, all 1,532 textures four times the size, exists on Andrei's PC. Packs are the game's art and never go in this repository.
-- **Save states, the first step to online play.** F5 saves the whole machine and F9 loads it back, at any moment of play. A run rewound, or loaded in a new process, goes on exactly as it went, frame for frame, and taking states changes nothing. The same build on Linux and Windows runs the game the same at every frame, to the last byte of the machine's state ([state.md](docs/state.md)).
+- **Quick saves.** F5 requests a save at the next supported menu, start prompt or match checkpoint. F9 restores `states/quick-native.state`. File saves are separate from the [in-process rollback history](docs/native.md#saves-and-online-play).
 - **Online play with rollback.** The [Online menu](#play-online) connects two players directly. Both PCs run the full game and exchange controller inputs. A PC guesses the other player's until they arrive, and when a guess was wrong it goes back and plays those frames again, unseen. In [tests](docs/online.md#what-has-been-tested) on one PC with simulated lines, both players' games stayed the same at every frame.
 - **Three and four players**, in the source here and the next release: on [one screen](docs/controls.md#three-and-four-players), with a controller for each, or [online](docs/online.md#in-game-online-menu). Earlier versions never found the fourth controller and drew half of each picture. Scripts have played such matches, people have not yet.
 - **Not yet:** a match between two PCs, widescreen. The [roadmap](docs/roadmap.md) has the order.
 
 ## Goals
 
-- A native build for Windows and Linux (macOS later), made from your own disc image.
+- A native PC build for Windows and Linux, with macOS to follow.
 - **Online PC multiplayer** with modern netcode, for the game's 2 to 4 player modes.
 - **HD texture packs** work by decoded texture hash. [Prepare a local pack](docs/play.md#texture-packs) and select its folder in Setup.
 - **Quality of life**: mouse and keyboard play with rebinding ([in, and untried by hand](docs/controls.md)), high resolutions, widescreen, shorter loads.
@@ -162,6 +166,8 @@ tools/inspect_exp.py              check EXP layouts and report offsets without e
 tools/swd_disc.py                 identify, list, extract and hash a disc image (wraps katana-recomp's dcdisc.py)
 tools/screenshots.py              make the README's screenshots from your own play build
 port/                             the game's own code, written by hand in C
+tools/swd_build.py                build the native player, or opt in to a separate reference
+tools/check_native.py             check native pictures and sound directly from a local disc
 tools/swd_port.py                 compare that code with the recompiled game, call by call and frame by frame
 native/                           Demolition's own native code: file-library glue, the random seed, the controller read
 play/controls.txt                 the keyboard, mouse and gamepad layout for the play build

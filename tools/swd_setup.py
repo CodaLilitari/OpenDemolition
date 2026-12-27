@@ -84,6 +84,31 @@ def enhancement_args(options):
     return args
 
 
+def folder_label(folder):
+    """Only abbreviate the actual default path. A separate profile may live on another drive."""
+    if folder == data_dir() / "player":
+        if os.name == "nt" and os.environ.get("LOCALAPPDATA"):
+            return str(Path("%LOCALAPPDATA%") / TITLE / "player")
+        if folder.is_relative_to(Path.home()):
+            return "~/" + folder.relative_to(Path.home()).as_posix()
+    return str(folder)
+
+
+def player_note(folder, installed):
+    """Identify the selected executable without running it. Older versions can share a release tag."""
+    if not installed:
+        return "Setup builds the native C player once. Keep the disc image in place."
+    try:
+        with installer.player_path(folder).open("rb") as f, mmap.mmap(f.fileno(), 0, access=mmap.ACCESS_READ) as exe:
+            if exe.find(b"quick-native.state\0") >= 0:
+                return "Native C player ready. Keep the disc image in place."
+            if exe.find(b"OpenDemolition Reference\0") >= 0:
+                return "Recompiled reference selected. Choose an empty folder for a native build."
+    except (OSError, ValueError):
+        pass
+    return "Using an existing player. Choose an empty folder for a new native build."
+
+
 def check_player(player, options):
     """Existing players are reused by setup. Some share a version with newer builds."""
     flags = [arg.encode("ascii") + b"\0" for arg in enhancement_args(options)
@@ -149,6 +174,7 @@ class Setup:
         self.auto, self.notice = updates.enabled(home), ""
         self.release, self.on_open = None, False
         self.installed = installer.is_installed(self.folder)
+        self.player_note = player_note(self.folder, self.installed)
         if self.installed:
             self.image = Path((self.folder / "disc.txt").read_text(encoding="utf-8").strip())
         self.busy = self.advanced = False
@@ -379,14 +405,8 @@ class Setup:
             self.picker("image", first, "Disc image", "Dreamcast    /    US V1.001",
                         self.image.name if self.image else None, "Choose your .chd or .gdi file",
                         self.pick_image, disc=True)
-            path = str(self.folder)
-            if self.folder == self.home / "player":
-                if os.name == "nt" and os.environ.get("LOCALAPPDATA"):
-                    path = str(Path("%LOCALAPPDATA%") / TITLE / "player")
-                elif self.folder.is_relative_to(Path.home()):
-                    path = "~/" + self.folder.relative_to(Path.home()).as_posix()
             self.picker("folder", first+spacing, "Player folder", "Game, controls and saves",
-                        path, "", self.pick_folder)
+                        folder_label(self.folder), "", self.pick_folder)
             self.display(first+2*spacing)
         rule = bottom - (102 if self.compact else 125)
         self.line(x, rule, right, rule)
@@ -401,9 +421,7 @@ class Setup:
                                          fill=GOLD, outline="")
             self.text(x, y+40, "Please keep this window open.", 14, MUTED)
             return
-        note = ("These tools are only needed to build a new player." if self.advanced else
-                "Your player is ready. Keep the disc image in place." if self.installed else
-                "Setup builds the game once on this computer. Keep your disc image in place.")
+        note = "These tools are only needed to build a new player." if self.advanced else self.player_note
         if not self.advanced and self.needs_sdk():
             note = "Choose the SDL3 development folder in Build settings before first launch."
         self.text(x, (rule+y)//2, self.error or (self.notice if not self.advanced else "") or note, 14, "#ffb18e" if self.error else MUTED,
@@ -602,6 +620,7 @@ class Setup:
         if path:
             self.folder, self.error = Path(path), ""
             self.installed = installer.is_installed(self.folder)
+            self.player_note = player_note(self.folder, self.installed)
             if self.installed:
                 self.image = Path((self.folder / "disc.txt").read_text(encoding="utf-8").rstrip("\r\n"))
             self.notice = ""

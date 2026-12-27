@@ -37,7 +37,9 @@
 #define READ_AT  0x8C0E4C8Cu         /* the snapshot the game takes next */
 #define WRITE_AT 0x8C0E4C90u         /* where the next one will be written */
 
+#ifndef KR_STANDALONE
 void f_8c04d820(kr_ctx *c);          /* the game's own reader */
+#endif
 
 /* 1 or 0 if SWD_FRESH_INPUT says so, -1 if it does not. */
 static int asked(void) {
@@ -60,7 +62,15 @@ void swd_pad_read(kr_ctx *c) {
     static int fresh = -1;
     if (fresh < 0) fresh = newest_wanted();
     if (!fresh) {
+#ifdef KR_STANDALONE
+        /* Read this slot, then advance for the next pass unless the writer
+         * still owns that slot. This also holds across the 7 -> 0 wrap. */
+        uint32_t slot = kr_read32(c, READ_AT) & 7u, next = (slot + 1u) & 7u;
+        if (next != kr_read32(c, WRITE_AT)) kr_write32(c, READ_AT, next);
+        c->r[0] = RING + slot * SNAPSHOT;
+#else
         f_8c04d820(c);
+#endif
         return;
     }
     uint32_t last = kr_read32(c, READ_AT) & 7u, newest = (kr_read32(c, WRITE_AT) - 1u) & 7u;

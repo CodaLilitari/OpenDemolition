@@ -26,6 +26,9 @@ def build_args(args, root):
                 for flag, column in zip(FLAGS, ("table", "code"))]
     ours += [("--overrides", root / "native/port-us-v1.001.csv")]
     ours += [("--native", path) for path in sorted((root / "port").glob("*.c"))]
+    standalone = (root / "tools/swd_build.py").is_file() or (root / "native/swd_program.c").is_file()
+    if standalone:
+        ours += [("--overrides", root / "native/program-us-v1.001.csv"), ("--native", root / "native/swd_program.c")]
     given = [Path(args[i + 1]).name for i, a in enumerate(args[:-1]) if a in FLAGS]
     given += [Path(a.split("=", 1)[1]).name for a in args if a.split("=", 1)[0] in FLAGS and "=" in a]
     # Someone's own choice of native code stays as it is.
@@ -33,8 +36,20 @@ def build_args(args, root):
         for flag, path in ours:
             if path.name not in given:
                 args.extend([flag, str(path)])
-        # Older installers do not know about the native libraries' clock.
-        if not any(a == "--waits" or a.startswith("--waits=") for a in args):
+        if standalone:
+            # An old installer already checked its disc. Do not pass the disc's
+            # executable, wait sites or redundant clock flags to a native build.
+            if "--standalone" not in args:
+                if args and not args[0].startswith("-"):
+                    args.pop(0)
+                args.insert(0, "--standalone")
+            for option, value in (("--waits", str(root / "native/waits-us-v1.001.txt")),
+                                  ("--define", "KR_FRAME_CLOCK"), ("--define", "KR_PATIENCE=KR_CPU_HZ")):
+                for i in range(len(args) - 1):
+                    if args[i:i + 2] == [option, value]:
+                        del args[i:i + 2]
+                        break
+        elif not any(a == "--waits" or a.startswith("--waits=") for a in args):
             args.extend(["--waits", str(root / "native/waits-us-v1.001.txt"),
                          "--define", "KR_FRAME_CLOCK", "--define", "KR_PATIENCE=KR_CPU_HZ"])
     if "--allow-warnings" not in args:

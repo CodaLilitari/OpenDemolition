@@ -578,16 +578,23 @@ static uint32_t make_menu_font(kr_ctx *c, uint32_t where, uint32_t offset) {
 #define IN_TURN       0x8C0E53F8u                   /* uint32_t: 0 and 1, frame by frame. Nobody looks. */
 #define UNIT_IS_GONE  0x8C0DCA44u                   /* a text */
 #define START_OVER    0x8C1B7034u                   /* uint32_t: somebody has pressed Start with the other four (controllers.c) */
-static void run_pages(kr_ctx *c) {
-    ENTER(0x8c06a340u);
-    keep_registers(c, c->r[15]);
-    FRAME(1064);
+static void run_pages(kr_ctx *c, int resume) {
+    if (!resume) {
+        ENTER(0x8c06a340u);
+        keep_registers(c, c->r[15]);
+    }
+    FRAME(PAGE_FRAME);
+    uint32_t room, eye;
+    if (resume) {
+        room = c->r[14];
+        eye = *VIEW(uint32_t, IN_FRAME(0x404));
+        goto ready;
+    }
     swd_go_on_with_sounds(c, 1);
     *EDIT(uint32_t, HINTS) = 0;
     swd_begin_objects(c);
     swd_load_kits(c, ROOM_FILE, KITS, ~0u >> 1);
     swd_put_lights_out(c);
-    uint32_t room, eye;
     ON_STACK(4) {
         uint32_t grey = IN_FRAME(0);
         *EDIT(uint32_t, grey) = 0x808080;
@@ -617,6 +624,7 @@ static void run_pages(kr_ctx *c) {
     swd_repeat_song(c, 0);
     *EDIT(uint32_t, BLANKS) = *VIEW(uint32_t, FRAMES);
 
+ready:;
     const int8_t *page = (const int8_t *)&VIEW(struct object, room)->what;
     for (;;) {
         c->r[11] = FRAMES;                          /* as the original has them here */
@@ -624,7 +632,7 @@ static void run_pages(kr_ctx *c) {
         c->r[14] = room;
         *EDIT(uint32_t, IN_FRAME(0x400)) = eye + (uint32_t)offsetof(struct object, strength);
         *EDIT(uint32_t, IN_FRAME(0x404)) = eye;
-        CAN_SAVE(0x8C06A4A6u);
+        CAN_SAVE(SAVED_PAGE);
         swd_go_on_with_sounds(c, 1);
         swd_take_next_reading(c);
         uint32_t held = swd_fill_pads(c), frame = ++*EDIT(uint32_t, FRAMES);
@@ -676,7 +684,7 @@ static void run_pages(kr_ctx *c) {
     swd_free_font_only(c, *VIEW(uint32_t, PAGE_FONT));
     swd_end_objects(c);
 }
-PORT(8c06a340) { run_pages(c); }
+PORT(8c06a340) { run_pages(c, 0); }
 
 /* ---- what comes before them ------------------------------------------------------------------------------------------------------------ */
 
@@ -908,7 +916,12 @@ static void show_nothing(kr_ctx *c) {
     ENTER(0x8c05f5e0u);                             /* does nothing (title.c) */
     swd_close_picture(c);
 }
-static void go_through_all(kr_ctx *c) {
+static void go_through_all(kr_ctx *c, int resume) {
+    if (resume) {
+        run_pages(c, 1);
+        c->pr = 0x8C06B034u;
+        goto after_pages;
+    }
     if (*VIEW(int8_t, COMES_NEXT) == THE_FILMS && !show_films(c)) {
         show_nothing(c);
         return;
@@ -933,16 +946,23 @@ static void go_through_all(kr_ctx *c) {
             c->r[14] = START_OVER;                  /* as the original has it here */
             CALL_FROM(0x8C06A340u, 0x8C06B034u);    /* run_pages */
         }
+after_pages:
         if (starts_over()) show_nothing(c);
         else swd_begin_to_load(c);
         if (*VIEW(int8_t, COMES_NEXT) != THE_TITLE) return;
         SPEND(769);
     }
 }
-uint32_t swd_run_menus(kr_ctx *c) {
-    ENTER(0x8c06a7c0u);
-    keep_registers(c, c->r[15]);
-    FRAME(1060);
+static uint32_t run_menus(kr_ctx *c, int resume) {
+    if (!resume) {
+        ENTER(0x8c06a7c0u);
+        keep_registers(c, c->r[15]);
+    }
+    FRAME(MENU_FRAME);
+    if (resume) {
+        go_through_all(c, 1);
+        goto after_menus;
+    }
     *EDIT(uint32_t, VIEW_COUNT) = 0;
     for (;;) {
         *EDIT(uint8_t, ITS_IN_MENUS) = 1;
@@ -965,8 +985,9 @@ uint32_t swd_run_menus(kr_ctx *c) {
         loaded = swd_load_sounds(c, SOUND_FILE);
         *EDIT(uint32_t, MENU_SOUNDS) = loaded;
 
-        go_through_all(c);
+        go_through_all(c, 0);
 
+after_menus:
         swd_keep_setting(c, LAST_SETTING);
         swd_go_on_with_sounds(c, 1);
         swd_free(c, *VIEW(uint32_t, RESOURCES));
@@ -983,4 +1004,6 @@ uint32_t swd_run_menus(kr_ctx *c) {
         SPEND(1142);
     }
 }
+uint32_t swd_run_menus(kr_ctx *c) { return run_menus(c, 0); }
+uint32_t swd_resume_menus(kr_ctx *c) { return run_menus(c, 1); }
 PORT(8c06a7c0) { c->r[0] = swd_run_menus(c); }

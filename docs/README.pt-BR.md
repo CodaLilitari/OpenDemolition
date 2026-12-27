@@ -2,6 +2,8 @@
 
 **[Jogo online](#como-jogar-online-com-um-amigo)** · [README em inglês](../README.md) · [Guia de instalação](play.md) · [Controles](controls.md)
 
+**Versão nativa.** Por padrão, este ramo compila o [jogo em C](native.md). Com o código completo e o submódulo Katana, abra `Setup.pyw` e escolha uma pasta de instalação vazia. A [versão recompilada de referência](play.md#recompiled-reference) é gerada à parte. Para jogar online, todos precisam usar a mesma versão nativa. As instruções de download abaixo são para a versão anterior, v0.4.0.
+
 **[Baixe o OpenDemolition v0.4.0 para Windows ou Linux](https://github.com/CodaLilitari/OpenDemolition/releases/download/v0.4.0/OpenDemolition-v0.4.0-source.zip)** · [Versão mais recente](https://github.com/CodaLilitari/OpenDemolition/releases/latest)
 
 Use uma imagem CHD ou GDI do seu próprio disco de **Star Wars: Demolition** para Dreamcast, edição americana **US V1.001**. Extraia o arquivo `OpenDemolition-v0.4.0-source.zip` inteiro em uma pasta nova. O pacote inclui o menu **Online** e o Katana. Os arquivos automáticos **Source code** do GitHub vêm sem o Katana.

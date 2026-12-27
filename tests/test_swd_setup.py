@@ -13,6 +13,24 @@ import swd_setup as gui  # noqa: E402
 
 
 class Preferences(unittest.TestCase):
+    def test_separate_profile_shows_its_actual_folder(self):
+        with tempfile.TemporaryDirectory() as path:
+            folder = Path(path) / "player"
+            with mock.patch.object(gui, "data_dir", return_value=Path(path) / "elsewhere"):
+                self.assertEqual(gui.folder_label(folder), str(folder))
+
+    def test_setup_distinguishes_the_players_without_starting_them(self):
+        with tempfile.TemporaryDirectory() as path, mock.patch.object(gui.subprocess, "Popen") as run:
+            folder = Path(path)
+            exe = gui.installer.player_path(folder)
+            self.assertIn("native C player", gui.player_note(folder, False))
+            for data, expected in ((b"", "existing player"), (b"quick.state\0", "existing player"),
+                                   (b"quick-native.state\0", "Native C player"),
+                                   (b"OpenDemolition Reference\0", "Recompiled reference")):
+                exe.write_bytes(data)
+                self.assertIn(expected, gui.player_note(folder, True))
+            run.assert_not_called()
+
     def test_missing_or_invalid_settings(self):
         with tempfile.TemporaryDirectory() as folder:
             home = Path(folder)

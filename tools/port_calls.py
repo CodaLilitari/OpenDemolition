@@ -108,6 +108,13 @@ class Battle:
             self.aim(frame, who, at)
         self.tell(frame, who, SPECIAL)
 
+    def keep_alive(self):
+        # The budget counts video refreshes. Loading uses some before the game
+        # starts counting calls to its frame routine, especially on the frame clock.
+        self.frames = 10100
+        for frame in range(4090, 9200, 60):
+            self.do(frame, *(f"{vehicle}+1c = 7fff7fff" for vehicle in self.vehicles))
+
 
 def landspeeder_to_swoop():
     b = Battle(1, 501, LANDSPEEDER, BOBA_FETT, AT_ST, SNOWSPEEDER, SWOOP)
@@ -117,12 +124,14 @@ def landspeeder_to_swoop():
 
     # The Landspeeder's rings: one meets Boba Fett, one goes into the ground, and one meets who sent it.
     RING = 0x8C0AC420
+    # A ring can already hit the ground on its first tick. Use it in the same
+    # call to the frame routine that makes it, before the world moves again.
     b.special(5010, landspeeder, boba)
-    b.touch(5012, b.find(5011, RING), boba)
+    b.touch(5010, b.find(5010, RING), boba)
     b.special(5030, landspeeder)
-    b.do(5031, f"{b.find(5031, RING)}+54 = {real(GROUND)}")
+    b.do(5030, f"{b.find(5030, RING)}+54 = {real(GROUND)}")
     b.special(5060, landspeeder)
-    b.touch(5061, b.find(5061, RING), landspeeder)
+    b.touch(5060, b.find(5060, RING), landspeeder)
     b.tell(5100, landspeeder, WOULD_HIT, landspeeder)
     b.tell(5100, landspeeder, WOULD_HIT, snowspeeder)
     b.tell(5100, landspeeder, HAS_CAMERA)
@@ -362,8 +371,7 @@ WITH_ENGINES = 0x8C0995E0
 def arena(number):
     """what an arena has for itself, one after the other: somebody drives into it, shoots at it, and destroys it"""
     b = Battle(number, 500 + number, BOBA_FETT, SNOWSPEEDER, SWOOP, STAP, RANCOR, start=4090)
-    for frame in range(4090, 9200, 60):                             # Nobody dies meanwhile.
-        b.do(frame, *(f"{vehicle}+1c = 7fff7fff" for vehicle in b.vehicles))
+    b.keep_alive()
     in_tree, others = THINGS[number]
     zone = b.zone(4100)
     for i, method in enumerate(in_tree + others):
@@ -461,8 +469,7 @@ CONCUSSION, PROTON, TRACTOR, THERMAL = range(1, 5)                  # weapons (p
 def weapons(arena, others_too):
     """each weapon with each charge at somebody ahead"""
     b = Battle(arena, 510 + arena, SKIFF, AAT, AT_ST, SNOWSPEEDER, STAP, start=4090)
-    for frame in range(4090, 9200, 60):
-        b.do(frame, *(f"{vehicle}+1c = 7fff7fff" for vehicle in b.vehicles))
+    b.keep_alive()
     if not others_too:
         b.do(4100, FOR_MONEY)
     for i in range(16):

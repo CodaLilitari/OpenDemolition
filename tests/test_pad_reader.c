@@ -31,6 +31,7 @@ void kr_write16_slow(kr_ctx *c, uint32_t a, uint16_t v) { (void)c; (void)a; (voi
 
 static kr_ctx cpu;
 
+#ifndef KR_STANDALONE
 /* 0x8C04D820: the snapshot at the read index, which moves on unless it would reach the writer. */
 void f_8c04d820(kr_ctx *c) {
     uint32_t at = kr_read32(c, READ_AT), next = (at + 1u) & 7u;
@@ -38,6 +39,23 @@ void f_8c04d820(kr_ctx *c) {
     if (next != kr_read32(c, WRITE_AT)) kr_write32(c, READ_AT, next);
     c->r[0] = RING + at * SNAPSHOT;
 }
+#else
+/* No definition for the old reader. Even an untaken fallback must fail to link. */
+static void classic_slots(void) {
+    classic = 1;
+    for (uint32_t read = 0; read < 8; read++) {
+        for (uint32_t write = 0; write < 8; write++) {
+            kr_write32(&cpu, READ_AT, read);
+            kr_write32(&cpu, WRITE_AT, write);
+            swd_pad_read(&cpu);
+            assert(cpu.r[0] == RING + read * SNAPSHOT);
+            assert(kr_read32(&cpu, WRITE_AT) == write);
+            uint32_t distance = (write - read) & 7u;
+            assert(kr_read32(&cpu, READ_AT) == (distance == 1 ? read : (read + 1) & 7u));
+        }
+    }
+}
+#endif
 
 typedef struct { uint32_t held; uint16_t right, left; int16_t x, y; } reading;
 
@@ -159,6 +177,12 @@ static void by_hand(void) {
 
 int main(int argc, char **argv) {
     assert(probe);
+#ifdef KR_STANDALONE
+    if (argc == 2 && !strcmp(argv[1], "slots")) {
+        classic_slots();
+        return 0;
+    }
+#endif
     if (argc == 1) {
         by_hand();
         never_lost();
@@ -170,6 +194,9 @@ int main(int argc, char **argv) {
     reading r[4] = {{0, 0, 0, 0, 0}};
     for (int i = 0; i < 5; i++) blank(r);
     pass();
+#ifdef KR_STANDALONE
+    own_reads = kr_read32(&cpu, READ_AT) == 1;
+#endif
     printf("%s, offers %u\n", own_reads ? "own" : "newest", probe());
     return strcmp(own_reads ? "own" : "newest", argv[1]) != 0;
 }

@@ -2,6 +2,8 @@
 
 **[Juego en línea](#cómo-jugar-en-línea-entre-dos-personas)** · [English](../README.md) · [Última versión](https://github.com/CodaLilitari/OpenDemolition/releases/latest) · [Instalación](play.md) · [Controles](controls.md) · [Actualizaciones](play.md#updates)
 
+**Versión nativa.** Esta rama compila por defecto el [juego en C](native.md). Abre `Setup.pyw` con el código completo y el submódulo Katana, y elige una carpeta de instalación vacía. La [recompilación de referencia](play.md#recompiled-reference) se genera por separado. Para jugar en línea, todos deben usar la misma versión nativa. Las instrucciones de descarga que siguen corresponden a la versión anterior, v0.4.0.
+
 Para jugar **Star Wars: Demolition** necesitas tu propia imagen CHD o GDI del disco de Dreamcast **US V1.001**. El iniciador compila el juego en tu computadora.
 
 ## Descarga y requisitos

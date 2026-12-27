@@ -1,7 +1,7 @@
 """Build a local OpenDemolition player from the owner's US V1.001 image.
 
 Uses the selected source bundle's pinned Katana tools and its own native code.
-The generated player contains translated game code and must stay local.
+The native compiler step has no disc or extracted executable as input.
 
 SPDX-License-Identifier: Apache-2.0 (with the project's AI Attribution Addendum)
 """
@@ -144,6 +144,19 @@ def _run(args, work, log, timeout, problem):
         raise InstallError(f"{problem} See {log.name}.")
 
 
+def standalone(source: Path) -> bool:
+    """Older releases may still be installed by a newer updater. Do not let
+    an incomplete native bundle quietly fall back to the older build path."""
+    files = [source / name for name in ("native/program-us-v1.001.csv", "native/swd_program.c",
+                                        "katana-recomp/tools/standalone.py", "tools/swd_build.py")]
+    if not any(p.is_file() for p in files):
+        return False
+    for p in files:
+        if not p.is_file():
+            raise InstallError(f"Missing {p.relative_to(source)}. Restore the complete native source bundle.")
+    return True
+
+
 def _native(source):
     """Arguments for our own code in the player: tables of the game's functions, and what stands in for them.
 
@@ -171,11 +184,17 @@ def _native(source):
     if table.is_file() != bool(code):
         raise InstallError("Missing native/port-us-v1.001.csv or the files of port/. "
                            "Restore the complete OpenDemolition source bundle.")
+    native_build = standalone(source)
+    if native_build and not code:
+        raise InstallError("Missing the game's C sources in port/. Restore the complete native source bundle.")
     if code:
         args.extend(["--overrides", table])
         for path in code:
             args.extend(["--native", path])
-        # The source being installed decides. Older releases use the instruction clock.
+        if native_build:
+            return ["--standalone", *args, "--overrides", source / "native/program-us-v1.001.csv",
+                    "--native", source / "native/swd_program.c"]
+        # Older releases need the translated code's wait sites.
         waits = source / "native/waits-us-v1.001.txt"
         if (source / "port/console_picture.c").is_file() and not waits.is_file():
             raise InstallError("Missing native/waits-us-v1.001.txt. Restore the complete OpenDemolition source bundle.")
@@ -187,13 +206,14 @@ def _native(source):
 def _build(source, boot, work, log, sdl, cc):
     native = _native(source)
     compiler, sdk = _toolchain(sdl, cc)
-    args = [source / "katana-recomp/tools/play.py", boot, "--scratch", work, "--cc", compiler,
+    program = ["-j", "1"] if "--standalone" in native else [boot]
+    args = [source / "katana-recomp/tools/play.py", *program, "--scratch", work, "--cc", compiler,
             *native, "--name", "OpenDemolition",
             "--disc-name", "Star Wars: Demolition (Dreamcast US V1.001)",
             "--allow-warnings"]      # a warning from a compiler we have not tried is no reason to stop
     if sdk:
         args.extend(["--sdl", sdk])
-    if WINDOWS and "gcc" in compiler.stem.lower():
+    if WINDOWS and ("--standalone" in native or "gcc" in compiler.stem.lower()):
         args.append("--gui")
     _run(args, work, log, 1800, "Build failed. Check the compiler, SDL3 development files and free space.")
     # new_build() makes one fresh directory under --scratch. Never run or
@@ -240,17 +260,24 @@ def install(image: Path, folder: Path, sdl: Path | None = None, cc: str | None =
             (work / "setup.log").touch()
             (work / "setup.log").replace(folder / "setup.log")
             with (folder / "setup.log").open("ab") as log:
-                progress("Reading your Dreamcast disc image")
-                _run([tools / "dcdisc.py", "extract", image, work / "boot", "/1ST_READ.BIN"],
-                     work, log, 180, "Cannot read the disc. Check the image, GDI tracks or libFLAC for cdfl CHDs.")
-                progress("Checking the US V1.001 boot file")
-                boot = work / "boot/1ST_READ.BIN"
-                if not boot.is_file() or hashlib.sha256(boot.read_bytes()).hexdigest() != expected:
-                    raise InstallError("This image does not match Star Wars: Demolition, Dreamcast US V1.001.")
+                boot = None
+                if standalone(source):
+                    progress("Checking the US V1.001 disc image")
+                    _run([tools / "dcdisc.py", "identify", image, "--known", source / "data/known-files.json"],
+                         work, log, 180, "Cannot verify the US V1.001 disc. Check the image, GDI tracks or libFLAC.")
+                else:
+                    progress("Reading your Dreamcast disc image")
+                    _run([tools / "dcdisc.py", "extract", image, work / "boot", "/1ST_READ.BIN"],
+                         work, log, 180, "Cannot read the disc. Check the image, GDI tracks or libFLAC for cdfl CHDs.")
+                    progress("Checking the US V1.001 boot file")
+                    boot = work / "boot/1ST_READ.BIN"
+                    if not boot.is_file() or hashlib.sha256(boot.read_bytes()).hexdigest() != expected:
+                        raise InstallError("This image does not match Star Wars: Demolition, Dreamcast US V1.001.")
                 built = None
                 if not _built(folder):
                     (work / VERSION).write_text(source_version(source) + "\n", encoding="ascii")
-                    progress("Compiling OpenDemolition locally. This may take several minutes.")
+                    progress("Building OpenDemolition from C sources." if boot is None else
+                             "Compiling OpenDemolition locally. This may take several minutes.")
                     built = _build(source, boot, work, log, sdl, cc)
 
             progress("Preparing controls and local saves")

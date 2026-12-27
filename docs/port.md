@@ -2,7 +2,7 @@
 
 Started 22 December 2026. This page is about replacing the recompiled game with code of our own, the [true port](roadmap.md#end-state-a-true-port) Andrei set as the goal. How a routine in C fits into the recompiled game, what it has to respect and how it is checked is the same for every game, and [Katana's page](https://github.com/CodaLilitari/katana-recomp/blob/main/docs/port.md) has it. This one has what is Demolition's own.
 
-Luxoflux's code is 1,114 routines, 437,368 bytes. Another 345 (36,888 bytes) are in the program too, but nothing leads to them. **Since 23 December 2026 all of it is C:** 1,113 routines in [`port/`](../port), and one of 64 bytes in [`native/swd_pad.c`](../native/swd_pad.c), which picks the newest reading of the controllers. `python3 -B tools/swd_port.py coverage` counts again. What is still recompiled are the console's libraries, which the game was linked with ([what is left](#what-is-left)).
+The reachable part of Luxoflux’s game code covers 1,114 routines and 437,368 bytes. `python -B tools/swd_port.py coverage` counts 1,113 in [`port/`](../port) and one in [`native/swd_pad.c`](../native/swd_pad.c). The map also lists 345 routines outside that reachable set. The [179 library calls](libraries.md) and the [entry point](../native/swd_program.c) are C as well. See [native.md](native.md) for the default build.
 
 | File | What it does | Routines |
 | --- | --- | ---: |
@@ -235,7 +235,7 @@ The port does what the game did, faults included, or it could not be compared. T
 5. **Check:** `python3 -B tools/swd_port.py check BOOT DISC --work WORK --only 8c058940 --cases desert`, then everything, then `runs`.
 6. `python3 -B -m unittest tests.test_port tests.test_native_build` need no disc.
 
-The setup window's player has the port. By hand, add it to the [build command](play.md#build-and-run):
+Use [the native build command](play.md#build-and-run) for the player. Only when reproducing an earlier mixed comparison, the way to add the game routines to Katana’s boot-file command was
 
 ```sh
 --overrides native/port-us-v1.001.csv $(printf -- '--native %s ' port/*.c)
@@ -252,6 +252,8 @@ The menus, the main loop and everything that reads a file run for as long as a p
 
 ## What has been checked
 
+For the [Windows comparison of the native player](native.md#verification), both sides used the same updated scripts. In [`stakes3`](../tools/port_runs.py), the CPU already had vehicle 2, so the driver chooses vehicle 0 to reach the match. Before calling `8C080720` in `stakes3`, `stakes4` or `replays`, it records the vehicle pointer and checks it is present. In [`specials1`](../tools/port_calls.py), the driver acts on each ring in the frame that creates it, before the ring can hit the ground. Arena and weapon tests allow 10,100 refreshes for loading and play, enough to reach their last scheduled actions at game frame 9,190. These are test inputs. The game has no such overrides during ordinary play.
+
 On Linux with GCC 13.3, in 106 runs: the [21 reference runs](startup.md), 41 whole matches ([`tools/port_runs.py`](../tools/port_runs.py)) with every kind of match, arena and vehicle, 16 in which what hardly ever happens is made to happen ([`tools/port_calls.py`](../tools/port_calls.py)): each special at each kind of target, each weapon with each charge, and everything an arena has for itself driven into, shot at and destroyed. And 28 through the menus ([`tools/port_menus.py`](../tools/port_menus.py)): every page, a title that is left alone, films, and memory units that are new, damaged, full, not formatted or pulled out.
 
 | | Result |
@@ -267,7 +269,7 @@ On Linux with GCC 13.3, in 106 runs: the [21 reference runs](startup.md), 41 who
 
 A call is compared on its own, so those inside it are not looked at then: `check` picks them in turn. The menus' loop, the main loop and what else waits for frames cannot be compared that way at all, and are in the comparison frame by frame. So a mistake there shows in `runs` alone: after a film with text over it, the C gave back the memory of the menus' font file, which the original keeps, and only one run comes there. The whole comparison over all of them, which takes four to five hours on two cores, has still to be done once more for this state. While you work, `--cases` and `--only` make it short, and `--lines` says which lines of the C none of the chosen runs has played.
 
-Online, in matches of 4,900 frames set up in the Online menu, with rollback, over a line that delays and loses packets, on one PC:
+**Earlier fallback tests.** Online, in matches of 4,900 frames set up in the Online menu, with rollback, over a line that delays and loses packets, on one PC:
 
 | Host | Guest | The C ran | Result |
 | --- | --- | --- | --- |
@@ -275,13 +277,15 @@ Online, in matches of 4,900 frames set up in the Online menu, with rollback, ove
 | this source | v0.4.0 | on neither | Both have the game that v0.4.0 has in lockstep, at every frame (80 ms, give or take 25, 2% lost). |
 | v0.4.0 | this source | on neither | The same |
 
-Two players run the C only if both have the same port ([how they agree](https://github.com/CodaLilitari/katana-recomp/blob/main/docs/port.md#online-play)). `last-run.log` says which it was. `--no-port` in `options.txt` turns it off.
+The earlier mixed build could agree to use translated code when ports differed. The standalone player requires the same native program at both ends. `--no-port` is rejected.
 
 With the first 850 routines a match also ran on Andrei's PC (Windows 11, 22 December), and the two games were the same at every frame. What has not been tried: the other routines on Windows, macOS, and a match between two PCs.
 
 ## What is left
 
-**The libraries.** The game was linked with Sega's and CRI's, and they are still recompiled. The C calls 142 of their routines, each by its address, so what native code has to answer can be read off it:
+The native build retains the game’s original data layout, clock units and explicit waits. [The comparison record](native.md#verification) is the reference for future simplification. The table below is a historical survey of direct calls before library replacement.
+
+**The libraries.** The first C game port still called 142 distinct routines by address. Including indirect calls and later survey work, the measured [library boundary](libraries.md) is 179 entries. All have C counterparts.
 
 | Library | Routines | Called from |
 | --- | ---: | --- |
@@ -294,6 +298,6 @@ With the first 850 routines a match also ran on Andrei's PC (Windows 11, 22 Dece
 | Controllers and their motors | 11 | `controllers.c`, `start.c` |
 | The C library | 11 | everywhere: text, memory, random numbers. These can become the compiler's own. |
 
-- **Two are there:** Katana's file library and its save library answer as the game's own do ([files.md](files.md), [saves.md](saves.md)). Players that setup builds do not have them yet, because one with them and one without would fall out of step online.
-- **The device models** under the rest leave the player when their last library does ([library-boundary.md](library-boundary.md)).
-- **Then** the recompiler is only needed for the comparison. What the C still has for its sake, like the time each routine takes, can go once no match has to be played against recompiled code.
+- The [file](files.md) and [save](saves.md) libraries were early replacements.
+- The [native build](native.md) excludes the old device dispatcher, BIOS and sound register model.
+- Timing remains intentional. Change waits only with evidence for the game paths affected.
