@@ -108,7 +108,7 @@ The [native build](docs/native.md) links the [game](port/), [library replacement
 
 ## Goals
 
-- Bring the native player to [Android](docs/roadmap.md#android). The current release supports Windows and Linux.
+- Test the [Android ARM64 preview](docs/android.md) on physical devices. The current release supports Windows and Linux.
 - Check [online play](docs/online.md#what-has-been-tested) across separate PCs and play a full tournament with saves.
 - Test the game on macOS and check controller support on physical hardware.
 - Work on widescreen HUD placement, controller vibration and loading times. See the [roadmap](docs/roadmap.md).

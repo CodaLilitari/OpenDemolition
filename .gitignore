@@ -29,5 +29,9 @@
 
 # Build and tool output
 /build/
+*.apk
+*.apk.idsig
+*.keystore
+*.jks
 __pycache__/
 *.pyc

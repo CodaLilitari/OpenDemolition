@@ -6,11 +6,13 @@
 
 ## Android
 
-The first target is a local, offline build of the native player on 64-bit Arm. The [desktop release](play.md) remains the supported way to play.
+The [local ARM64 preview](android.md) packages the native player for offline play. Device checks are still open. The [desktop release](play.md) remains the supported way to play.
 
-- [ ] Cross-compile the C player and link it with [SDL3 for Android](https://wiki.libsdl.org/SDL3/README-android). Keep the disc and generated game files out of the app.
-- [ ] Draw the opening, menus and a match with OpenGL ES. Compare GPU output and the game’s own frame readbacks with the [desktop checks](native.md#verification).
-- [ ] Choose a US V1.001 CHD using Android’s file picker, verify the disc and keep saves in app storage.
+- [x] Cross-compile the C player and link it with [SDL3 for Android](https://wiki.libsdl.org/SDL3/README-android). Keep the disc and generated game files out of the app.
+- [x] Exercise OpenGL ES 3.0 on the host. Compare the opening, menus and gameplay with desktop OpenGL at seven sampled frames.
+- [x] Build the Android launcher, file handoff and touch controls. Check the signed APK, its libraries and the host-side input tests.
+- [x] Check picture records and both audio modes on Linux AArch64. Compare a [Droid Hunt save and cold reload](android.md#implementation-and-verification) with the desktop and ES players using the same controls.
+- [ ] On hardware, use Android’s file picker to select a US V1.001 CHD. Check the launch, rendering, audio and private save storage.
 - [ ] Check gamepad input, sound and app suspension on a device. Finish a Droid Hunt and [load the result after restarting](saves.md#saving-after-a-match).
 - [ ] Check touch controls and performance before recommending settings. Track Android as a supported system only after on-device testing.
 

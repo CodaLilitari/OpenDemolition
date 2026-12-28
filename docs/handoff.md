@@ -10,6 +10,10 @@ The [Windows checks](native.md#verification) covered all 106 comparison cases an
 
 [v0.5.0](https://github.com/CodaLilitari/OpenDemolition/releases/tag/v0.5.0) was published from [f02b394](https://github.com/CodaLilitari/OpenDemolition/commit/f02b394202de7b48386c42fc38218ffa13e0d089) with [Katana c11620a](https://github.com/CodaLilitari/katana-recomp/commit/c11620ab2b395d953784273b32f5b1301804ead8). The [source ZIP](play.md#release-packaging) contains both codebases. Its compatibility script lets the v0.4.0 updater build the native program. The older mixed and recompiled commands below remain useful for historical checks. See the [Android roadmap](roadmap.md#android) for mobile work.
 
+## Local Android preview
+
+The [Android guide](android.md) covers the ARM64 build and the device checklist. Use the pinned Katana submodule for the OpenGL ES 3.0 and file descriptor support. The signed debug APK belongs in external scratch with its own local test key. The desktop v0.5.0 release remains unchanged. Keep Android off the supported target list until physical testing is complete.
+
 ## Optional picture and audio work
 
 The v0.5.0 launcher offers [optional picture and sound controls](play.md#optional-enhancements), including [HD audio](sound.md#optional-hd-audio). Use the [updater or a fresh player folder](play.md#updates) to move from an older installation. Keep the disc, replacement pack, captures and locally built players outside Git.
