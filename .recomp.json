@@ -7,14 +7,15 @@
   "original": { "region": "USA", "revision": "V1.001", "serial": "T-23003N" },
   "project": "OpenDemolition",
   "status": "released",
-  "targets": ["Windows", "Linux"],
+  "targets": ["Windows", "Linux", "Android"],
   "toolchain": "katana-recomp",
-  "approach": "Native C source port by default. Static recompilation is an optional reference build for comparison.",
+  "approach": "Native C source port with a separate, optional reference build for comparison.",
   "maintainers": [{ "name": "Andrei Kiralv", "link": "https://github.com/CodaLilitari" }],
   "links": [
+    { "label": "Android preview 1 (ARM64 APK and setup)", "url": "https://github.com/CodaLilitari/OpenDemolition/releases/tag/v0.5.0-android-preview.1" },
     { "label": "Native build and verification", "url": "https://github.com/CodaLilitari/OpenDemolition/blob/main/docs/native.md" },
     { "label": "Setup and updates", "url": "https://github.com/CodaLilitari/OpenDemolition/blob/main/docs/play.md" }
   ],
-  "help": ["Testing online matches between separate PCs", "Testing gamepads and tournament saves"],
-  "notes": "Supply your own US V1.001 disc image. The default player reads game data from the disc and runs entirely in native code. All eight arenas, 2–4 players locally or online with rollback, and optional HD textures, movies and audio. Use matching native builds online."
+  "help": ["Testing the offline Android preview on ARM64 phones and tablets", "Testing online matches between separate PCs", "Testing gamepads and tournament saves"],
+  "notes": "Android is an offline ARM64 preview for device testing. It needs Android 9+, OpenGL ES 3.0 and a local CHD. Windows and Linux are stable, with all eight arenas, optional HD graphics and audio, and 2–4 players locally or online with rollback. Use matching desktop builds online. All platforms require your own US V1.001 disc image."
 }

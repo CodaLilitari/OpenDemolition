@@ -1,24 +1,32 @@
 # OpenDemolition — Native C port
 
-**Star Wars: Demolition** · Dreamcast (2000) · Windows and Linux
+**Star Wars: Demolition** · Dreamcast (2000) · Windows and Linux · [Android preview](#android-preview)
 
 OpenDemolition is an unofficial source port. **[The native C player](docs/native.md) is the default.** It builds directly from source and runs the game and its libraries in C. You supply a US V1.001 Dreamcast disc image for the game data.
 
-Play with the original graphics and sound or turn on [HD enhancements](docs/play.md#optional-enhancements). For comparison, you can [build a separate reference player](docs/play.md#recompiled-reference) using static recompilation.
+Play with the original graphics and sound or turn on [HD enhancements](docs/play.md#optional-enhancements).
 
-[Play online](#play-online) · [Controls](docs/controls.md) · [How the native port works](docs/native.md#what-runs) · [Español](docs/README.es.md) · [Português do Brasil](docs/README.pt-BR.md) · [Français](docs/README.fr.md)
+[Online play (desktop)](#play-online) · [Controls](docs/controls.md) · [How the native port works](docs/native.md#what-runs) · [Español](docs/README.es.md) · [Português do Brasil](docs/README.pt-BR.md) · [Français](docs/README.fr.md)
 
 ## Start playing
 
-**[Download OpenDemolition v0.5.0](https://github.com/CodaLilitari/OpenDemolition/releases/download/v0.5.0/OpenDemolition-v0.5.0-source.zip)** · [SHA-256](https://github.com/CodaLilitari/OpenDemolition/releases/download/v0.5.0/SHA256SUMS.txt) · [Latest release](https://github.com/CodaLilitari/OpenDemolition/releases/latest) · [Illustrated setup guide](docs/play.md#one-time-setup)
+**[Download v0.5.0 for Windows and Linux (source ZIP)](https://github.com/CodaLilitari/OpenDemolition/releases/download/v0.5.0/OpenDemolition-v0.5.0-source.zip)** · [SHA-256](https://github.com/CodaLilitari/OpenDemolition/releases/download/v0.5.0/SHA256SUMS.txt) · [Latest stable release](https://github.com/CodaLilitari/OpenDemolition/releases/latest) · [Illustrated setup guide](docs/play.md#one-time-setup)
+
+### Android preview
+
+**[Download the Android preview APK (ARM64)](https://github.com/CodaLilitari/OpenDemolition/releases/download/v0.5.0-android-preview.1/OpenDemolition-android-arm64-debug.apk)** · [Setup and release notes](https://github.com/CodaLilitari/OpenDemolition/releases/tag/v0.5.0-android-preview.1) · [SHA-256](https://github.com/CodaLilitari/OpenDemolition/releases/download/v0.5.0-android-preview.1/SHA256SUMS.txt)
+
+This offline test build needs **Android 9 or later**, a **64-bit Arm** phone or tablet with **OpenGL ES 3.0**, and your own **US V1.001 Dreamcast CHD** stored on the device. The APK is debug-signed. Testing on physical devices is still open.
+
+Install the APK, leave enhancements off and tap **Run startup check**. Select your CHD and look for **413 of 413 scenes drawn** with zero dropped or unsupported scenes. Then tap **Play** and try the touch controls or a gamepad. See the [device checklist](https://github.com/CodaLilitari/OpenDemolition/blob/v0.5.0-android-preview.1/docs/android.md#device-checklist).
 
 ### New in v0.5.0
 
-[v0.5.0](https://github.com/CodaLilitari/OpenDemolition/releases/tag/v0.5.0) brings the native player to Setup and the updater. Play with two to four players on one screen or online with matching native builds. In **Setup → Enhancements**, choose a local texture pack, antialiasing, picture filtering, 48 kHz sound or movie reconstruction at 1080p or 2160p. The ZIP includes tools for preparing a pack from your own disc.
+On Windows and Linux, [v0.5.0](https://github.com/CodaLilitari/OpenDemolition/releases/tag/v0.5.0) brings the native player to Setup and the updater. Play with two to four players on one screen or online with matching native builds. In **Setup → Enhancements**, choose a local texture pack, antialiasing, picture filtering, 48 kHz sound or movie reconstruction at 1080p or 2160p. The ZIP includes tools for preparing a pack from your own disc.
 
 ### First launch
 
-1. Extract **OpenDemolition-v0.5.0-source.zip** into a fresh folder. It includes the pinned Katana toolkit. GitHub's automatic source archives omit Katana.
+1. On Windows or Linux, extract **OpenDemolition-v0.5.0-source.zip** into a fresh folder. It includes the pinned Katana toolkit. GitHub's automatic source archives omit Katana.
 2. Install [Python with Tk, a C compiler and SDL3 development files](docs/play.md#what-you-need). Setup checks your disc and compiles the player locally.
 3. On **Windows**, double-click **OpenDemolition.pyw** in the extracted folder. On **Linux**, run `python3 OpenDemolition.pyw` there.
 4. Select your `.chd` or `.gdi` file. If setup asks for SDL3, open [**Build settings**](docs/play.md#build-settings), select the unpacked development folder and choose **Done**. Pick your display settings and choose **Set up & play**.
@@ -38,7 +46,7 @@ Play with the original graphics and sound or turn on [HD enhancements](docs/play
 
 ## Play online
 
-Select **Online** on the main menu below **Multi Player Games**. Each player needs their own US V1.001 disc image. Use the same native build across the group. The native engine refuses incompatible versions before play. Older releases had different compatibility rules. The [terminal commands](#optional-command-line-play) also work.
+On Windows or Linux, select **Online** on the main menu below **Multi Player Games**. Each player needs their own US V1.001 disc image. Use the same native build across the group. The native engine refuses incompatible versions before play. Older releases had different compatibility rules. The [terminal commands](#optional-command-line-play) also work.
 
 | Main menu | Online |
 | --- | --- |
@@ -78,7 +86,7 @@ To start from a terminal instead, run the commands below in the installed player
 
 The [native build](docs/native.md) links the [game](port/), [library replacements](docs/libraries.md) and Katana’s native services. All **1,114 reachable game routines** and **179 game-facing library entries** have C implementations. The [verified Windows build](docs/native.md#verification) contains zero translated game functions. It reads constants, tables and other data from the original executable on your disc and never executes its instructions.
 
-**What can I play?** The player supports menus, all eight arenas, sound, [keyboard, mouse and gamepad input](docs/controls.md), split screen and [online play](docs/online.md). The [native test record](docs/native.md#verification) distinguishes scripted runs from manual play.
+**What can I play?** The desktop player supports menus, all eight arenas, sound, [keyboard, mouse and gamepad input](docs/controls.md), split screen and [online play](docs/online.md). The [native test record](docs/native.md#verification) distinguishes scripted runs from manual play.
 
 | [![Choosing an arena](docs/screenshots/select-arena.jpg)](docs/screenshots/select-arena.jpg) | [![Choosing a driver and vehicle](docs/screenshots/choose-contestant.jpg)](docs/screenshots/choose-contestant.jpg) |
 | --- | --- |
@@ -108,14 +116,14 @@ The [native build](docs/native.md) links the [game](port/), [library replacement
 
 ## Goals
 
-- Bring the native player to [Android](docs/roadmap.md#android). The current release supports Windows and Linux.
+- Test the [Android preview](docs/roadmap.md#android) on phones and tablets, including touch controls, sound and loading a save after restarting.
 - Check [online play](docs/online.md#what-has-been-tested) across separate PCs and play a full tournament with saves.
 - Test the game on macOS and check controller support on physical hardware.
 - Work on widescreen HUD placement, controller vibration and loading times. See the [roadmap](docs/roadmap.md).
 
 ## Bring your own disc
 
-Use a CHD or GDI image of the US Dreamcast release (T-23003N, V1.001). The repository excludes the retail executable, game assets and generated C. Keep your image and all generated files outside the checkout.
+Use your own US Dreamcast disc image (T-23003N, V1.001). Windows and Linux accept CHD or GDI. The [Android preview](#android-preview) reads a local CHD only. The repository excludes the retail executable, game assets and generated C. Keep your image and all generated files outside the checkout.
 
 For [graphical setup](docs/play.md#one-time-setup), use the complete release ZIP above. For development, clone the current native player and its [pinned toolkit](.gitmodules) together from GitHub.
 

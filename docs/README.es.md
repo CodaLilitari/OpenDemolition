@@ -2,7 +2,11 @@
 
 **[Juego en línea](#cómo-jugar-en-línea-entre-dos-personas)** · [English](../README.md) · [Última versión](https://github.com/CodaLilitari/OpenDemolition/releases/latest) · [Instalación](play.md) · [Controles](controls.md) · [Actualizaciones](play.md#updates)
 
-**Versión nativa.** La v0.5.0 compila por defecto el [juego en C](native.md). En **Setup → Enhancements** puedes activar por separado las mejoras de imagen, sonido y vídeo, y elegir un paquete de texturas local. La [recompilación de referencia](play.md#recompiled-reference) se genera por separado.
+**[Descargar el APK de prueba para Android (ARM64)](https://github.com/CodaLilitari/OpenDemolition/releases/download/v0.5.0-android-preview.1/OpenDemolition-android-arm64-debug.apk)** · [Guía de instalación en inglés](https://github.com/CodaLilitari/OpenDemolition/releases/tag/v0.5.0-android-preview.1)
+
+Esta versión funciona solo sin conexión. Necesitas Android 9 o posterior, OpenGL ES 3.0 y una imagen CHD de tu propio disco de Dreamcast US V1.001 guardada en el dispositivo. Las pruebas en teléfonos y tabletas siguen pendientes.
+
+**Windows y Linux.** La v0.5.0 compila por defecto el [juego en C](native.md). En **Setup → Enhancements** puedes activar por separado las mejoras de imagen, sonido y vídeo, y elegir un paquete de texturas local. La [recompilación de referencia](play.md#recompiled-reference) se genera por separado.
 
 Para jugar **Star Wars: Demolition** necesitas tu propia imagen CHD o GDI del disco de Dreamcast **US V1.001**. El iniciador compila el juego en tu computadora.
 

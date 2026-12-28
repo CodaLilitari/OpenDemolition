@@ -2,7 +2,11 @@
 
 **[Jogo online](#como-jogar-online-com-um-amigo)** · [README em inglês](../README.md) · [Guia de instalação](play.md) · [Controles](controls.md)
 
-**Versão nativa.** Por padrão, a v0.5.0 compila o [jogo em C](native.md). Em **Setup → Enhancements**, você pode selecionar um pacote local de texturas e ativar separadamente as melhorias de imagem, som e vídeo. A [versão recompilada de referência](play.md#recompiled-reference) é gerada à parte.
+**[Baixar o APK de teste para Android (ARM64)](https://github.com/CodaLilitari/OpenDemolition/releases/download/v0.5.0-android-preview.1/OpenDemolition-android-arm64-debug.apk)** · [Guia de instalação em inglês](https://github.com/CodaLilitari/OpenDemolition/releases/tag/v0.5.0-android-preview.1)
+
+Esta prévia é apenas para jogar offline. Você precisa do Android 9 ou posterior, do OpenGL ES 3.0 e de uma imagem CHD do seu próprio disco de Dreamcast US V1.001 salva no aparelho. Ainda faltam os testes em celulares e tablets.
+
+**Windows e Linux.** Por padrão, a v0.5.0 compila o [jogo em C](native.md). Em **Setup → Enhancements**, você pode selecionar um pacote local de texturas e ativar separadamente as melhorias de imagem, som e vídeo. A [versão recompilada de referência](play.md#recompiled-reference) é gerada à parte.
 
 **[Baixe o OpenDemolition v0.5.0 para Windows ou Linux](https://github.com/CodaLilitari/OpenDemolition/releases/download/v0.5.0/OpenDemolition-v0.5.0-source.zip)** · [Versão mais recente](https://github.com/CodaLilitari/OpenDemolition/releases/latest)
 

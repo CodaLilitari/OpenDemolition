@@ -2,7 +2,11 @@
 
 **[Jeu en ligne](#jouer-à-deux-en-réseau)** · [English](../README.md) · [Télécharger la version 0.5.0](https://github.com/CodaLilitari/OpenDemolition/releases/download/v0.5.0/OpenDemolition-v0.5.0-source.zip) · [Dernière version](https://github.com/CodaLilitari/OpenDemolition/releases/latest) · [Installation](play.md) · [Commandes](controls.md)
 
-**Version native.** La v0.5.0 compile par défaut [le jeu en C](native.md). Dans **Setup → Enhancements**, vous pouvez choisir un pack de textures local et activer séparément les améliorations de l’image, du son et des vidéos. La [version recompilée de référence](play.md#recompiled-reference) se construit à part.
+**[Télécharger l’APK de test pour Android (ARM64)](https://github.com/CodaLilitari/OpenDemolition/releases/download/v0.5.0-android-preview.1/OpenDemolition-android-arm64-debug.apk)** · [Guide d’installation en anglais](https://github.com/CodaLilitari/OpenDemolition/releases/tag/v0.5.0-android-preview.1)
+
+Cette version se joue uniquement hors ligne. Il vous faut Android 9 ou une version ultérieure, OpenGL ES 3.0 et une image CHD de votre propre disque Dreamcast US V1.001 enregistrée sur l’appareil. Les essais sur téléphone et tablette restent à faire.
+
+**Windows et Linux.** La v0.5.0 compile par défaut [le jeu en C](native.md). Dans **Setup → Enhancements**, vous pouvez choisir un pack de textures local et activer séparément les améliorations de l’image, du son et des vidéos. La [version recompilée de référence](play.md#recompiled-reference) se construit à part.
 
 Pour jouer à **Star Wars: Demolition** sur PC, il vous faut votre propre image du disque Dreamcast **US V1.001** au format CHD ou GDI.
 
