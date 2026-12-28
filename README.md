@@ -117,21 +117,16 @@ The [native build](docs/native.md) links the [game](port/), [library replacement
 
 Use a CHD or GDI image of the US Dreamcast release (T-23003N, V1.001). The repository excludes the retail executable, game assets and generated C. Keep your image and all generated files outside the checkout.
 
-For [graphical setup](docs/play.md#one-time-setup), the complete release ZIP above is enough. Developers can clone the project and its toolkit from either host. The relative [submodule URL](.gitmodules) keeps both downloads on the host you choose.
-
-From [GitHub](https://github.com/CodaLilitari/OpenDemolition)
+For [graphical setup](docs/play.md#one-time-setup), use the complete release ZIP above. For development, clone the current native player and its [pinned toolkit](.gitmodules) together from GitHub.
 
 ```sh
 git clone --recurse-submodules https://github.com/CodaLilitari/OpenDemolition.git
+cd OpenDemolition
 ```
 
-From [GitLab](https://gitlab.com/codalilitari/opendemolition)
+The [GitLab mirror](https://gitlab.com/codalilitari/opendemolition) is updated manually. Its [December 12 snapshot](https://gitlab.com/codalilitari/opendemolition/-/commit/32b867d1b9ef2dc2a02f9bdb265dd5b7256d9e45) predates the playable native build.
 
-```sh
-git clone --recurse-submodules https://gitlab.com/codalilitari/opendemolition.git OpenDemolition
-```
-
-Run one clone command, then enter `OpenDemolition`. If your existing checkout still points to the original repository name, update it from that checkout with `git remote set-url origin https://github.com/CodaLilitari/OpenDemolition.git`. After pulling, run `git submodule sync` and `git submodule update --init`. Forks without a sibling toolkit can set `git config submodule.katana-recomp.url https://github.com/CodaLilitari/katana-recomp.git` before the update.
+If your checkout points to that snapshot or the old repository name, set the GitHub remote with `git remote set-url origin https://github.com/CodaLilitari/OpenDemolition.git`. On a clean `main` branch, run `git pull --ff-only origin main`, then `git submodule sync` and `git submodule update --init`. Forks without a sibling toolkit can set `git config submodule.katana-recomp.url https://github.com/CodaLilitari/katana-recomp.git` before the update.
 
 Open `OpenDemolition.pyw` for [one-time setup](docs/play.md#one-time-setup). The following developer checks are optional. To identify the image and list its files, substitute your own image path.
 
