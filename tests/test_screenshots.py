@@ -25,16 +25,17 @@ class Screenshots(unittest.TestCase):
         setup = {"setup.png", "setup-build.png", "setup-player.png"}
         online = {"online-main.png", "online-menu.png", "online-host.png", "online-join.png", "online-match.png",
                   "online-players.png"}
-        self.assertEqual({p.name for p in FOLDER.glob("*.png")}, setup | online)
+        start = {"start.png", "start-enhancements.png"}
+        self.assertEqual({p.name for p in FOLDER.glob("*.png")}, setup | online | start)
         for doc in (FOLDER / "README.md", ROOT / "docs/online.md"):
             text = doc.read_text(encoding="utf-8")
             for name in online:
                 self.assertIn(name + ")", text)
         for doc in (FOLDER / "README.md", ROOT / "docs/play.md"):
             text = doc.read_text(encoding="utf-8")
-            for name in setup:
+            for name in setup | start:
                 self.assertIn(name + ")", text)
-        self.assertIn("docs/screenshots/setup.png", (ROOT / "README.md").read_text(encoding="utf-8"))
+        self.assertIn("docs/screenshots/start.png", (ROOT / "README.md").read_text(encoding="utf-8"))
 
         notes = (FOLDER / "README.md").read_text(encoding="utf-8")
         for name in ELSEWHERE:
