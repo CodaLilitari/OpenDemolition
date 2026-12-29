@@ -86,6 +86,20 @@ The last match was played with v0.5.0 and once more with the corrections of that
 
 Wine stood in for Windows here, and a processor for the graphics card. Nobody has played on a Mac, a match between two computers, or the Android preview on a phone.
 
+### The Windows download on a PC
+
+On 29 December 2026 the ZIP that GitHub had made from [5feabd7](https://github.com/CodaLilitari/OpenDemolition/commit/5feabd7) ran on Andrei's PC: Windows 11, i9-12900K, NVIDIA RTX 5070 Ti. A script set it up through the start window and played, with scripted controllers. Every picture was drawn, nothing was dropped.
+
+| What | Frames | More than 4 ms late | The latest |
+| --- | --- | --- | --- |
+| Alone, as the start window sets it up | 7,200 | 14 | 84 ms |
+| Alone, 2,560 × 1,920 with 4× anti-aliasing and every enhancement but a texture pack | 7,200 | 16 | 56 ms |
+| Two players at the game's own speed, both on this PC, the line made 114 ms long there and back | 4,600 each | 13 and 8 | 96 ms |
+
+Neither of the two ever waited for the other. The same match as fast as it goes had the same fingerprints for the host and the guest, and the same as on Linux, in all 4,600 frames.
+
+**Its first start found a fault in the start window.** Two of them began in the same moment. Both used one name for the new file with the controls, one removed the other's, and both ended with `cannot write`. Each has a name of its own now, and waits up to a second for a program that keeps a file open. `--disc` lets [the check of a download](../tools/swd_check_package.py) start eight at once.
+
 ### The processor of an Apple chip
 
 An Apple chip is an ARM64 processor, as a phone's is, and a match between two computers needs the game to go the same way on both. So the headless player was built for ARM64 with Clang 18 as well, and played under an emulator, QEMU 8.2, beside the one for a PC from GCC 13. [This tool](../tools/compare_players.py) compares two such players after every frame:

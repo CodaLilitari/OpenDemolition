@@ -12,12 +12,13 @@ Andrei said yes to downloads that need neither Python nor a compiler, and to Git
 - **The programs for Windows are cross-compiled** with Ubuntu 24.04's MinGW, the same compiler as for the tests under Wine, and come out [the same to the last byte](play.md#the-same-program-from-the-same-source) here and there.
 - **The source ZIP is still made**, since players from v0.2.0 to v0.5.0 update themselves from it.
 - **Katana is at `cc27ca6`**, on its branch `native`, which goes on from `coda/native-first`. Since `c11620a` it has one change that a player has, the next point. The others are in its window test, which runs on GitHub's Macs now.
+- **The Windows download has run on Andrei's PC**, [alone and with two players](native.md#the-windows-download-on-a-pc). Two start windows at the same moment got in each other's way there, which is put right. To repeat it, double-click `run-test` in `Downloads\OpenDemolition-v0.5.1` on that PC. It takes about seven minutes, looks for nothing and writes only there, `results\summary.txt` for one.
 - **An Apple chip stays in step with a PC.** 0/0 has a sign on a PC and none on ARM, the game keeps such numbers now and then, and online that would have ended a match between the two after a minute or two. [What was compared](native.md#the-processor-of-an-apple-chip), with [a tool](../tools/compare_players.py) for the next processor or compiler. OpenMKGold has a download for Apple chips and an older Katana, so it may need the same change (Katana cac0236).
 - **GitHub has too few Macs with an Apple chip** at the moment, and gives a job up that waits for one for 15 minutes. So the download for Macs is made and started on one with an Intel chip, and a draft does not wait for the other kind. Start that job again from the website if it was given up.
 
 **On a Mac** the programs start, on both kinds, and the tests pass. Nobody has played there.
 
-**Next:** Andrei publishes the draft. After that, what is under "Nobody has tried yet" below.
+**Next:** the draft is published once the finished files have been checked, on Andrei's PC too. He has agreed to that. After that, what is under "Nobody has tried yet" below.
 
 ## Review of v0.5.0 (Red, 29 December)
 
