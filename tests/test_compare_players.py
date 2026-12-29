@@ -10,8 +10,10 @@ import unittest
 from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
+before = sys.path[:]
 sys.path.insert(0, str(ROOT / "tools"))
 import compare_players  # noqa: E402
+sys.path[:] = before                                # It adds Katana's tools, and there is a test_play.py among them, too.
 
 # Four frames, and the word that one of them is given differs. It fails if anything reaches it that is not for it.
 PLAYER = """import os, sys
