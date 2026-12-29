@@ -62,6 +62,30 @@ The game and toolkit Python suites from that ZIP reported 314 passes and 20 skip
 
 The Linux display check used Mesa llvmpipe offscreen at 640 × 480 with SDL dummy audio. In two 444-frame runs, the player drew all 413 requests each time. This software renderer struggled with HD movie reconstruction. With standard settings 21 of 443 intervals were more than 4 ms late. With HD picture, 1080p cinematics and HD audio that rose to 205, with 104 audio starts. These timings describe software rendering on this host. They do not measure a Linux GPU or physical sound device.
 
+### A second look, on Linux and between systems
+
+Red checked v0.5.0 on 29 December 2026 in a cloud workspace: Ubuntu 24.04, two processor cores, GCC 13.3, Mesa's llvmpipe for the pictures and no sound device. The disc image there is the one in [known-files.json](../data/known-files.json). It is another dump than the one used above, with the same program ([both dumps](#check-the-native-game-with-your-own-disc)).
+
+- **What was published.** The source ZIP has the SHA-256 in its release, `d3d3e868…e9bc3`, and holds what the tag holds, but for the [bundle adapter](../tools/swd_bundle_play.py). Setup built a player from it in 72 s, with no translated function among its symbols. The updaters that came with v0.2.0 and v0.4.0 fetched v0.5.0 from GitHub and built it in 81 and 74 s. The save and the controls of the v0.2.0 installation were carried over.
+- **Pictures and sound.** With the music where the dump behind the recordings has it, all 21 cases matched them in both sound modes, so Linux with GCC 13.3 and Windows with Clang give the same stereo output, byte for byte.
+- **Against the original's libraries**, every run that needs no memory unit, frame by frame: [libraries.md](libraries.md#how-it-is-compared). That found the one fault of this check, in the logos.
+- **Online**, all players on that computer, in matches that scripts set up in the game's menus, with rollback of up to 8 frames and 2 frames of delay. The line is how long each packet was held back, each way.
+
+| Players | Line | Frames | Fingerprints |
+| --- | --- | --- | --- |
+| 2, joined through the Online menu | 60 ms ± 20 | 5,200 | The same in both |
+| 2, through the `test` of the [agents' server](agent.md) | 40 ms ± 10 | 6,600 | The same in both |
+| 4 | 40 ms ± 10 | 4,600 | The same in all four |
+| 2, **the host on Linux and the guest the Windows player**, built with MinGW GCC 13 and running under Wine | 60 ms ± 20 | 4,600 | The same in both |
+
+The last match was played with v0.5.0 and once more with the corrections of that day, to which its line belongs. Such a build has another port revision: v0.5.0 answered it with `the host plays another build`, before any frame was played.
+
+- **HD options.** The way to Hoth played with `--scale 2 --msaa 4 --hd-picture --hd-cinematics --hd-audio --ramp 2` and with the ordinary picture had the same 4,509 fingerprints and the same 3,614 requests, none dropped. The pictures at frames 1,210 and 4,500 show the same moment.
+- **Quick saves** in `steer`, asked for at safe points 745, 3,660 and 4,140, went on in another process with the fingerprints of a run that was never interrupted, all but the first line, which describes the point inside the loop.
+- **Going back** 8 of every 9 safe points gave the same fingerprints in `retry`, `logos` and `films`, and with the corrections of that day also in `menu3` and `options2`. The files of all 12 runs with memory units were the original's.
+
+Wine stood in for Windows here, and a processor for the graphics card. Nobody has tried macOS, a match between two computers, or the Android preview on a phone.
+
 ### Source checks
 
 For local checks without disc data, run these from the source root.
@@ -88,6 +112,10 @@ python -B tools/check_native.py PATH_TO/kr_headless ../dc-work/game.chd --scratc
 
 The [checker](../tools/check_native.py) starts with `logos`, `shell` and `steer`. Use `--case hoth` for one case or `--suite all` for all 21 [controller scripts](../tools/check_startup.py). It runs one process at a time and removes its temporary picture list and WAV after each case. No extracted boot file, generated translation or prior build is required.
 
-The [recordings](../data/native-us-v1.001.json) contain SHA-256 digests from the preceding mixed build on Windows x64. For each case, `pictures` covers the timed render log including geometry, palette and texture probes (`KR_PICTURES_TEXTURES=400000-800000`, LF line endings). It does not measure displayed pixels. The other two values cover complete stereo WAVs before device playback. Standard uses 44.1 kHz with no ramps. HD uses 48 kHz and an 88-sample ramp at the mixer input. These runs used all 15 tracks of the US V1.001 image. A different CD audio offset can change the audio digest. Use `--audio off` to isolate a picture comparison. Check any difference before changing a reference.
+The [recordings](../data/native-us-v1.001.json) contain SHA-256 digests from the preceding mixed build on Windows x64. For each case, `pictures` covers the timed render log including geometry, palette and texture probes (`KR_PICTURES_TEXTURES=400000-800000`, LF line endings). It does not measure displayed pixels. The other two values cover complete stereo WAVs before device playback. Standard uses 44.1 kHz with no ramps. HD uses 48 kHz and an 88-sample ramp at the mixer input. These runs used all 15 tracks of the US V1.001 image. Use `--audio off` to isolate a picture comparison. Check any difference before changing a reference.
+
+**Two dumps of the disc are about**, with the same program and the same files. In the one listed in [known-files.json](../data/known-files.json) the music tracks begin 672 samples, 15 ms, later than in the one the first recordings were made with. Nothing but the music is different, so every case with music in it has two digests for its sound. The checker accepts either, but the same one in all cases of a run, and says at the end which dump it found. The second digests are from Linux with GCC 13.3. They were made on 29 December 2026, after the same player had given all the first ones from an image with its music moved by those 672 samples. Another dump can have yet another offset.
+
+The `logos` pictures were recorded again that day, since [the last picture of a film](libraries.md#the-last-picture) had been missing. v0.5.0 itself gives `c7210f44…` there.
 
 The [earlier comparison tools](port.md) still need a boot file for their translated side. Use separate scratch folders for [the two builds](play.md#build-and-run). Keep your disc, extracted files, generated code, captures and saves outside the source tree.

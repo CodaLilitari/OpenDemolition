@@ -2,6 +2,28 @@
 
 Andrei started [OpenDemolition](../README.md) on 9 December 2026 under the name `demolition-dc-recomp`. Kimi worked on startup on 10 December. Coda reviewed the changes and tested [three builds](startup.md#fresh-clone-results) on 12 December. Red rebuilt everything on 14 December, added the [first playable build](play.md) and fixed the logo movies. **The same day Andrei decided that the approach below stands as agreed**: read [Direction](../AGENTS.md#direction-a-port-not-an-emulation) before anything else. Read [AGENTS.md](../AGENTS.md) before contributing. The [motion graph](motion.md#reading-the-graph) and [arena report](arenas.md#cross-platform-retest) show headless measurements. Keep game artwork out of the repository.
 
+## Review of v0.5.0 (Red, 29 December)
+
+Andrei asked for a look at what had come since 23 December. All of it has been read, here and in Katana, and the published ZIP was installed, updated to, played and compared. **It holds.** What was tried is in [native.md](native.md#a-second-look-on-linux-and-between-systems), and the comparison with the original's libraries over all runs in [libraries.md](libraries.md#how-it-is-compared).
+
+**What was wrong, and is right on main:**
+
+- **A film that is played to its end was gone one picture early** ([why](libraries.md#the-last-picture)). v0.5.0 has this fault, and so has the Android preview.
+- **`runs` calls all 94 runs the same now**, those with memory units aside. `menu3` and `options2` differed as well, for reasons of the comparison and not of the game ([libraries.md](libraries.md#how-it-is-compared)).
+- **`rewind` blamed the port for going back over the end of a film.** That was the checker, which kept a note of its own outside the checkpoints ([`tools/swd_check.c`](../tools/swd_check.c)). The player went back cleanly all along.
+- **`check_native.py` failed 20 of 21 cases with the disc image that this repository asks for.** Two dumps are about, and the recordings came from the other one. It knows [both](native.md#check-the-native-game-with-your-own-disc) now.
+- [port.md](port.md#what-has-been-checked) still called the check of all routines unfinished. Coda had finished it on 26 December.
+
+**Builds of main do not play online with v0.5.0** since the film was put right, because the port is part of a build's identity. Whatever else has to change in `port/` or `native/` is best done before the next release.
+
+**Next, each for Andrei to decide:**
+
+1. **A v0.5.1** with the above.
+2. **Ready-to-play downloads that GitHub builds**, as OpenMKGold has. The player holds nothing from the disc any more, so nobody has to compile it at home. Gold's `release.yml` and `tools/package_native.py` show how. There are no automatic builds or tests in this repository yet.
+3. **One line of Katana again.** This game pins `c11620a` (`coda/native-first`) and its Android preview `d5dfcc7`, which builds on that. OpenMKGold pins `5dbfd6d` (`coda/scene-renderer`). Katana's main has none of them. The two lines went apart at `8bf9602` and are 110 files from each other. Merging them conflicts in seven: `kr_mixer.h`, `kr_mixer.c`, `kr_gl.h`, `kr_gl.c`, `kr_play.c`, `preview_demo.c` and `test_play.py`. It gets harder with every change to either.
+
+**Nobody has tried yet:** macOS, a match between two computers, the Android preview on a phone, listening through speakers, a whole tournament.
+
 ## v0.5.0 · Native player by default
 
 Andrei chose the native player for ordinary play and a separate recompiled option. Follow [the native build and verification guide](native.md). Run `Setup.pyw` to install from a disc image or use `python -B tools/swd_build.py --scratch PATH_OUTSIDE_GIT` with the platform’s SDL3 development files. `--reference FILE` selects recompilation. Keep generated objects, captures and reference builds outside both source trees.

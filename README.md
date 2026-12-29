@@ -168,7 +168,6 @@ data/known-files.json             hashes of the supported disc image, IP.BIN and
 data/disc-files-us-v1.001.tsv     LBA, size and SHA-256 of every file on the disc
 docs/                             disc notes, headless measurements, roadmap and handoff
 tools/check_startup.py            verify the local inputs and run the headless cases
-tools/check_native.py             compare the native player’s timed drawing requests and stereo output with recorded hashes
 tools/check_play.py               compare frames drawn on the GPU by the play build with the CPU preview
 tools/inspect_exp.py              check EXP layouts and report offsets without extracting assets
 tools/swd_disc.py                 identify, list, extract and hash a disc image (wraps katana-recomp's dcdisc.py)

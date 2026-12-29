@@ -21,6 +21,9 @@ else:
 ROOT = Path(__file__).resolve().parents[1]
 REFERENCE = ROOT / "data/native-us-v1.001.json"
 SMOKE = ("logos", "shell", "steer")
+# Two dumps of the disc are about, with the same program. In the second, which is the one in
+# data/known-files.json, the music tracks begin 672 samples (15 ms) later. What has music in it is recorded for both.
+DUMPS = ("the music of the first dump", "the music of the dump in data/known-files.json")
 
 
 def scratch_folder(directory):
@@ -71,6 +74,21 @@ def run_case(runner, disc, scratch, case, audio, timeout):
         return signatures(Path(name), proc.stdout, audio)
 
 
+def differences(expected, actual, dump=None):
+    """what differs from a case's recordings, and which dump they say this is: all cases have to say the same"""
+    different = []
+    for key, value in actual.items():
+        known = expected[key]
+        if isinstance(known, str):
+            if value != known:
+                different.append(key)
+        elif value not in known or dump not in (None, known.index(value)):
+            different.append(key)
+        else:
+            dump = known.index(value)
+    return different, dump
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("runner", type=Path, help="trusted local runner from swd_build.py --headless")
@@ -91,17 +109,19 @@ def main(argv=None):
         expected = json.loads(REFERENCE.read_text(encoding="utf-8"))
         runner, disc = args.runner.resolve(strict=True), args.disc.resolve(strict=True)
         scratch = scratch_folder(args.scratch)
-        failed = 0
+        failed, dump = 0, None
         for case in cases:
             actual = run_case(runner, disc, scratch, case, args.audio, args.timeout)
-            different = [key for key, value in actual.items() if expected[case][key] != value]
+            different, dump = differences(expected[case], actual, dump)
             if different:
                 failed += 1
                 for key in different:
-                    print(f"{case} {key} differs, expected {expected[case][key]}, got {actual[key]}", file=sys.stderr)
+                    known = expected[case][key]
+                    print(f"{case} {key} differs, expected {known if isinstance(known, str) else ' or '.join(known)}, "
+                          f"got {actual[key]}", file=sys.stderr)
             else:
                 print(case, "matched", " and ".join(actual), flush=True)
-        print(f"{len(cases) - failed}/{len(cases)} native cases matched")
+        print(f"{len(cases) - failed}/{len(cases)} native cases matched" + (f", with {DUMPS[dump]}" if dump is not None else ""))
         return int(failed != 0)
     except (OSError, ValueError, KeyError, subprocess.SubprocessError) as exc:
         print(f"Native check failed: {exc}", file=sys.stderr)

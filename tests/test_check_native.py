@@ -35,8 +35,22 @@ class NativeCheck(unittest.TestCase):
         self.assertEqual(set(expected), set(check.CASES))
         for row in expected.values():
             self.assertEqual(set(row), {"pictures", "standard", "hd"})
-            for digest in row.values():
-                self.assertRegex(digest, r"^[a-f0-9]{64}$")
+            self.assertIsInstance(row["pictures"], str)         # The music is all that the two dumps have different.
+            self.assertEqual(isinstance(row["standard"], str), isinstance(row["hd"], str))
+            for value in row.values():
+                digests = [value] if isinstance(value, str) else value
+                self.assertIn(len(set(digests)), (1, len(check.DUMPS)))
+                self.assertEqual(len(digests), len(set(digests)))
+                for digest in digests:
+                    self.assertRegex(digest, r"^[a-f0-9]{64}$")
+
+    def test_either_dump_but_not_both_in_one_run(self):
+        row = {"pictures": "p", "standard": ["first", "second"]}
+        self.assertEqual(check.differences(row, {"pictures": "p", "standard": "second"}), ([], 1))
+        self.assertEqual(check.differences(row, {"pictures": "p", "standard": "second"}, 1), ([], 1))
+        self.assertEqual(check.differences(row, {"pictures": "p", "standard": "second"}, 0), (["standard"], 0))
+        self.assertEqual(check.differences(row, {"pictures": "q", "standard": "third"}), (["pictures", "standard"], None))
+        self.assertEqual(check.differences(row, {"pictures": "p"}), ([], None))
 
     def test_isolated_runner_and_line_endings(self):
         def fake(cmd, *, env, cwd, **kwargs):

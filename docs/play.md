@@ -59,7 +59,7 @@ The default data folder is `%LOCALAPPDATA%\OpenDemolition` on Windows or `$XDG_D
 
 ## Optional enhancements
 
-These controls are in this source branch. To keep a released player intact, build in a new empty player folder. Setup reuses an existing executable even if the source changes. On Windows, run `python -B Setup.pyw --data-dir D:\Games\DemolitionHD` for a separate profile, then use the same `--data-dir` with `OpenDemolition.pyw`. Store profiles and texture packs outside Git. Standard setup and the ordinary mix remain the defaults.
+To keep a player you already have as it is, build in a new empty player folder. Setup reuses an existing executable even if the source changes. On Windows, run `python -B Setup.pyw --data-dir D:\Games\DemolitionHD` for a separate profile, then use the same `--data-dir` with `OpenDemolition.pyw`. Store profiles and texture packs outside Git. Standard setup and the ordinary mix remain the defaults.
 
 Open **Setup → Enhancements** and select any combination. Choose **Done**, then **Play** to save it. **Turn all off** remembers the pack location. Any manual settings in `options.txt` still apply. With a fresh setup, try 3× resolution and 4× MSAA on a fast GPU. Drop MSAA or resolution first if frames arrive late.
 
