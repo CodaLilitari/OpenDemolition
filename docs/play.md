@@ -199,7 +199,7 @@ The [updater](../tools/swd_update.py) builds from your image under the data fold
 [GitHub makes a release](../.github/workflows/build.yml) from a branch with its name:
 
 1. Set `VERSION.txt`, write `docs/releases/vX.Y.Z.md`, and push the commit as `release-vX.Y.Z`. A first line `<!-- title: Ready to play -->` in the notes goes on with the title.
-2. The tests run on Linux, Windows and macOS. The downloads are made, looked at and started on their systems. If all of that went well, there is a draft of the release with the three downloads, the source ZIP and `SHA256SUMS.txt`. Pushing again makes the draft again. A published release is never touched.
+2. The tests run on Linux, Windows and macOS. The downloads are made, looked at and started on their systems. If that went well, there is a draft of the release with the three downloads, the source ZIP and `SHA256SUMS.txt`. It does not wait for the tests on Macs, which take longest. Pushing again makes the draft again. A published release is never touched.
 3. Try the draft's files with a disc, which GitHub does not have: `python3 -B tools/swd_check_package.py --disc IMAGE DOWNLOAD` plays for a few seconds, and [native.md](native.md#check-the-native-game-with-your-own-disc) has the rest.
 4. Publish the draft as the latest release, which sets the tag. Then move main up to the branch.
 

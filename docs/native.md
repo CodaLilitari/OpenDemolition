@@ -122,7 +122,7 @@ python3 -B tools/compare_players.py PATH_TO/kr_headless "qemu-aarch64 -L /usr/aa
 | --- | --- |
 | Ubuntu 22.04 and 26.04 | The tests of the game and of Katana, Katana's C tests with GCC and Clang, and its window: drawing, controls, texture packs, save states, rollback and online play on a test scene |
 | Windows Server 2025 | The tests of the game and of Katana, and the C tests with Clang and GCC. The download is unpacked and its programs are started. |
-| macOS 26, Intel | The tests of the game and of Katana, the C tests with Clang, and Katana's window. The download is made here, for macOS 11 on and for both kinds of Macs, unpacked, and its programs are started. |
+| macOS 26, Intel | The download is made here, for macOS 11 on and for both kinds of Macs, unpacked, and its programs are started. Then the tests of the game and of Katana, the C tests with Clang, and Katana's window |
 | macOS 26, Apple chip | The same tests but the window, and the download is started. GitHub has few of these Macs, so a run can end without one. |
 
 Each download is [compared with a list](../tools/swd_check_package.py) of what should be in it. Its programs have to refuse a file that is no disc, bring over the saves of an earlier version, draw their window, need no library that is not part of every system, and hold no translated routine. GitHub's Intel Macs have no graphics card and draw about nine pictures a second, so none of this says how smoothly the game runs on a Mac.

@@ -1,8 +1,9 @@
 # Tests on every push, on the three systems the game is played on, and the downloads for them. Nothing here has or needs a
 # disc: what only a disc can show is checked by hand (docs/native.md#verification).
 #
-# A push to release-vX.Y.Z makes a draft of that release as well, if everything went well. Nobody sees a draft but who
-# works on this. A person looks at it and publishes it (docs/play.md#release-packaging).
+# A push to release-vX.Y.Z makes a draft of that release as well, if the downloads are made and the tests on Linux and
+# Windows went well. Nobody sees a draft but who works on this. A person looks at it and publishes it
+# (docs/play.md#release-packaging).
 name: Build
 
 on:
@@ -179,10 +180,13 @@ jobs:
       - name: Look at it and start it
         run: python -B tools/swd_check_package.py (Get-ChildItem "$env:RUNNER_TEMP/downloads/*.zip").FullName
 
-  macos:
-    name: Tests on macOS (Intel), and the download for all Macs
+  # The download for Macs is made and started in a job of its own, because the tests there take half an hour and a Mac with
+  # an Apple chip may not come at all: a job that waits for one for a quarter of an hour is given up. A draft waits for
+  # neither, so look at them before you publish.
+  macos-download:
+    name: Download for all Macs
     runs-on: macos-26-intel
-    timeout-minutes: 90
+    timeout-minutes: 60
     env:
       MACOSX_DEPLOYMENT_TARGET: "11.0"
     steps:
@@ -207,6 +211,26 @@ jobs:
           name: macos
           path: /tmp/downloads/*
           if-no-files-found: error
+
+  macos:
+    name: Tests on macOS (Intel)
+    runs-on: macos-26-intel
+    timeout-minutes: 90
+    env:
+      MACOSX_DEPLOYMENT_TARGET: "11.0"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - name: Look for SDL3 from an earlier run
+        id: sdl3
+        uses: actions/cache@v4
+        with:
+          path: /tmp/sdl3
+          key: sdl3-macos11-universal-${{ env.SDL3_VERSION }}
+      - name: Build SDL3
+        if: steps.sdl3.outputs.cache-hit != 'true'
+        run: bash tools/build_sdl3.sh /tmp/sdl3
       # This one plays in real time, so a busy machine may fail once.
       - name: Window, controls, textures, states and online play, without a disc
         run: python3 -B katana-recomp/tools/test_play.py --sdl /tmp/sdl3 || python3 -B katana-recomp/tools/test_play.py --sdl /tmp/sdl3
@@ -218,11 +242,9 @@ jobs:
           python3 -B -m unittest discover -s katana-recomp/tests
           python3 -B katana-recomp/tools/test_runtime.py --cc clang
 
-  # GitHub has too few of these: a job that waits for one for a quarter of an hour is given up. A draft is made without it
-  # then, but not if something is wrong here.
   macos-start:
     name: Tests on macOS (Apple chip), and start the download there
-    needs: macos
+    needs: macos-download
     runs-on: macos-latest
     timeout-minutes: 60
     steps:
@@ -279,12 +301,8 @@ jobs:
 
   draft:
     name: Draft of the release
-    if: >-
-      !cancelled() && !failure() && github.event_name == 'push' && startsWith(github.ref_name, 'release-v')
-      && needs.linux.result == 'success' && needs.windows.result == 'success' && needs.macos.result == 'success'
-      && needs.linux-download.result == 'success' && needs.windows-start.result == 'success'
-      && needs.source-download.result == 'success' && needs.macos-start.result != 'failure'
-    needs: [linux, windows, macos, macos-start, linux-download, windows-start, source-download]
+    if: github.event_name == 'push' && startsWith(github.ref_name, 'release-v')
+    needs: [linux, windows, linux-download, windows-start, macos-download, source-download]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -297,9 +315,6 @@ jobs:
         with:
           path: /tmp/downloads
           merge-multiple: true
-      - name: Say what was not tried
-        if: needs.macos-start.result != 'success'
-        run: echo "::warning::GitHub had no Mac with an Apple chip free. The download was not started on one this time."
       - name: Everything has to be there, and of this version
         run: |
           tag="$(cat VERSION.txt)"
