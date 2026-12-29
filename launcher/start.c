@@ -749,7 +749,7 @@ static bool on_event(const SDL_Event *e) {
         case CHECKED:
             end_check();
             if (image_is == IS_CHECKED_NOW) break;
-            if (image_is == IS_RIGHT && focus == NOTHING) focus = PLAY;
+            if (image_is == IS_RIGHT && (focus == NOTHING || focus == IMAGE)) focus = PLAY;
             if (play_when_checked && image_is == IS_RIGHT) play(false);
             play_when_checked = false;
             break;

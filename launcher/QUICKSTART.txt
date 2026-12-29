@@ -20,7 +20,7 @@ windows| certificate. Compare the download with SHA256SUMS.txt on the release pa
 windows| choose More info and Run anyway.
 linux| It needs a 64-bit system from 2022 or later (glibc 2.35, as in Ubuntu 22.04) and OpenGL 3.3.
 linux| If a double click does nothing, open a terminal in this folder and type ./OpenDemolition
-macos| It needs a Mac with an Apple chip. Nobody has played it on a Mac yet, so please tell us how it goes.
+macos| It needs macOS 11 or later. Nobody has played it on a Mac yet, so please tell us how it goes.
 macos| macOS does not know this program and will not open it at first. Open Terminal, type
 macos|     xattr -dr com.apple.quarantine
 macos| with a space at its end, drag this folder into the window and press Return.
