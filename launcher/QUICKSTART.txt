@@ -63,8 +63,8 @@ A NEWER VERSION
 
 Unpack it over this folder and replace what is there. Your saves, controls and settings stay, because
 they are not in the download. Moments kept with F5 belong to the version that made them.
-If you had an older OpenDemolition that was built on your computer, copy what is in its folder
-"saves" into "saves" here.
+If you had an older OpenDemolition that was built on your computer, this one offers to copy its saves
+when you choose Play for the first time.
 
 
 IF SOMETHING GOES WRONG

@@ -11,6 +11,7 @@ SPDX-License-Identifier: Apache-2.0 (with the project's AI Attribution Addendum)
 
 import argparse
 import hashlib
+import json
 import os
 from pathlib import Path
 import re
@@ -134,6 +135,30 @@ def run(folder, command, wanted=0, **more):
     return result.stdout.decode("utf-8", "replace")
 
 
+def bring_over(folder, window, system):
+    """the saves of a player that Setup.pyw built, from where that keeps them on this system"""
+    home = folder.parent / "home"
+    data = home / {"windows": "", "linux": "", "macos": "Library/Application Support"}[system] / "OpenDemolition"
+    env = dict(os.environ, HOME=str(home), LOCALAPPDATA=str(home), XDG_DATA_HOME=str(home))
+    before = sorted(folder.iterdir())
+    run(folder, [window, "--bring-over"], 1, env=env)                       # there is none
+    require(sorted(folder.iterdir()) == before, "something was written although there was nothing to bring over")
+    for place in (data / "player", home / "Jeux é \u6620 \U0001F3AE"):       # the usual one, and one that somebody chose
+        (place / "saves").mkdir(parents=True)
+        (place / "saves/A1.bin").write_bytes(place.name.encode())
+        (place / "controls.txt").write_text("# mine\n", encoding="utf-8")
+        said = run(folder, [window, "--bring-over"], env=env)
+        require(place.name in said and (folder / "saves/A1.bin").read_bytes() == place.name.encode()
+                and (folder / "controls.txt").read_text(encoding="utf-8") == "# mine\n", f"the saves in {place} were not brought over")
+        require((place / "saves/A1.bin").is_file(), "the earlier version lost its saves")
+        run(folder, [window, "--bring-over"], 1, env=env)                   # What is here now stays.
+        for name in ("saves", "states"):
+            shutil.rmtree(folder / name)
+        for name in ("controls.txt", "options.txt"):
+            (folder / name).unlink()
+        (data / "launcher.json").write_text(json.dumps({"folder": str(home / "Jeux é \u6620 \U0001F3AE"), "scale": 2}) + "\n", encoding="utf-8")
+
+
 def start(folder, system, tag, disc=None):
     """its programs, without a disc; then with one"""
     exe = ".exe" if system == "windows" else ""
@@ -155,6 +180,7 @@ def start(folder, system, tag, disc=None):
         wanted = arguments.format(folder=folder).split("|")
         require(run(folder, [window, "--arguments"]).splitlines() == wanted, f"these settings are not {wanted}:\n{settings}")
     (folder / "settings.txt").unlink()
+    bring_over(folder, window, system)
     require(sorted(path.name for path in folder.iterdir()) == before, "something was written without being asked")
     # The window itself, on a screen that is none. It stays until it is told to go.
     env = dict(os.environ, SDL_VIDEO_DRIVER="dummy", SDL_RENDER_DRIVER="software")

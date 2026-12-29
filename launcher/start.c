@@ -10,8 +10,8 @@
  *
  * None of these are in the download, so a newer one can be unpacked over an older one. Other arguments go on to the game,
  * --host 7845 for example. Without a window: --check-disc IMAGE says what an image is, --configure IMAGE sets up as the
- * window would, --arguments says what the game is started with, --picture FILE.png [enhancements] draws the window into
- * a file, --version.
+ * window would, --bring-over copies the saves of an earlier version, --arguments says what the game is started with,
+ * --picture FILE.png [enhancements | saves] draws the window into a file, --version.
  *
  * SPDX-License-Identifier: Apache-2.0 (with the project's AI Attribution Addendum)
  */
@@ -173,6 +173,87 @@ static bool prepare(const char *disc) {
            (!disc || (write_settings() && write_text("disc.txt", disc)));
 }
 
+/* ---- a player that was built on this computer, by Setup.pyw ------------------------------------------------ */
+
+/* A text after "folder": as Python's json writes it, all in ASCII */
+static void read_folder(const char *json, char *folder, size_t room) {
+    const char *p = strstr(json, "\"folder\": \"");
+    char *to = folder, *end = folder + room - 5;
+    Uint32 first = 0;                               /* of two that are one letter */
+    if (!p) return;
+    for (p += strlen("\"folder\": \""); *p && *p != '"' && to < end; p++) {
+        Uint32 letter = (Uint8)*p;
+        if (*p == '\\') {
+            p++;
+            if (*p == 'u') {
+                char four[5] = "";
+                SDL_strlcpy(four, p + 1, sizeof four);
+                if (strlen(four) != 4) break;
+                letter = (Uint32)SDL_strtoul(four, NULL, 16);
+                p += 4;
+                if (letter >= 0xD800u && letter < 0xDC00u) {
+                    first = letter;
+                    continue;
+                }
+                if (first && letter >= 0xDC00u && letter < 0xE000u) letter = 0x10000u + ((first - 0xD800u) << 10) + (letter - 0xDC00u);
+                first = 0;
+            } else if (*p == '\\' || *p == '/' || *p == '"') letter = (Uint8)*p;
+            else break;
+        }
+        to = SDL_UCS4ToUTF8(letter, to);
+    }
+    *to = 0;
+}
+
+/* Its folder, if there are saves in it and none here yet */
+static bool find_earlier(char *folder) {
+    char home[PATH] = "", path[PATH + 32];
+    int count = 0;
+    SDL_free(SDL_GlobDirectory(beside("saves"), "*.bin", SDL_GLOB_CASEINSENSITIVE, &count));
+    if (count) return false;
+#ifdef _WIN32
+    const char *data = SDL_getenv("LOCALAPPDATA");
+    if (data) SDL_snprintf(home, sizeof home, "%s/OpenDemolition", data);
+#else
+    const char *data = SDL_getenv("XDG_DATA_HOME"), *user = SDL_getenv("HOME");
+#ifdef __APPLE__
+    if (user) SDL_snprintf(home, sizeof home, "%s/Library/Application Support/OpenDemolition", user);
+    (void)data;
+#else
+    if (data && *data) SDL_snprintf(home, sizeof home, "%s/OpenDemolition", data);
+    else if (user) SDL_snprintf(home, sizeof home, "%s/.local/share/OpenDemolition", user);
+#endif
+#endif
+    if (!home[0]) return false;
+    SDL_snprintf(folder, PATH, "%s/player", home);
+    SDL_snprintf(path, sizeof path, "%s/launcher.json", home);
+    char *json = SDL_LoadFile(path, NULL);
+    if (json) read_folder(json, folder, PATH);
+    SDL_free(json);
+    SDL_snprintf(path, sizeof path, "%s/saves/A1.bin", folder);
+    return is_there(path, SDL_PATHTYPE_FILE);
+}
+
+/* Its saves and its controls. It keeps its own. */
+static bool bring_over(const char *folder) {
+    char from[PATH + 300], to[PATH + 300];
+    int count = 0;
+    bool fine = prepare(NULL);
+    SDL_snprintf(from, sizeof from, "%s/saves", folder);
+    char **names = SDL_GlobDirectory(from, "*.bin", SDL_GLOB_CASEINSENSITIVE, &count);
+    for (int i = 0; names && i < count; i++) {
+        SDL_snprintf(from, sizeof from, "%s/saves/%s", folder, names[i]);
+        SDL_snprintf(to, sizeof to, "%ssaves/%s", here, names[i]);
+        fine = SDL_CopyFile(from, to) && fine;
+    }
+    SDL_free(names);
+    SDL_snprintf(from, sizeof from, "%s/controls.txt", folder);
+    if (is_there(from, SDL_PATHTYPE_FILE)) fine = SDL_CopyFile(from, beside("controls.txt")) && fine;
+    return fine;
+}
+
+/* ---- the game --------------------------------------------------------------------------------------------- */
+
 /* Returns only if it cannot be started. */
 static void start_game(int argc, char **argv) {
     const char *args[MOST + 64] = {beside(GAME)};
@@ -267,15 +348,18 @@ enum { WIDTH = 864, HEIGHT = 658, LEFT = 40, RIGHT = WIDTH - LEFT, FIRST = 183 }
 enum { BACK = 0x13142B, FIELD = 0x0E1024, EDGE = 0x424A72, WHITE = 0xF1F1FF, SOFT = 0xC6CAEF, MUTED = 0xA4AAD4, BRIGHT = 0xB4BEFF,
        GOLD = 0xFFC786, DARK = 0x241B25, WARNS = 0xFFB18E };
 enum { NOTHING, IMAGE, SMALLER, LARGER, WINDOWED, FULLSCREEN, CHANGE, UPDATES, CONTROLS, FOLDER, PLAY,
-       PACK, TEXTURES, PICTURE, CINEMATICS, EDGES, AUDIO, RAMP, KEEP_DISC, ALL_OFF, DONE };
+       PACK, TEXTURES, PICTURE, CINEMATICS, EDGES, AUDIO, RAMP, KEEP_DISC, ALL_OFF, DONE,
+       WITHOUT, COPY };
+enum page { FRONT, ENHANCEMENTS, EARLIER_SAVES };
 
 static SDL_Window *window;
 static SDL_Renderer *renderer;
 static SDL_Texture *banner;
 static struct { int id; float x, y, w, h; } targets[16];
 static int target_count, focus, hover;
-static bool enhancing, was_set_up, play_when_checked, has_to_draw;
-static char problem[PATH + 200];
+static enum page page;
+static bool was_set_up, play_when_checked, has_to_draw;
+static char problem[PATH + 200], earlier[PATH];     /* what went wrong; the folder of an earlier version */
 static int game_argc;
 static char **game_argv;
 
@@ -316,6 +400,12 @@ static void rule(float y, float accent, uint32_t colour) {
 static void heading(float x, float y, const char *text) { paint_text(x, y, text, 17, true, WHITE, PAINT_LEFT); }
 
 enum icon { A_DISC, A_FOLDER, STARS };
+static void folder_icon(float x, float y) {
+    const SDL_FPoint p[] = {{14, -7}, {21, -7}, {24, -4}, {34, -4}, {34, 7}, {14, 7}, {14, -7.6f}};
+    for (int i = 0; i < 6; i++) paint_line(x + p[i].x, y + p[i].y, x + p[i + 1].x, y + p[i + 1].y, 2, BRIGHT);
+    paint_line(x + 14, y - 1, x + 34, y - 1, 1, BRIGHT);
+}
+
 static void picker(int id, float y, const char *label, const char *hint, enum icon icon, const char *value, const char *empty,
                    const char *does) {
     heading(LEFT, y, label);
@@ -330,11 +420,8 @@ static void picker(int id, float y, const char *label, const char *hint, enum ic
         paint_ring(x + 24, mid, 10, 2, BRIGHT);
         paint_ring(x + 24, mid, 3, 2, BRIGHT);
         paint_line(x + 28, mid - 4, x + 30, mid - 6, 2, BRIGHT);
-    } else if (icon == A_FOLDER) {
-        const SDL_FPoint p[] = {{14, -7}, {21, -7}, {24, -4}, {34, -4}, {34, 7}, {14, 7}, {14, -7.6f}};
-        for (int i = 0; i < 6; i++) paint_line(x + p[i].x, mid + p[i].y, x + p[i + 1].x, mid + p[i + 1].y, 2, BRIGHT);
-        paint_line(x + 14, mid - 1, x + 34, mid - 1, 1, BRIGHT);
-    } else {
+    } else if (icon == A_FOLDER) folder_icon(x, mid);
+    else {
         for (int i = 0; i < 2; i++) {
             float at = x + (i ? 32.0f : 21.0f), up = mid + (i ? -5.0f : 1.0f), r = i ? 4.0f : 8.0f;
             for (int k = 0; k < 4; k++) {
@@ -479,11 +566,25 @@ static void draw_enhancements(void) {
     button(DONE, RIGHT - 177, 584, 177, 50, "Done", 18, MAIN);
 }
 
+static void draw_earlier_saves(void) {
+    paint_text(LEFT + 2, 133, "E A R L I E R   S A V E S", 14, true, 0xE2E3FF, PAINT_LEFT);
+    rule(FIRST - 24, 68, GOLD);
+    heading(LEFT, FIRST, "There are saves of an earlier version on this computer");
+    panel(LEFT, FIRST + 19, RIGHT - LEFT, 46, FIELD, EDGE, 7);
+    folder_icon(LEFT, FIRST + 42);
+    paint_text_within(LEFT + 46, FIRST + 42, earlier, 15, false, WHITE, RIGHT - LEFT - 66);
+    paint_text(LEFT, FIRST + 104, "Copy them and its controls to this one? The earlier version keeps its own.", 16, false, SOFT, PAINT_LEFT);
+    paint_text(LEFT, FIRST + 132, "Moments kept with F5 stay with the version that made them.", 14, false, MUTED, PAINT_LEFT);
+    button(WITHOUT, LEFT, 584, 167, 50, "Start without", 16, USUAL);
+    button(COPY, RIGHT - 245, 584, 245, 50, "Copy and play", 18, MAIN);
+}
+
 static void draw(void) {
     target_count = 0;
     paint_begin(BACK);
     if (banner) paint_image(banner, 0, 0, WIDTH, 176);
-    if (enhancing) draw_enhancements();
+    if (page == ENHANCEMENTS) draw_enhancements();
+    else if (page == EARLIER_SAVES) draw_earlier_saves();
     else draw_main();
     paint_end();
     has_to_draw = false;
@@ -521,7 +622,19 @@ static void open_beside(const char *name) {
     if (!SDL_OpenURL(url)) SDL_snprintf(problem, sizeof problem, "Open it yourself: %s", beside(name));
 }
 
-static void play(void) {
+static void show_page(enum page wanted) {
+    focus = wanted == EARLIER_SAVES ? COPY : wanted == FRONT && page == ENHANCEMENTS ? CHANGE : NOTHING;
+    page = wanted;
+    hover = NOTHING;
+}
+
+/* An answer about the saves of an earlier version is needed only while there is none here. */
+static void play(bool answered) {
+    if (!answered && find_earlier(earlier)) {
+        show_page(EARLIER_SAVES);
+        return;
+    }
+    show_page(FRONT);
     if (!prepare(image)) {
         SDL_snprintf(problem, sizeof problem, "Cannot write to this folder. Move it to one of your own, with everything in it.");
         return;
@@ -535,12 +648,6 @@ static int after(const int *steps, int now) {
         if (steps[i] == now) return steps[i + 1] < 0 ? steps[0] : steps[i + 1];
 }
 
-static void show_page(bool enhancements_page) {
-    enhancing = enhancements_page;
-    focus = enhancing ? NOTHING : CHANGE;
-    hover = NOTHING;
-}
-
 static void act(int id) {
     static const SDL_DialogFileFilter images[] = {{"Dreamcast disc images", "chd;gdi;CHD;GDI"}, {"All files", "*"}};
     problem[0] = 0;
@@ -551,7 +658,7 @@ static void act(int id) {
     case LARGER: chosen.scale = chosen.scale < 4 ? chosen.scale + 1 : 1; break;
     case WINDOWED: chosen.fullscreen = 0; break;
     case FULLSCREEN: chosen.fullscreen = 1; break;
-    case CHANGE: show_page(true); break;
+    case CHANGE: show_page(ENHANCEMENTS); break;
     case UPDATES:
         if (!SDL_OpenURL(RELEASES)) SDL_snprintf(problem, sizeof problem, "See %s", RELEASES);
         break;
@@ -560,8 +667,16 @@ static void act(int id) {
     case PLAY:
         if (image_is == NO_IMAGE) act(IMAGE);
         else if (image_is == IS_CHECKED_NOW) play_when_checked = true;
-        else if (image_is == IS_RIGHT) play();
+        else if (image_is == IS_RIGHT) play(false);
         else focus = IMAGE;
+        break;
+    case WITHOUT: play(true); break;
+    case COPY:
+        if (bring_over(earlier)) play(true);
+        else {
+            show_page(FRONT);
+            SDL_snprintf(problem, sizeof problem, "Not everything could be copied. The earlier version still has it all.");
+        }
         break;
     case PACK: SDL_ShowOpenFolderDialog(on_pack, NULL, window, chosen.pack[0] ? chosen.pack : NULL, false); break;
     case TEXTURES:
@@ -577,7 +692,7 @@ static void act(int id) {
     case ALL_OFF:
         chosen.textures = chosen.picture = chosen.cinematics = chosen.msaa = chosen.audio = chosen.ramp = chosen.preload = 0;
         break;
-    case DONE: show_page(false); break;
+    case DONE: show_page(FRONT); break;
     default: break;
     }
 }
@@ -600,10 +715,13 @@ static void sideways(int step) {
 
 /* False: the window is closed. */
 static bool leave(void) {
-    if (!enhancing) return false;
+    if (page == FRONT) return false;
     act(DONE);
     return true;
 }
+
+/* What Enter does when nothing else is chosen */
+static int main_thing(void) { return page == ENHANCEMENTS ? DONE : page == EARLIER_SAVES ? COPY : PLAY; }
 
 static int target_at(float x, float y) {
     float scale = (float)WIDTH;
@@ -632,7 +750,7 @@ static bool on_event(const SDL_Event *e) {
             end_check();
             if (image_is == IS_CHECKED_NOW) break;
             if (image_is == IS_RIGHT && focus == NOTHING) focus = PLAY;
-            if (play_when_checked && image_is == IS_RIGHT) play();
+            if (play_when_checked && image_is == IS_RIGHT) play(false);
             play_when_checked = false;
             break;
         case IMAGE_PICKED: choose_image(path); break;
@@ -654,12 +772,12 @@ static bool on_event(const SDL_Event *e) {
     case SDL_EVENT_DROP_FILE:
         problem[0] = 0;
         if (is_image(e->drop.data)) {
-            show_page(false);
-            focus = NOTHING;
+            page = FRONT;
+            show_page(FRONT);
             choose_image(e->drop.data);
         } else if (is_there(e->drop.data, SDL_PATHTYPE_DIRECTORY)) {
             tell_window(PACK_PICKED, e->drop.data);
-            show_page(true);
+            show_page(ENHANCEMENTS);
         } else SDL_snprintf(problem, sizeof problem, "That is no disc image. It needs a .chd or a .gdi file.");
         has_to_draw = true;
         break;
@@ -683,7 +801,7 @@ static bool on_event(const SDL_Event *e) {
         switch (e->key.key) {
         case SDLK_ESCAPE: return leave();
         case SDLK_RETURN: case SDLK_KP_ENTER: case SDLK_SPACE:
-            if (!e->key.repeat) act(focus ? focus : enhancing ? DONE : PLAY);
+            if (!e->key.repeat) act(focus ? focus : main_thing());
             break;
         case SDLK_TAB: move_focus(e->key.mod & SDL_KMOD_SHIFT ? -1 : 1); break;
         case SDLK_UP: move_focus(-1); break;
@@ -696,9 +814,9 @@ static bool on_event(const SDL_Event *e) {
     case SDL_EVENT_GAMEPAD_ADDED: SDL_OpenGamepad(e->gdevice.which); break;
     case SDL_EVENT_GAMEPAD_BUTTON_DOWN:
         switch (e->gbutton.button) {
-        case SDL_GAMEPAD_BUTTON_SOUTH: act(focus ? focus : enhancing ? DONE : PLAY); break;
+        case SDL_GAMEPAD_BUTTON_SOUTH: act(focus ? focus : main_thing()); break;
         case SDL_GAMEPAD_BUTTON_EAST: return leave();
-        case SDL_GAMEPAD_BUTTON_START: act(enhancing ? DONE : PLAY); break;
+        case SDL_GAMEPAD_BUTTON_START: act(main_thing()); break;
         case SDL_GAMEPAD_BUTTON_DPAD_UP: move_focus(-1); break;
         case SDL_GAMEPAD_BUTTON_DPAD_DOWN: move_focus(1); break;
         case SDL_GAMEPAD_BUTTON_DPAD_LEFT: sideways(-1); break;
@@ -776,6 +894,16 @@ static int configure(const char *path) {
     return 3;
 }
 
+static int bring_over_now(void) {
+    static char folder[PATH];
+    if (!find_earlier(folder)) {
+        printf("nothing to bring over\n");
+        return 1;
+    }
+    printf("%s\n", folder);
+    return bring_over(folder) ? 0 : 3;
+}
+
 static int say_arguments(void) {
     const char *args[MOST];
     int n = game_arguments(args);
@@ -783,7 +911,7 @@ static int say_arguments(void) {
     return 0;
 }
 
-static int save_picture(const char *path, const char *page) {
+static int save_picture(const char *path, const char *which) {
     SDL_Surface *s = SDL_CreateSurface(WIDTH, HEIGHT, SDL_PIXELFORMAT_ARGB8888);
     renderer = s ? SDL_CreateSoftwareRenderer(s) : NULL;
     if (!renderer || !paint_open(renderer, WIDTH, HEIGHT, 1.0f)) {
@@ -797,7 +925,12 @@ static int save_picture(const char *path, const char *page) {
         SDL_strlcpy(other_name, name, sizeof other_name);
         image_is = is == THE_RIGHT_DISC ? IS_RIGHT : is == ANOTHER_DISC ? IS_ANOTHER : IS_NO_DISC;
     }
-    enhancing = page && !strcmp(page, "enhancements");
+    if (which && !strcmp(which, "enhancements")) page = ENHANCEMENTS;
+    if (which && !strcmp(which, "saves")) {
+        page = EARLIER_SAVES;
+        focus = COPY;
+        if (!find_earlier(earlier)) SDL_strlcpy(earlier, "...", sizeof earlier);
+    }
     draw();
     return SDL_SavePNG(s, path) ? 0 : 1;
 }
@@ -811,6 +944,7 @@ int main(int argc, char **argv) {
     was_set_up = image[0] != 0;
     if (argc > 1 && !strcmp(argv[1], "--version")) return printf("%s\n", swd_version) < 0;
     if (argc > 1 && !strcmp(argv[1], "--arguments")) return say_arguments();
+    if (argc > 1 && !strcmp(argv[1], "--bring-over")) return bring_over_now();
     if (argc > 2 && !strcmp(argv[1], "--check-disc")) return say_disc(argv[2]);
     if (argc > 2 && !strcmp(argv[1], "--configure")) return configure(argv[2]);
     if (argc > 2 && !strcmp(argv[1], "--picture")) return save_picture(argv[2], argc > 3 ? argv[3] : NULL);

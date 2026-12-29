@@ -111,9 +111,9 @@ class Package(unittest.TestCase):
 
     def test_the_window_asks_for_what_the_game_knows(self):
         player = (ROOT / "katana-recomp/runtime/play/kr_play.c").read_text(encoding="utf-8")
-        for option in set(re.findall(r'"(--[a-z0-9-]+)"', (ROOT / "launcher/start.c").read_text(encoding="utf-8"))):
-            if option not in ("--setup", "--version", "--arguments", "--check-disc", "--configure", "--picture"):
-                self.assertIn(f'"{option}"', player)
+        options = set(re.findall(r'"(--[a-z0-9-]+)"', (ROOT / "launcher/start.c").read_text(encoding="utf-8")))
+        its_own = {"--setup", "--version", "--arguments", "--check-disc", "--configure", "--bring-over", "--picture"}
+        self.assertEqual([option for option in sorted(options - its_own) if f'"{option}"' not in player], [])
 
 
 if __name__ == "__main__":
