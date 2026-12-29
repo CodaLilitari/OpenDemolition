@@ -98,7 +98,9 @@ On 29 December 2026 the ZIP that GitHub had made from [5feabd7](https://github.c
 
 Neither of the two ever waited for the other. The same match as fast as it goes had the same fingerprints for the host and the guest, and the same as on Linux, in all 4,600 frames.
 
-**Its first start found a fault in the start window.** Two of them began in the same moment. Both used one name for the new file with the controls, one removed the other's, and both ended with `cannot write`. Each has a name of its own now, and waits up to a second for a program that keeps a file open. `--disc` lets [the check of a download](../tools/swd_check_package.py) start eight at once.
+**The published ZIP** ran there as well, for three minutes on the same day. Its start window set itself up eight times at once and while another program kept a file open, and started the game. The two matches went as above: the same 4,600 frames for the host, the guest and Linux, and 7 and 6 late ones at the game's own speed.
+
+**The first start had found a fault in the start window.** Two of them began in the same moment. Both used one name for the new file with the controls, one removed the other's, and both ended with `cannot write`. Each has a name of its own now, and waits up to a second for a program that keeps a file open. `--disc` lets [the check of a download](../tools/swd_check_package.py) start eight at once.
 
 ### The processor of an Apple chip
 

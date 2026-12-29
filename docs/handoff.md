@@ -4,21 +4,23 @@ Andrei started [OpenDemolition](../README.md) on 9 December 2026 under the name 
 
 ## v0.5.1 · Ready to play (Red, 29 December)
 
-Andrei said yes to downloads that need neither Python nor a compiler, and to GitHub building them.
+Andrei said yes to downloads that need neither Python nor a compiler, and to GitHub building them. [v0.5.1](https://github.com/CodaLilitari/OpenDemolition/releases/tag/v0.5.1) was published from [4813e49](https://github.com/CodaLilitari/OpenDemolition/commit/4813e49) the same day.
 
 - **[`launcher/`](../launcher/start.c) is the start window** in C with SDL3, in the look of the setup window. It checks the disc with [the game's own reader](../launcher/disc.c), keeps its settings as text beside itself and hands them to the game as arguments. The first time, it offers to copy the saves of a player that `Setup.pyw` built. [What it does](play.md#the-start-window) for a player.
 - **[`tools/swd_package.py`](../tools/swd_package.py) makes a download**, [`tools/swd_check_package.py`](../tools/swd_check_package.py) unpacks one and tries it, with `--disc` up to the game itself. Nothing that belongs to a player is in a download, so a newer one goes over an older one. `tests/test_swd_package.py` holds on to that.
 - **[`build.yml`](../.github/workflows/build.yml) tests and builds with every push**, on [Linux, Windows and macOS](native.md#what-github-checks). A branch called `release-vX.Y.Z` also gets a draft of its release. [How a release is made](play.md#release-packaging). GitHub never sees a disc.
 - **The programs for Windows are cross-compiled** with Ubuntu 24.04's MinGW, the same compiler as for the tests under Wine, and come out [the same to the last byte](play.md#the-same-program-from-the-same-source) here and there.
 - **The source ZIP is still made**, since players from v0.2.0 to v0.5.0 update themselves from it.
-- **Katana is at `cc27ca6`**, on its branch `native`, which goes on from `coda/native-first`. Since `c11620a` it has one change that a player has, the next point. The others are in its window test, which runs on GitHub's Macs now.
-- **The Windows download has run on Andrei's PC**, [alone and with two players](native.md#the-windows-download-on-a-pc). Two start windows at the same moment got in each other's way there, which is put right. To repeat it, double-click `run-test` in `Downloads\OpenDemolition-v0.5.1` on that PC. It takes about seven minutes, looks for nothing and writes only there, `results\summary.txt` for one.
+- **v0.5.1 has Katana at `cc27ca6`**, on its branch `native`, which goes on from `coda/native-first`. Since `c11620a` it has one change that a player has, the next point. The others are in its window test, which runs on GitHub's Macs now.
+- **The Windows download has run on Andrei's PC**, [alone and with two players](native.md#the-windows-download-on-a-pc). Two start windows at the same moment got in each other's way there, which is put right. To repeat it, double-click `run-final-test` in `Downloads\OpenDemolition-v0.5.1` on that PC. It takes three minutes, looks for nothing and writes only there, `results-final\summary.txt` for one.
 - **An Apple chip stays in step with a PC.** 0/0 has a sign on a PC and none on ARM, the game keeps such numbers now and then, and online that would have ended a match between the two after a minute or two. [What was compared](native.md#the-processor-of-an-apple-chip), with [a tool](../tools/compare_players.py) for the next processor or compiler. OpenMKGold has a download for Apple chips and an older Katana, so it may need the same change (Katana cac0236).
 - **GitHub has too few Macs with an Apple chip** at the moment, and gives a job up that waits for one for 15 minutes. So the download for Macs is made and started on one with an Intel chip. A draft waits for that download, but for no tests on Macs: Andrei does not want to wait for them. Look at them later, and start a job again from the website if it was given up.
 
 **On a Mac** the programs start, on both kinds, and the tests pass. Nobody has played there.
 
-**Next:** the draft is published once the finished files have been checked, on Andrei's PC too. He has agreed to that. After that, what is under "Nobody has tried yet" below.
+**Since then on main:** Katana `c4fda24`. A quick save waits up to a second for a program that has the last one open, as the start window does with its files. On Windows F5 could say `could not save` for that.
+
+**Next:** what is under "Nobody has tried yet" below, and [what is not there yet](play.md#not-there-yet).
 
 ## Review of v0.5.0 (Red, 29 December)
 
