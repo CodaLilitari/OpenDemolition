@@ -114,7 +114,7 @@ The [native build](docs/native.md) links the [game](port/), [library replacement
 
 - **The game plays in a window.** Katana's front end draws every frame on the GPU (OpenGL 3.3) at a target of 60 frames per second. The start window offers 1× to 4× the console's 640 × 480 resolution. In the 16 cases compared, 98.7% to 100% of its pixels are within 8/255 of the CPU preview ([play.md](docs/play.md#what-has-been-checked)).
 - **Sound.** The [mixer](docs/sound.md) combines effects, voices, film soundtracks and music from your own disc. Choose the original 44.1 kHz mix or the [optional 48 kHz mode](docs/sound.md#optional-hd-audio).
-- **Controls.** A keyboard and mouse layout made for this game, any gamepad, rebinding by file. The game always acts on the [newest reading](docs/controls.md#the-game-acts-on-old-readings); its own reader could be four frames behind. Typed keys and mouse movement reach the game exactly as a controller script does ([controls.md](docs/controls.md)).
+- **Controls.** A keyboard and mouse layout made for this game, any gamepad, rebinding by file. The game always acts on the [newest reading](docs/controls.md#the-game-acts-on-old-readings); its own reader could be four frames behind. Typed keys and mouse movement reach the game exactly as a controller script does ([controls.md](docs/controls.md)). On main, after v0.5.1, a gamepad [shakes](docs/controls.md#vibration) when the game asks for it.
 - **The game** has 1,113 reachable routines in [C](port/) plus the [controller reader](native/swd_pad.c). `python -B tools/swd_port.py coverage` checks these against the game’s reachable routine map. See [port.md](docs/port.md) for the earlier comparisons against recompiled code.
 - **Library calls** use C for all 179 entries on the [measured boundary](docs/libraries.md). The player starts at [its own entry point](native/swd_program.c) and reads data from the owner’s disc.
 - **Regression checks.** [The native checker](docs/native.md#check-the-native-game-with-your-own-disc) covers 21 scripts from the opening movies through all eight arenas, with standard and HD audio. The [earlier baseline](docs/startup.md) used the recompiled game.
@@ -130,7 +130,7 @@ The [native build](docs/native.md) links the [game](port/), [library replacement
 - Test the [Android preview](docs/roadmap.md#android) on phones and tablets, including touch controls, sound and loading a save after restarting.
 - Check [online play](docs/online.md#what-has-been-tested) across separate PCs and play a full tournament with saves.
 - Play it on a Mac, where so far only [the tests that need no disc](docs/native.md#what-github-checks) have run, and check controller support on physical hardware.
-- Work on widescreen HUD placement, controller vibration and loading times. See the [roadmap](docs/roadmap.md).
+- Work on widescreen HUD placement and loading times. See the [roadmap](docs/roadmap.md).
 
 ## Bring your own disc
 

@@ -52,7 +52,8 @@ class Ground(unittest.TestCase):
         from port import table
         with tempfile.TemporaryDirectory() as tmp:
             stand_ins = Path(tmp) / "stand_ins.c"
-            stand_ins.write_text('#include "kr/kr.h"\n#include <stdlib.h>\n' + "".join(
+            stand_ins.write_text('#include "kr/kr.h"\n#include "kr/kr_overlay.h"\n#include <stdlib.h>\n'
+                                 "int kr_overlay_is_player(void) { return 0; }\nint kr_overlay_is_online(void) { return 0; }\n" + "".join(
                 f"void f_{address:08x}(kr_ctx *c) {{ (void)c; abort(); }}\n" for address, _ in table.ported(swd_port.GAME)))
             sources = [ROOT / "tests/test_port_ground.c", stand_ins,
                        *(p for p in sorted((ROOT / "port").glob("*.c")) if p.name != "terrain.c"),

@@ -35,6 +35,7 @@ EXPECTED = {
     "mouse-bank": "20",
     "mouse-power": "3",
     "mouse-full": "88",
+    "pad-vibration": "1",
 }
 
 
@@ -53,7 +54,7 @@ class Controls(unittest.TestCase):
         self.assertAlmostEqual(float(got["mouse-ease"]), 0.1)
         self.assertEqual(set(got) - set(EXPECTED), {"mouse-ease"})
         # Nothing is bound twice, and nothing to one of the window's own keys.
-        sources = [s for name, value in got.items() if not name.startswith("mouse-") for s in value.split()]
+        sources = [s for name, value in got.items() if not name.startswith(("mouse-", "pad-")) for s in value.split()]
         keys_and_mouse = [s for s in sources if not s.startswith("pad:")]
         self.assertEqual(len(keys_and_mouse), len(set(keys_and_mouse)))
         self.assertFalse({"key:Escape", "key:F10", "key:F11", "key:F12"} & set(sources))

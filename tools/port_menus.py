@@ -93,6 +93,10 @@ def CALLS(text):
     return {"PORT_CHECK_CALL": text}
 
 
+def WITH_MOTORS(calls):
+    return {"SWD_MOTORS": "1"} | CALLS(calls)
+
+
 def begins_with(text, frame=1650, story=0x8CBFB6A0):
     """writes over the beginning of a vehicle's story"""
     words = struct.unpack(f"<{len(text) // 4}I", text.encode())
@@ -205,6 +209,12 @@ def walks():
         "again1": (3000, ",".join(walk(100, (0, ALL_FIVE), (200, START), (200, ALL_FIVE), (300, START), (200, LEFT), (30, A), (700, ALL_FIVE)))),
         # At the title that leads to the console's own menu, and the run is over.
         "leaves1": (600, ",".join(walk(90, (0, START), (130, ALL_FIVE)))),
+        # The same with a motor that runs and has to stop first. And in the menus he does not want his to run, then he does, and then not.
+        "motors3": (600, ",".join(walk(90, (0, START), (130, ALL_FIVE))), WITH_MOTORS("150 8c054460(0,c8)")),
+        "motors2": (2300, script(walk(1000, *times(5, 20, DOWN), (20, A), (40, DOWN), (20, DOWN), (20, A)),
+                                 walk(1260, (0, DOWN), (30, DOWN), (30, RIGHT), (30, UP), (30, DOWN), (30, LEFT), (30, LEFT), (30, A), (100, A),
+                                      (60, DOWN), (30, DOWN), (30, RIGHT), (30, B), (100, A), (60, DOWN), (30, DOWN), (30, LEFT), (30, A))),
+                    WITH_MOTORS("1200 8c054460(0,c8); 1450 8c054460(0,c8); 1650 8c054460(0,c8); 1800 8c054460(0,c8)")),
         # Memory units: two of them, from which he can choose, or none; a list that has to be made again; and what comes while
         # one is used: it is pulled out, and there is no room on it.
         "units1": (3100, ",".join([TITLE, *walk(460, (0, DOWN), (20, DOWN), (20, DOWN), (20, UP), (20, UP), (20, UP), (20, UP), (30, A),

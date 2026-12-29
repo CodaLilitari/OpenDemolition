@@ -381,6 +381,7 @@ On 14 December 2026, with Katana [37f8f3a](https://github.com/CodaLilitari/katan
 - **Long-term progress.** One complete [Droid Hunt and reload](saves.md#saving-after-a-match) verified the hunt counter. A full tournament and unlocks still need play testing.
 - **Long Windows sessions.** Earlier [Windows checks](agent.md#verified-behavior) reached all eight arenas. Multi-hour play and reconnecting physical controllers still need testing.
 - **Per-pixel sorting of translucent polygons**, modifier volumes and the other [renderer differences](https://github.com/CodaLilitari/katana-recomp/blob/main/docs/play.md#the-gpu-renderer).
-- **Vibration and widescreen.** [Two](controls.md#two-players) to [four players](controls.md#three-and-four-players) are in, played by scripts only so far.
+- **Widescreen.** The game is shown at 4:3.
+- **People.** [Two](controls.md#two-players) to [four players](controls.md#three-and-four-players) are in, and so is [vibration](controls.md#vibration) after v0.5.1. Only scripts have played with them so far.
 - **Hands on the controls.** [Keyboard, mouse and gamepad](controls.md) reach the game as tested above, but nobody has played with them, and no real gamepad has been connected to any build.
 - **Hands-on matches.** The [scripted tests](native.md#verification) cover more than the opening of a match. Extended play by people on separate PCs still needs checking.

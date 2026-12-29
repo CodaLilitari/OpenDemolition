@@ -18,7 +18,11 @@ Andrei said yes to downloads that need neither Python nor a compiler, and to Git
 
 **On a Mac** the programs start, on both kinds, and the tests pass. Nobody has played there.
 
-**Since then on main:** Katana `c4fda24`. A quick save waits up to a second for a program that has the last one open, as the start window does with its files. On Windows F5 could say `could not save` for that.
+**Since then on main**, for the next version:
+
+- **[Vibration](controls.md#vibration).** The game has always worked out how strongly its controllers shake, and never found a motor in them. Now the C that stands for the controller library says that each has one ([`console_pads.c`](../port/console_pads.c)). The window asks how strongly it runs ([`swd_pad.c`](../native/swd_pad.c)) and has the gamepad shake that the player has in hand. That is new in Katana, for any game: [`kr_overlay_register_rumble`](https://github.com/CodaLilitari/katana-recomp/blob/native/docs/input.md#vibration) (`4680ebc`). It was compared with the original [with a motor in every controller](port.md#what-has-been-checked), and tried with virtual gamepads, alone and in a match between the Linux and the Windows build, where both games stayed the same for all 6,600 frames. **Nobody has held a gamepad yet while it ran.** Two numbers in `shake_pads` (Katana's `kr_play.c`) wait for that: the weakest that a motor is told, and the five frames that everything lasts at least.
+- **Builds of main do not play online with v0.5.1**, as the port has changed.
+- **A quick save waits** up to a second for a program that has the last one open, as the start window does with its files. On Windows F5 could say `could not save` for that (Katana `c4fda24`).
 
 **Next:** what is under "Nobody has tried yet" below, and [what is not there yet](play.md#not-there-yet).
 

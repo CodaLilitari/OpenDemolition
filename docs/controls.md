@@ -122,6 +122,17 @@ Whether a console played this way cannot be told from here. The code is the game
 
 A moving car turns faster than a standing one, by the game's own rules, so the same movement turns further at speed. `mouse-steer = wheel` is the other way to steer, where the mouse is a wheel that stays where it is put; the toolkit's page has its settings.
 
+## Vibration
+
+**On main since 29 December 2026, not in v0.5.1.** Nobody has held a gamepad yet while it ran.
+
+The console had a vibration pack for its controller, and the game knows what to do with one. It runs the motor when a shot, a bomb or another vehicle hits yours, when you drive into something, with some of the special weapons, and where an arena gets hold of you. Now your gamepad shakes, if it is what you play with: [the one that you used last](https://github.com/CodaLilitari/katana-recomp/blob/native/docs/input.md#vibration). While you use the keyboard and the mouse, none does.
+
+- **To turn it off**, choose **OPTIONS → CONTROLLERS** in the game's main menu, then your player, and go down to **Vibration**. Left and right change it, A accepts. The game keeps that in its [save](saves.md), with the other settings.
+- **To make it weaker**, write `pad-vibration = 0.5` for half as strong into your `controls.txt`. 0 turns it off there, too. This is only about your own gamepad, so it can be something else for everybody online.
+- **Everybody has a motor.** The game's own page showed that choice to the first player alone, as it looks for the number of the first controller's motor whoever is asked. Here all four can choose. It is the one thing in which this part goes another way than the original. A headless run has no motors, so that the recorded checks stay as they are. With `SWD_MOTORS=1` it has them, and then its [fingerprints](https://github.com/CodaLilitari/katana-recomp/blob/native/docs/state.md#fingerprints) are the player's.
+- **How strongly it runs** the game works out at every vertical blank, in seven steps ([`port/controllers.c`](../port/controllers.c)), and [`native/swd_pad.c`](../native/swd_pad.c) tells the window. The game does the same whether there is a gamepad or not, so a match online stays in step.
+
 ## Two players
 
 In the [in-game Online menu](online.md#in-game-online-menu), use the D-pad, left stick or arrow keys to move. A or Enter accepts. B or Esc goes back. Type an IPv4 address without the port, or press A on the field and adjust each digit with the D-pad. Delete clears a field. Backspace removes the last character. Leave the Input Delay at four frames to start.
@@ -160,10 +171,12 @@ Builds up to v0.4.0 cannot do it: the game never asked for the fourth controller
 - **In the game.** The play build was run without a display through the logos and menus into the Desert level twice: once with the controller script the startup cases use, and once with the same presses staged as key presses, mouse movement and mouse buttons through `play/controls.txt`. [play.md](play.md#input) has what was compared.
 - **The measurements** on this page are from the trace build on Linux (GCC 13.3), each control or stick position its own run of the `frames` case. Controller scripts gained a field for the stick and triggers to make them possible ([Katana's maple.md](https://github.com/CodaLilitari/katana-recomp/blob/main/docs/maple.md#headless-input)).
 
+- **Vibration.** The recompiled original and the C played three runs with a motor in every controller: a battle of four, the game's own page for the setting, and the way out to the console's menu, before which all motors have to stop. They were [the same at every frame](port.md#what-has-been-checked), the strength of each motor included. What the window makes of it is tested with SDL's virtual gamepads, [alone, for two players and online](https://github.com/CodaLilitari/katana-recomp/blob/native/docs/input.md#how-it-is-checked).
+
 ## Not done
 
 - **A person playing it**, on Windows, with a real mouse and a real gamepad.
 - **Two people on one keyboard.** The keyboard plays one player; the second needs a gamepad.
-- **Vibration.** The model has no vibration pack.
+- **Vibration on a real gamepad.** Nobody has felt [it](#vibration) yet.
 - **Steering that does not go through the stick.** The mouse here can only do what a stick can. Turning the car by the mouse directly would mean standing in for the game's own steering code, which is a different piece of work.
 - **The left trigger and B**, confirmed by a run that picks a weapon up and one that cycles targets.

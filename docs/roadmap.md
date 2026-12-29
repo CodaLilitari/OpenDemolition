@@ -85,7 +85,8 @@
 - [ ] Hands on it: whether the layout and the mouse's settings feel right, on Windows, with a real gamepad
 - [x] [Two players](controls.md#two-players), split screen: a second controller in port B (Katana 2af2a47), the keyboard and a gamepad, checked end to end on Tatooine
 - [x] [Three and four players](controls.md#three-and-four-players) (MULTI PLAYER GAMES), on one screen and [online](online.md#in-game-online-menu): the fourth controller answers, all views are drawn, and the Online menu asks for how many (23 December)
-- [ ] Vibration
+- [x] [Vibration](controls.md#vibration): the gamepad in a player's hands shakes when the game runs the motor in his controller, and every player can turn that off in the game (29 December, after v0.5.1)
+- [ ] Whether the vibration feels right on a real gamepad
 - [x] Offer 1× to 4× rendering, [antialiasing, final picture filtering and HD cinematics](play.md#optional-enhancements).
 - [ ] Place the HUD correctly in widescreen and improve frame pacing on slower devices.
 - [ ] Shorter loading (the game is notorious for long loads on the console)

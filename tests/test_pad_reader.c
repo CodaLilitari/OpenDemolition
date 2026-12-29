@@ -15,6 +15,7 @@ uint8_t *kr_ram = ram;
 uint8_t kr_ram_pages[4096];
 static int player = 1, classic, online, own_reads;
 static uint8_t agreed, (*probe)(void);
+static unsigned (*strength)(kr_ctx *c, unsigned port);
 
 int kr_overlay_is_player(void) { return player; }
 int kr_overlay_classic_mode(void) { return classic; }
@@ -24,6 +25,11 @@ void kr_overlay_register_net_features(uint64_t revision, uint8_t (*offered_bits)
     assert(!revision && offered_bits && !probe);     /* a revision would shut v0.3.x out */
     probe = offered_bits;
 }
+void kr_overlay_register_rumble(unsigned (*of_port)(kr_ctx *c, unsigned port)) {
+    assert(of_port && !strength);
+    strength = of_port;
+}
+uint8_t kr_read8_slow(kr_ctx *c, uint32_t a) { (void)c; (void)a; abort(); }
 uint32_t kr_read32_slow(kr_ctx *c, uint32_t a) { (void)c; (void)a; abort(); }
 uint16_t kr_read16_slow(kr_ctx *c, uint32_t a) { (void)c; (void)a; abort(); }
 void kr_write32_slow(kr_ctx *c, uint32_t a, uint32_t v) { (void)c; (void)a; (void)v; abort(); }
@@ -175,8 +181,20 @@ static void by_hand(void) {
     assert(got[0].held == 16 && !pressed[0] && !own_reads);
 }
 
+/* The first player can have any of the four controllers, and shakes that one. */
+static void motors(void) {
+    static const uint8_t runs[4] = {7, 1, 0, 3};
+    for (uint32_t i = 0; i < 4; i++) ram[(MOTORS & 0xFFFFFFu) + 8u * i] = runs[i];
+    kr_write32(&cpu, FIRST_PORT, 0);
+    assert(strength(&cpu, 0) == 255 && strength(&cpu, 1) == 36 && !strength(&cpu, 2) && strength(&cpu, 3) == 109);
+    kr_write32(&cpu, FIRST_PORT, 2);
+    assert(!strength(&cpu, 0) && strength(&cpu, 1) == 36 && strength(&cpu, 2) == 255 && strength(&cpu, 3) == 109);
+    ram[MOTORS & 0xFFFFFFu] = 200;                                     /* There is no such number. */
+    assert(strength(&cpu, 2) == 255);
+}
+
 int main(int argc, char **argv) {
-    assert(probe);
+    assert(probe && strength);
 #ifdef KR_STANDALONE
     if (argc == 2 && !strcmp(argv[1], "slots")) {
         classic_slots();
@@ -186,6 +204,7 @@ int main(int argc, char **argv) {
     if (argc == 1) {
         by_hand();
         never_lost();
+        motors();
         assert(!own_reads);
         return 0;
     }

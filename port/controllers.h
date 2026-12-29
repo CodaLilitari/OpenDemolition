@@ -72,7 +72,7 @@ struct motor {                                      /* of each player's controll
     uint8_t level, stays, falls;                    /* and else like this, which stays for a while and then falls so quickly */
 };
 _Static_assert(sizeof(struct motor) == 8, "a motor");
-enum { A_MOTOR = 2 };                               /* `unit`, if it is one */
+enum { A_MOTOR = 2 };                               /* `unit` of the first controller's, which comes after its number; six on for the next */
 static inline struct motor *swd_motor_of(uint32_t player) { return EDIT(struct motor, 0x8C1E94D0u + 8u * player); }
 
 /* What a controller shall do with its motor: the first number for a hit, the other three for what goes on longer */

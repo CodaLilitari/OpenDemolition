@@ -43,6 +43,8 @@ Menus: back             F or K                                  B
 Esc quits. F11 is full screen. F10 lets go of the mouse. F12 saves a picture.
 F5 keeps this moment, F9 goes back to it. Hold Tab to run fast.
 To change keys, choose Controls in {setup}. The file explains itself.
+A gamepad shakes when your vehicle is hit. To turn that off, choose Options and then Controllers in the
+game's main menu, and go down to Vibration.
 
 
 SAVES

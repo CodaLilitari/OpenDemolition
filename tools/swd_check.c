@@ -5,7 +5,22 @@
 #include "check.h"
 #include "kr/kr_state.h"
 
+#include <stdlib.h>
 #include <string.h>
+
+/* Katana has no vibration pack, so the original's library would find no motor in any controller. In a run with SWD_MOTORS=1 there is
+ * one in each, for the original and for ours: both are told what the C says (port/console_pads.c). */
+void port_8c02bc8c(kr_ctx *c), port_8c02bcf6(kr_ctx *c), port_8c02bd24(kr_ctx *c);
+int check_answers(kr_ctx *c, uint32_t routine) {
+    static int motors = -1;
+    if (motors < 0) motors = getenv("SWD_MOTORS") != NULL;
+    if (!motors) return 0;
+    if (routine == 0x8C02BC8Cu) port_8c02bc8c(c);
+    else if (routine == 0x8C02BCF6u) port_8c02bcf6(c);
+    else if (routine == 0x8C02BD24u) port_8c02bd24(c);
+    else return 0;
+    return 1;
+}
 
 /* A film was played in some three megabytes that the game gives to the library for films and takes back at the end. The C that stands
  * for the library (port/console_films.c) does not need them, so what is left there is cleared for both. So are its two textures, since its

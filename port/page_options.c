@@ -368,6 +368,8 @@ static uint32_t rows_it_has(uint32_t port) {
     return (can & 0x3FFFu) | (can & HAS_LEFT_TRIGGER ? 1u << 14 : 0u) | (can & HAS_RIGHT_TRIGGER ? 1u << LAST_BUTTON : 0u) |
            (can & HAS_X ? 1u << X_ROW : 0u) | (can & HAS_Y ? 1u << Y_ROW : 0u);
 }
+/* The original only looks for the number that the first controller's motor has, so nobody else could choose. */
+static int has_motor(uint32_t port) { return swd_motor_of(port)->unit == 6u * port + A_MOTOR; }
 static uint32_t shift_of(int32_t row) { return 4u * (uint32_t)(row - X_ROW); }
 static uint32_t setting_of(const struct controllers_page *p, int32_t row) {
     return row > LAST_BUTTON ? p->axes >> shift_of(row) & 15u : p->buttons[row];
@@ -457,7 +459,7 @@ static int32_t look_at_controller(kr_ctx *c, uint32_t page) {
     if (held & ANY_PRESSED && change_controller(c, page, held, kind, rows_it_has(port), model)) return leave(c, page, is_accepted(held));
     if (model) move_model(c, p, model);
     if (VIEW(struct pad, PADS + (uint32_t)sizeof(struct pad) * port)->connected != kind ||
-        (swd_motor_of(port)->unit == A_MOTOR) != p->has_motor) swd_send(c, page, CHANGES, 0);
+        has_motor(port) != p->has_motor) swd_send(c, page, CHANGES, 0);
     return 0;
 }
 static void draw_controllers(kr_ctx *c, uint32_t page) {
@@ -507,7 +509,7 @@ static void draw_controllers(kr_ctx *c, uint32_t page) {
 static void begin_with_controller(kr_ctx *c, uint32_t page) {
     struct controllers_page *p = EDIT(struct controllers_page, page);
     uint32_t port = (uint32_t)p->port, room = IN_FRAME(272);
-    p->has_motor = swd_motor_of(port)->unit == A_MOTOR;
+    p->has_motor = (int8_t)has_motor(port);
     p->kind = *VIEW(uint32_t, CAN_DO + 4u * port) ? (int8_t)VIEW(struct pad, PADS + (uint32_t)sizeof(struct pad) * port)->connected : 0;
     struct controller_kind *k = kind_at(p->kind);
     swd_print(c, room, JUST_A_TEXT, 1, (uint32_t[]){k->name});

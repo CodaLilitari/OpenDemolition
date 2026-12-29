@@ -9,6 +9,10 @@
 #include "controllers.h"
 
 #include "kr/kr_maple.h"
+#include "kr/kr_overlay.h"
+
+#include <stdlib.h>
+#include <string.h>
 
 enum { PORTS = 4, NUMBERS = 6 * PORTS };
 
@@ -96,10 +100,24 @@ void swd_ask_controllers(kr_ctx *c) {
 PORT(8c02b746) { swd_ask_controllers(c); }
 PORT(8c02b84c) { c->r[0] = swd_reading_of(c->r[4]); }
 
-/* No controller has a motor yet, as far as the game knows. */
-PORT(8c02bc8c) { c->r[0] = 0; }
-PORT(8c02bcf6) { c->r[0] = (uint32_t)-2; }
-PORT(8c02bd24) { c->r[0] = (uint32_t)-2; }
+/* For a player every controller has a motor, in the second place that it has for such things, and so the game lets him choose
+ * whether it runs (page_options.c). That is so on every computer of a match. In a check against the original nobody has one, unless
+ * SWD_MOTORS=1 says so. How strongly it runs is in struct motor: the window looks there (native/swd_pad.c), so nothing is done here. */
+static int have_motors(void) {
+    static int have = -1;
+    if (have < 0) {
+        const char *set = kr_overlay_is_online() ? NULL : getenv("SWD_MOTORS");
+        have = set ? strcmp(set, "0") != 0 : kr_overlay_is_player();
+    }
+    return have;
+}
+static int is_motor(uint32_t number) {
+    return have_motors() && number < NUMBERS && number % 6u == A_MOTOR && VIEW(struct about, ABOUT(number - A_MOTOR))->is;
+}
+enum { FAILED = -2 };
+PORT(8c02bc8c) { c->r[0] = (uint32_t)is_motor(c->r[4]); }
+PORT(8c02bcf6) { c->r[0] = is_motor(c->r[4]) ? 0 : (uint32_t)FAILED; }
+PORT(8c02bd24) { c->r[0] = is_motor(c->r[4]) ? 0 : (uint32_t)FAILED; }
 
 /* ---- its beginning and its end --------------------------------------------------------------------------------------------------------- */
 

@@ -162,4 +162,9 @@ def cases():
         # In the end that is deleted, and all there is for the unit's own screen is shown there.
         "saves2": (check_saves.LOAD_RUN, {"KR_MAPLE_SCRIPT": check_saves.check.START, "KR_MAPLE_MEMORY": "saves1", "PORT_CHECK_CALL":
                                           " ".join(f"{240 + 5 * i} 8c0b93a0({i},1);" for i in range(5)) + " 265 8c0b8b20(0,8c0db718);"}),
+        # Every controller has a motor (tools/swd_check.c). In this match with four of them some calls run them in more ways than it
+        # does by itself. Two runs in the menus follow.
+        "motors1": (7200 * FRAME_CYCLES, {"KR_MAPLE_SCRIPT": together(4, arena=7, seed=647, last=7200)} | port_menus.WITH_MOTORS(
+            "5000 8c054460(0,14); 5005 8c054480(0,ff,3,40); 5040 8c054480(1,c8,0,3); 5120 8c054480(2,5f,2,7); 5140 8c054460(3,5);"
+            "5142 8c054460(3,2); 5160 8c054460(0,ff)")),
     } | port_menus.cases()

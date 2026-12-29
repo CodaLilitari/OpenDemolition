@@ -1,4 +1,4 @@
-/* OpenDemolition: which controller reading the game acts on (US V1.001).
+/* OpenDemolition: which controller reading the game acts on, and how strongly its controllers shake (US V1.001).
  *
  * The game copies the four ports' state into a ring of eight snapshots once a vertical
  * blank (0x8C04D740, from the system library's chain) and its own loop takes one out per
@@ -20,6 +20,10 @@
  * mode, and an online match with a player who does not have it (swd_features.h).
  * SWD_FRESH_INPUT=0 leaves it out of a player too, and out of what it offers online.
  *
+ * The other way, the game works out at each vertical blank how strongly each player's controller shakes, 0 to 7, for a
+ * vibration pack (0x8C053EA0, port/controllers.c). The window looks at that number and has the player's gamepad shake.
+ * Looking changes nothing for the game.
+ *
  * SPDX-License-Identifier: Apache-2.0 (with the project's AI Attribution Addendum)
  */
 #include "kr/kr.h"
@@ -37,6 +41,9 @@
 #define READ_AT  0x8C0E4C8Cu         /* the snapshot the game takes next */
 #define WRITE_AT 0x8C0E4C90u         /* where the next one will be written */
 
+#define MOTORS     0x8C1E94D0u       /* eight bytes for each player, and the first is that number */
+#define FIRST_PORT 0x8C0E5564u       /* which controller the first player has. The others have their own. */
+
 #ifndef KR_STANDALONE
 void f_8c04d820(kr_ctx *c);          /* the game's own reader */
 #endif
@@ -49,8 +56,19 @@ static int asked(void) {
 
 static uint8_t offered(void) { return asked() != 0 ? SWD_NEWEST_READING : 0; }
 
+/* How strongly the controller in this port shakes, 0 to 255 */
+static unsigned shakes(kr_ctx *c, unsigned port) {
+    uint32_t first = kr_read32(c, FIRST_PORT), player = port == first ? 0 : port;
+    if (!player && port != first) return 0;                 /* The first player has another one. */
+    unsigned runs = kr_read8(c, MOTORS + 8u * player);
+    return runs < 7u ? runs * 255u / 7u : 255u;
+}
+
 /* Before the game starts, and before a connection is made. */
-__attribute__((constructor)) static void offer(void) { kr_overlay_register_net_features(0, offered); }
+__attribute__((constructor)) static void offer(void) {
+    kr_overlay_register_net_features(0, offered);
+    kr_overlay_register_rumble(shakes);
+}
 
 static int newest_wanted(void) {
     if (kr_overlay_is_online()) return (kr_overlay_net_features() & SWD_NEWEST_READING) != 0;
