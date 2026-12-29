@@ -34,6 +34,7 @@ GAME = port.Game(
                     (0x8C332320, 0x8C392F60), (0x8C1B8780, 0x8C1E8780), (0x8C0E4CAC, 0x8C0E4CB0), (0x8C0E4B0C, 0x8C0E4B1C), (0x8C1B6114, 0x8C1B6118),
                     (0x8C1B6238, 0x8C1B6240), (0x8C1B6AE8, 0x8C1B6AEC), (0x8C1B70B8, 0x8C1B70BC), (0x8C1B8768, 0x8C1B876C),
                     (0x8C00F400, 0x8C00FA60),               # what the system copies to where interrupts end
+                    (0x8C00007E, 0x8C00007F),               # whether the console has one speaker, which the game asks once, as it starts
                     (0x8C0EBC08, 0x8C0EBD20), (0x8C0EBD28, 0x8C0EBDEC),         # the libraries for pictures and sound, and what the
                                                             # latter keeps in the streams' places (port/streams.c)
                     *((0x8C0E5698 + 1028 * i, 0x8C0E5A98 + 1028 * i) for i in range(8)),

@@ -33,6 +33,16 @@ On 23 December 2026:
 - **With everything in the table:** `logos`, `select`, `desert`, `menu1`, `four0` and `battle1`, 32,157 frames and 30,111 pictures, all the same.
 - At that point `films` differed from picture 583 on, and in `replays` frame 5,758 came a blank later in the recompiled game. Coda reproduced both on `e954a27` with Katana `32898f6`.
 
+On 29 December 2026, with the sources of v0.5.0 on Linux with GCC 13.3, **everything in the table and all 94 runs that need no memory unit**, 675,956 frames and 649,775 pictures. 90 of the runs were all the same. The other four are too since that day:
+
+- **`logos` and `films`** were without three pictures, each the [last one of a film](#the-last-picture). That was a fault.
+- **`menu3`** has a controller vanish by writing into the library's memory. The C wrote the same word again at each vertical blank. Now it does so only when something is plugged in or pulled out, as the library did ([console_pads.c](../port/console_pads.c)).
+- **`options2`** chooses one speaker, which the console would keep for the next time. The game asks for it once, as it starts, so the comparison leaves that byte out (`0x8C00007E`).
+
+These four were compared again after that, with `retry`, `menu1`, `battle1`, `versus4`, `four0`, `replays` and `arena5`: 62,661 frames and 57,312 pictures, all the same.
+
+**Controllers that are really pulled out** were tried as well, with a change to Katana's model of them that is not in the repository: four runs, two in the menus and two in the middle of a match, in which the first or the second player's was gone for between one and 350 blanks. The game took it as the original does. Only 21 blanks after one is plugged in again the library misses it for a single blank, as if everything had been let go, and the C does not. That changed one of 6,739 pictures in one match and one of 6,876 in the other.
+
 ### The background
 
 The slogan in [title.c](../port/title.c) asks for black at cycle 2,083,880,645 in `films`. The library accepts the corners at `0x8C0C51DC`. Bit `0x100` at `0x8C1B243C` is set. The game cannot open the next picture yet. Picture 581 starts drawing at 2,086,380,645 and the bit clears. The game gets a slot at 2,087,213,978. The grey lasts for the rest of the run.
@@ -76,6 +86,10 @@ The game's own loop for a film ([`movies.c`](../port/movies.c)) asks the library
 With the C all 24 are as long as with the original, to the frame. Pictures that were rendered of both differ by at most 6 of 255 steps, and the sound by at most 3 of 32,768, with a shift of two samples. That was measured with a simpler rule for when a picture is due, which had the second and third logo's a blank early. With the rule above the three logos show the same picture at the same blank. The other films have not been measured again since, but for the intro and the length of the run `films`.
 
 Later: begin at once instead of after four turns, show each picture for the moment at which it will be seen, and undo the change of colours if nobody wants it.
+
+### The last picture
+
+`0x8C01129A` tells the game how the film is, and only after that it looks whether the film is over. So the game hears of the end one turn later, and has drawn the film once more by then. The correction for [going back](#returning-to-a-film) left that turn without a picture, in v0.5.0 too: a film that is played to its end was gone 1/60 of a second early. In `logos` those were pictures 569 and 1,433 of 1,755, and in `films` it was picture 576 of 1,122. `ready` in [console_films.c](../port/console_films.c) lets a film that is over be drawn since 29 December 2026.
 
 ### Returning to a film
 

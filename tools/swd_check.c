@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0 (with the project's AI Attribution Addendum)
  */
 #include "check.h"
+#include "kr/kr_state.h"
 
 #include <string.h>
 
@@ -11,7 +12,11 @@
  * decoder rounds in another way. */
 enum { MAKE_FILM = 0x8C010B50, FREE_FILM = 0x8C010EF2 };
 #define FILM_TEXTURES 0x8C388828u                   /* for both: eight words each, the sixth how many bytes and the last where they are */
-static uint32_t at, bytes;
+static uint32_t memory[2];                          /* where that was, and how much; none: 0 bytes */
+__attribute__((constructor)) static void keep_with_checkpoints(void) {      /* `rewind` goes back across a film's end as well */
+    kr_state_block("swd-check-film", memory, sizeof memory, KR_STATE_REWIND_ONLY);
+    kr_state_block("swd-check-textures", &kr_capture_no_textures, sizeof kr_capture_no_textures, KR_STATE_REWIND_ONLY);
+}
 static void clear_textures(kr_ctx *c) {
     static const uint32_t nothing[2048];
     for (uint32_t texture = FILM_TEXTURES; texture < FILM_TEXTURES + 64u; texture += 32u) {
@@ -27,13 +32,14 @@ void check_before(kr_ctx *c, uint32_t routine) {
     }
     if (routine != MAKE_FILM) return;
     kr_capture_no_textures = 1;
-    at = kr_read32(c, c->r[4] + 20u);               /* the sixth and the seventh word of its settings */
-    bytes = kr_read32(c, c->r[4] + 24u);
+    memory[0] = kr_read32(c, c->r[4] + 20u);        /* the sixth and the seventh word of its settings */
+    memory[1] = kr_read32(c, c->r[4] + 24u);
 }
 void check_after(kr_ctx *c, uint32_t routine) {
     (void)c;
+    uint32_t at = memory[0], bytes = memory[1];
     if (routine != FREE_FILM || !bytes || !kr_is_ram(at) || !kr_is_ram(at + bytes - 1u)) return;
     memset(kr_ram + (at & 0x00FFFFFFu), 0, bytes);
     kr_ram_written(at & 0x00FFFFFFu, bytes);
-    bytes = 0;
+    memory[1] = 0;
 }

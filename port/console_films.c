@@ -38,11 +38,13 @@ struct film {
     float depth;
     struct kr_disc_file file;
 };
-enum { PLAYS = 2, IS_OVER = 3, HAS_FAILED = 4 };
+enum { IS_CLOSED, PLAYS = 2, IS_OVER, HAS_FAILED };
 enum { FIRST_TURN = 5 };                            /* So long the library took until it had read enough. */
 
+/* The film itself, opened again if the game has gone back to one that was closed since. One that is over is still drawn:
+ * the game asks how it is after each picture, so it hears of the end one picture later. */
 static int ready(struct film *f) {
-    if (f->state != PLAYS) return 0;
+    if (f->state != PLAYS && f->state != IS_OVER) return 0;
     if (film && f->file.lba == source.lba && f->file.bytes == source.bytes) return 1;
     kr_film_close(film);
     source = f->file;
@@ -276,6 +278,7 @@ PORT(8c010ef2) {
     free_textures(c);
     kr_film_close(film);
     film = NULL;
+    EDIT(struct film, FILM)->state = IS_CLOSED;
 }
 
 /* ---- the library ---------------------------------------------------------------------------------------------------------------------------- */

@@ -28,15 +28,15 @@ enum { FIFTEEN_THINGS = 0x000F06FE };               /* what a controller can do:
 #define SEEN 0x8C38522Cu                            /* struct seen[PORTS] */
 struct seen { uint16_t held; uint8_t is_there, x, y, left, right, unused; };
 
-/* 0x8C035A08: at each vertical blank */
+/* 0x8C035A08: at each vertical blank. What is under a number changes only when something is plugged in or pulled out. */
 PORT(8c035a08) {
     ENTER(0x8c035a08u);
     WAIT(8);                                       /* the call at 0x8C035EE8 reads the scan line */
     for (unsigned port = 0; port < PORTS; port++) {
-        struct seen s = {0};
-        s.is_there = (uint8_t)kr_maple_port_read(port, &s.held, &s.x, &s.y, &s.left, &s.right);
-        *EDIT(struct seen, SEEN + 8u * port) = s;
-        EDIT(struct about, ABOUT(6u * port))->is = s.is_there ? IS_CONTROLLER : 0;
+        struct seen now = {0}, *seen = EDIT(struct seen, SEEN + 8u * port);
+        now.is_there = (uint8_t)kr_maple_port_read(port, &now.held, &now.x, &now.y, &now.left, &now.right);
+        if (now.is_there != seen->is_there) EDIT(struct about, ABOUT(6u * port))->is = now.is_there ? IS_CONTROLLER : 0;
+        *seen = now;
     }
 }
 
@@ -85,8 +85,7 @@ void swd_ask_controllers(kr_ctx *c) {
             r->name = r->about + (uint32_t)offsetof(struct about, name);
             continue;
         }
-        const struct seen *s = VIEW(struct seen, SEEN + 8u * (number / 6u));
-        if (s->is_there) fill(r, number, s);
+        if (VIEW(struct about, r->about)->is) fill(r, number, VIEW(struct seen, SEEN + 8u * (number / 6u)));
         else clear(r);
         uint32_t changed = r->held ^ r->held_before;
         r->not_held = ~r->held;

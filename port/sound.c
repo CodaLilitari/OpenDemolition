@@ -797,7 +797,7 @@ void swd_set_sound(kr_ctx *c, int stereo, int32_t music, int32_t effects) {
     uint32_t *how = EDIT(uint32_t, HOW_IT_IS), *not_set = EDIT(uint32_t, NOT_SET_YET);
     if (*not_set || (*how & STEREO ? 1 : 0) != stereo) {
         c->r[4] = !stereo;
-        CALL(0x8C02C308u);                          /* the same for movies */
+        CALL(0x8C02C308u);                          /* which the console keeps for the next time (console.c) */
         *not_set = 0;
     }
     *how = (*how & ~(uint32_t)STEREO) | ALL_CHANGED | (stereo ? STEREO : 0);
