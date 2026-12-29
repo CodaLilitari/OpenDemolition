@@ -89,7 +89,7 @@ class Package(unittest.TestCase):
             archive = self.folder() / "it.zip"
             with zipfile.ZipFile(archive, "w") as out:
                 entry = zipfile.ZipInfo("x")
-                entry.filename = path
+                entry.filename = path               # as it is: Windows would make / of a \\
                 out.writestr(entry, b"x")
             with self.assertRaises(ValueError, msg=path):
                 check.unpack(archive, self.folder())

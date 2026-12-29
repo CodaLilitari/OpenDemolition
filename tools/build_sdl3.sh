@@ -7,6 +7,7 @@ set -euo pipefail
 to="$1"
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
+if command -v ninja > /dev/null; then export CMAKE_GENERATOR=Ninja; fi
 git clone --quiet --depth 1 --branch "release-$SDL3_VERSION" https://github.com/libsdl-org/SDL.git "$work/source"
 cmake -S "$work/source" -B "$work/build" -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$to" \
   -DSDL_SHARED=ON -DSDL_STATIC=OFF -DSDL_FRAMEWORK=OFF -DSDL_TESTS=OFF -DSDL_EXAMPLES=OFF

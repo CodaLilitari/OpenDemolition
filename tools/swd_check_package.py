@@ -79,7 +79,7 @@ def unpack(archive, folder):
     if archive.suffix == ".zip":
         with zipfile.ZipFile(archive) as packed:
             for entry in packed.infolist():
-                name = name_of(entry.filename, not entry.is_dir())
+                name = name_of(entry.orig_filename, not entry.is_dir())
                 (folder / name).write_bytes(packed.read(entry))
                 found[name] = bool(entry.external_attr >> 16 & 0o111)
     else:
