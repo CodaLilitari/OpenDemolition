@@ -20,7 +20,8 @@ Andrei asked for a look at what had come since 23 December. All of it has been r
 
 1. **A v0.5.1** with the above.
 2. **Ready-to-play downloads that GitHub builds**, as OpenMKGold has. The player holds nothing from the disc any more, so nobody has to compile it at home. Gold's `release.yml` and `tools/package_native.py` show how. There are no automatic builds or tests in this repository yet.
-3. **One line of Katana again.** This game pins `c11620a` (`coda/native-first`) and its Android preview `d5dfcc7`, which builds on that. OpenMKGold pins `5dbfd6d` (`coda/scene-renderer`). Katana's main has none of them. The two lines went apart at `8bf9602` and are 110 files from each other. Merging them conflicts in seven: `kr_mixer.h`, `kr_mixer.c`, `kr_gl.h`, `kr_gl.c`, `kr_play.c`, `preview_demo.c` and `test_play.py`. It gets harder with every change to either.
+
+**Katana's branches are not to be merged.** Red had proposed that. Andrei does not agree (29 December): Katana is meant to be our own Dreamcast recompiler. The recompiler itself has not split. Katana's main has all of it but the optional `--waits` list, which only the comparisons here need. What differs are the parts for playing: the renderer, the mixer, the window. This game pins `c11620a` (`coda/native-first`) and its Android preview `d5dfcc7`, which builds on that. OpenMKGold pins `5dbfd6d` (`coda/scene-renderer`). Each keeps the version that it was tested with, so a correction that both need has to be carried over by itself.
 
 **Nobody has tried yet:** macOS, a match between two computers, the Android preview on a phone, listening through speakers, a whole tournament.
 
