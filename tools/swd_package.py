@@ -81,7 +81,8 @@ def sdl(prefix, system):
     if system.windows:
         if (prefix / "x86_64-w64-mingw32").is_dir():
             prefix = prefix / "x86_64-w64-mingw32"
-        library, link = prefix / "bin/SDL3.dll", []
+        # Without the time in it, the same compiler makes the same program anywhere.
+        library, link = prefix / "bin/SDL3.dll", ["-Wl,--no-insert-timestamp"]
     elif system.mac:
         library, link = prefix / "lib/libSDL3.0.dylib", ["-Wl,-rpath,@executable_path"]
     else:
