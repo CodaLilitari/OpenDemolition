@@ -84,7 +84,34 @@ The last match was played with v0.5.0 and once more with the corrections of that
 - **Quick saves** in `steer`, asked for at safe points 745, 3,660 and 4,140, went on in another process with the fingerprints of a run that was never interrupted, all but the first line, which describes the point inside the loop.
 - **Going back** 8 of every 9 safe points gave the same fingerprints in `retry`, `logos` and `films`, and with the corrections of that day also in `menu3` and `options2`. The files of all 12 runs with memory units were the original's.
 
-Wine stood in for Windows here, and a processor for the graphics card. Nobody has tried macOS, a match between two computers, or the Android preview on a phone.
+Wine stood in for Windows here, and a processor for the graphics card. Nobody has played on a Mac, a match between two computers, or the Android preview on a phone.
+
+### The processor of an Apple chip
+
+An Apple chip is an ARM64 processor, as a phone's is, and a match between two computers needs the game to go the same way on both. So the headless player was built for ARM64 with Clang 18 as well, and played under an emulator, QEMU 8.2, beside the one for a PC from GCC 13. [This tool](../tools/compare_players.py) compares two such players after every frame:
+
+```sh
+python3 -B tools/swd_build.py --headless --scratch ../dc-work/here
+python3 -B tools/swd_build.py --headless --scratch ../dc-work/arm64 --cc aarch64-linux-gnu-gcc
+python3 -B tools/compare_players.py PATH_TO/kr_headless "qemu-aarch64 -L /usr/aarch64-linux-gnu PATH_TO_THE_OTHER/kr_headless" ../dc-work/game.chd --work ../dc-work/both
+```
+
+**All 106 runs go the same way on both, 762,915 frames**: what the game sees, and the mixer behind it. They are those of [the port's comparisons](port.md), here without memory units and looked at after every 15th frame. The pictures and the sound of the [21 recorded cases](#check-the-native-game-with-your-own-disc) came out as recorded there, too, in standard and in HD sound.
+
+**That took one correction.** 0/0 is a number that is none. A PC gives it a sign and ARM does not, and the game keeps such numbers now and then, as the place on its texture of a corner of something one can see through. Nothing moves or looks different for it. But two players compare [fingerprints](state.md) of their games every half second, and in three of the first six runs these differed, after one and a half to two and a half minutes. Online that would have ended the match as out of step. [Katana's fingerprint](https://github.com/CodaLilitari/katana-recomp/blob/native/docs/state.md#fingerprints) takes the two for the same since v0.5.1.
+
+### What GitHub checks
+
+[With every push](../.github/workflows/build.yml), since 29 December 2026, and without a disc:
+
+| System | What runs there |
+| --- | --- |
+| Ubuntu 22.04 and 26.04 | The tests of the game and of Katana, Katana's C tests with GCC and Clang, and its window: drawing, controls, texture packs, save states, rollback and online play on a test scene |
+| Windows Server 2025 | The tests of the game and of Katana, and the C tests with Clang and GCC. The download is unpacked and its programs are started. |
+| macOS 26, Intel | The tests of the game and of Katana, the C tests with Clang, and Katana's window. The download is made here, for macOS 11 on and for both kinds of Macs, unpacked, and its programs are started. |
+| macOS 26, Apple chip | The same tests but the window, and the download is started. GitHub has few of these Macs, so a run can end without one. |
+
+Each download is [compared with a list](../tools/swd_check_package.py) of what should be in it. Its programs have to refuse a file that is no disc, bring over the saves of an earlier version, draw their window, need no library that is not part of every system, and hold no translated routine. GitHub's Intel Macs have no graphics card and draw about nine pictures a second, so none of this says how smoothly the game runs on a Mac.
 
 ### Source checks
 

@@ -1,14 +1,74 @@
 # Play it in a window
 
-**OpenDemolition v0.5.0 builds the [native C player](native.md) by default.** The [recompiled reference](#recompiled-reference) is optional.
+**[Download v0.5.1](../README.md#start-playing)** for Windows, Linux or macOS, or [build it yourself](#build-it-yourself). Both are the same [native C player](native.md).
 
-**[Download v0.5.0 with the graphical launcher and Katana](https://github.com/CodaLilitari/OpenDemolition/releases/download/v0.5.0/OpenDemolition-v0.5.0-source.zip)** · [SHA-256](https://github.com/CodaLilitari/OpenDemolition/releases/download/v0.5.0/SHA256SUMS.txt) · [Latest release](https://github.com/CodaLilitari/OpenDemolition/releases/latest) · [Controls](controls.md) · [Online play](../README.md#play-online) · [Saves](saves.md) · [Updates](#updates)
+[Latest release](https://github.com/CodaLilitari/OpenDemolition/releases/latest) · [Controls](controls.md) · [Online play](../README.md#play-online) · [Saves](saves.md) · [Updates](#updates) · [Enhancements](#optional-enhancements)
 
-Select a US V1.001 disc image in Setup and keep it available while playing. [Graphics, sound and video enhancements](#optional-enhancements) are optional.
+## The downloads
+
+A download has the game, its start window and SDL3, and nothing from the disc. It needs:
+
+- **Your own Dreamcast US V1.001 disc** as a CHD or GDI image. Keep all track files of a GDI beside it, and the image where it is.
+- **OpenGL 3.3**, which every graphics card of the last ten years has.
+- **Windows** 10 or 11, 64-bit. **Linux**, 64-bit, with glibc 2.35 or later: Ubuntu 22.04, Fedora 36, Debian 12 or newer. **macOS** 11 or later, with an Apple chip or an Intel one.
+
+Unpack the whole of it into a folder that you can write to. On Windows that means not into `Program Files`, and not started from inside the ZIP.
+
+### The start window
+
+[![The start window: disc image, render scale, display mode, enhancements, Controls, Game folder and Play](screenshots/start.png)](screenshots/start.png)
+
+**OpenDemolition** shows it the first time, and starts the game at once after that. **OpenDemolition-Setup** always shows it.
+
+- **Disc image.** Choose Browse, or drop the file onto the window. It is looked at with [the game's own reader](../launcher/disc.c), so what is right here is right there. For another disc it says which one that is.
+- **Render scale** is the size of the picture that is drawn, from 1× to 4× the console's 640 × 480. A window has that size, and a full screen is filled from it.
+- **Enhancements** has the [HD options](#optional-enhancements), all of them off to begin with.
+- **Controls** opens `controls.txt`, the [layout of keys, mouse and gamepad](controls.md). Save it and start the game again.
+- **Game folder** opens the folder with the saves. **Look for updates** opens the release page in your browser. The program itself connects to nothing, except for [online play](online.md).
+
+Tab and the arrow keys go from one thing to the next, Enter chooses, and a gamepad does the same with its D-pad and A.
+
+| File beside the program | What it has |
+| --- | --- |
+| `saves` | The [memory unit](saves.md), `A1.bin` |
+| `states` | The moment kept with F5 |
+| `controls.txt`, `options.txt` | Yours to change. They are made when they are missing, so deleting one brings the usual one back. |
+| `settings.txt`, `disc.txt` | What was chosen in the start window |
+| `last-run.log` | What the game said the last time, for a report |
+
+None of these are in the download. In a terminal, `OpenDemolition` hands on whatever it is given: `OpenDemolition --host 7845` [hosts a match](../README.md#optional-command-line-play).
+
+### If your system does not know the program
+
+The programs are not signed with a certificate that Microsoft or Apple would recognize. Compare the download with `SHA256SUMS.txt` on the [release page](https://github.com/CodaLilitari/OpenDemolition/releases/latest) before you allow it.
+
+- **Windows** may show "Windows protected your PC". Choose **More info**, then **Run anyway**.
+- **macOS** will not open it at first. In Terminal type `xattr -dr com.apple.quarantine` and a space, drag the unpacked folder into the window and press Return.
+- **Linux** desktops often do not start programs by a double click. Type `./OpenDemolition` in a terminal there.
+
+### From a version that was built on your computer
+
+v0.5.0 and earlier were built by `Setup.pyw` into a [player folder](#reopen-setup). Save in the game there and quit. When you choose **Play** in the start window for the first time, it finds that folder and offers to copy its saves and controls. The older one keeps its own. Once the new one has a save it does not ask any more.
+
+By hand it is the files in `saves` that go into `saves` beside the download, and `controls.txt` if you had changed it. That is also the way for a player that you had built in a data folder of your own. Moments kept with F5 stay with the version that made them.
+
+### The same program from the same source
+
+[GitHub builds every download](../.github/workflows/build.yml) from the public source, and [looks at each](../tools/swd_check_package.py) before anybody gets it: that nothing is in it that should not be, and that it starts on Windows, Linux and macOS. With the compiler used there (MinGW GCC 13.2 of Ubuntu 24.04) the programs in the Windows download come out the same to the last byte on any computer. Only how tightly the ZIP is packed depends on the Python that packs it.
+
+```sh
+python3 -B tools/swd_package.py --sdl SDL3-3.4.22 --cc x86_64-w64-mingw32-gcc --scratch ../dc-work/package --out ../dc-work/downloads
+```
+
+`SDL3-3.4.22` is the unpacked [`SDL3-devel-3.4.22-mingw.tar.gz`](https://github.com/libsdl-org/SDL/releases/tag/release-3.4.22). For the system that you are on, give the folder that SDL3 was installed to and leave `--cc` out.
+
+## Build it yourself
+
+**[The source ZIP](https://github.com/CodaLilitari/OpenDemolition/releases/download/v0.5.1/OpenDemolition-v0.5.1-source.zip)** has the source, the pinned Katana toolkit and a setup window that builds the player on your computer. Older versions [update themselves](#updates) with it.
 
 ## One-time setup
 
-Extract the complete ZIP above, or clone this revision with its pinned Katana submodule. GitHub’s automatic archives omit the toolkit. When installing manually, choose an empty **Player folder**. Setup reuses an existing player in a folder it already owns.
+Extract the complete source ZIP, or clone this revision with its pinned Katana submodule. GitHub’s automatic archives omit the toolkit. When installing manually, choose an empty **Player folder**. Setup reuses an existing player in a folder it already owns.
 
 ### What you need
 
@@ -59,9 +119,11 @@ The default data folder is `%LOCALAPPDATA%\OpenDemolition` on Windows or `$XDG_D
 
 ## Optional enhancements
 
-To keep a player you already have as it is, build in a new empty player folder. Setup reuses an existing executable even if the source changes. On Windows, run `python -B Setup.pyw --data-dir D:\Games\DemolitionHD` for a separate profile, then use the same `--data-dir` with `OpenDemolition.pyw`. Store profiles and texture packs outside Git. Standard setup and the ordinary mix remain the defaults.
+[![The enhancements in the start window](screenshots/start-enhancements.png)](screenshots/start-enhancements.png)
 
-Open **Setup → Enhancements** and select any combination. Choose **Done**, then **Play** to save it. **Turn all off** remembers the pack location. Any manual settings in `options.txt` still apply. With a fresh setup, try 3× resolution and 4× MSAA on a fast GPU. Drop MSAA or resolution first if frames arrive late.
+To keep a player that you built as it is, build in a new empty player folder. Setup reuses an existing executable even if the source changes. On Windows, run `python -B Setup.pyw --data-dir D:\Games\DemolitionHD` for a separate profile, then use the same `--data-dir` with `OpenDemolition.pyw`. Store profiles and texture packs outside Git. Standard setup and the ordinary mix remain the defaults.
+
+Open **Enhancements** in the start window, or in **Setup.pyw** if you built the player yourself, and select any combination. Choose **Done**, then **Play** to save it. **Turn all off** remembers the pack location. Any manual settings in `options.txt` still apply. With a fresh setup, try 3× resolution and 4× MSAA on a fast GPU. Drop MSAA or resolution first if frames arrive late.
 
 | Control | Command line | Effect |
 | --- | --- | --- |
@@ -116,7 +178,11 @@ The SDL disk driver was less consistent on the same 79-second drive. One run of 
 
 ## Updates
 
-**Upgrading from v0.2.0 through v0.4.0?** Save your progress in the game and quit. Open **Setup.pyw → Check now → Install & play**. Once the update finishes, open **Setup.pyw** in the new source folder to see the new enhancement controls. Keep earlier quick states with the build that created them. Update the whole group before your next online match.
+**With a download:** save in the game and quit. Get the new one from the [release page](https://github.com/CodaLilitari/OpenDemolition/releases/latest) and unpack it over the old folder. What is yours is not in it and stays: saves, controls, options and what was chosen in the start window. The whole group needs the same version for the next online match.
+
+The rest of this section is about players that `Setup.pyw` built.
+
+**Upgrading from v0.2.0 through v0.5.0?** Save your progress in the game and quit. Open **Setup.pyw → Check now → Install & play**. Once the update finishes, open **Setup.pyw** in the new source folder to see the new enhancement controls. Keep earlier quick states with the build that created them. Update the whole group before your next online match.
 
 After first launch, open [Setup.pyw](../Setup.pyw) and choose **Check now**. You can also run `python OpenDemolition.pyw --check-updates` on Windows or `python3 OpenDemolition.pyw --check-updates` on Linux. Checking before setup only reports whether a release is available.
 
@@ -130,17 +196,22 @@ The [updater](../tools/swd_update.py) builds from your image under the data fold
 
 ### Release packaging
 
-From a clean recursive checkout at the release commit, export the two tracked trees to a fresh folder outside Git. Confirm the Katana checkout matches the pinned submodule. Use [swd_bundle.py](../tools/swd_bundle.py) to make the ZIP. For example, with the output folder already created, run the following from the repository root.
+[GitHub makes a release](../.github/workflows/build.yml) from a branch with its name:
+
+1. Set `VERSION.txt`, write `docs/releases/vX.Y.Z.md`, and push the commit as `release-vX.Y.Z`.
+2. The tests run on Linux, Windows and macOS. The downloads are made, looked at and started on their systems. If all of that went well, there is a draft of the release with the three downloads, the source ZIP and `SHA256SUMS.txt`. Pushing again makes the draft again. A published release is never touched.
+3. Try the draft's files with a disc, which GitHub does not have: `python3 -B tools/swd_check_package.py --disc IMAGE DOWNLOAD` plays for a few seconds, and [native.md](native.md#check-the-native-game-with-your-own-disc) has the rest.
+4. Publish the draft as the latest release, which sets the tag. Then move main up to the branch.
+
+The [updater](../tools/swd_release.py) reads the latest stable release and nothing else, so it never sees one without its source ZIP. That one is made from a clean recursive checkout with [swd_bundle.py](../tools/swd_bundle.py), by hand like this, with the output folder already created:
 
 ```sh
 git archive --output=../release/game.tar HEAD
 git -C katana-recomp archive --output=../../release/katana.tar HEAD
-python -B tools/swd_bundle.py ../release/game.tar ../release/katana.tar ../release/OpenDemolition-v0.5.0-source.zip
+python -B tools/swd_bundle.py ../release/game.tar ../release/katana.tar ../release/OpenDemolition-v0.5.1-source.zip
 ```
 
 The ZIP must match `VERSION.txt`. Older installers call the bundle's `katana-recomp/tools/play.py` with the arguments of their release. The ZIP places [a compatibility script](../tools/swd_bundle_play.py) there and preserves the original as `katana_play.py`. For recognized installer commands the adapter supplies the [native libraries](../native/player.csv), [game routines](../port/), [entry point](../native/swd_program.c) and their callback tables. On upgrades from older releases it selects `--standalone`, removes obsolete boot, wait and timing arguments and uses the same single compiler worker as Setup. It leaves current standalone commands and custom override sets alone. The separate reference builder uses a different player name and keeps its boot input. [Bundle tests](../tests/test_swd_bundle.py) cover the older installers. GitHub's automatic source archives omit the toolkit.
-
-Tag the release commit, make the GitHub release as a draft with the ZIP and a `SHA256SUMS.txt`, compare the digest GitHub reports with your own, and only then publish it as the latest release. The updater reads the latest stable release and nothing else, so it never sees one without its ZIP.
 
 For offline automation, see [agent controls and MCP](agent.md).
 

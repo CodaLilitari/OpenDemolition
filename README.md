@@ -1,8 +1,8 @@
 # OpenDemolition — Native C port
 
-**Star Wars: Demolition** · Dreamcast (2000) · Windows and Linux · [Android preview](#android-preview)
+**Star Wars: Demolition** · Dreamcast (2000) · Windows, Linux and macOS · [Android preview](#android-preview)
 
-OpenDemolition is an unofficial source port. **[The native C player](docs/native.md) is the default.** It builds directly from source and runs the game and its libraries in C. You supply a US V1.001 Dreamcast disc image for the game data.
+OpenDemolition is an unofficial source port. **[The native C player](docs/native.md) is the default.** It runs the game and its libraries in C. You supply a US V1.001 Dreamcast disc image for the game data.
 
 Play with the original graphics and sound or turn on [HD enhancements](docs/play.md#optional-enhancements).
 
@@ -10,7 +10,40 @@ Play with the original graphics and sound or turn on [HD enhancements](docs/play
 
 ## Start playing
 
-**[Download v0.5.0 for Windows and Linux (source ZIP)](https://github.com/CodaLilitari/OpenDemolition/releases/download/v0.5.0/OpenDemolition-v0.5.0-source.zip)** · [SHA-256](https://github.com/CodaLilitari/OpenDemolition/releases/download/v0.5.0/SHA256SUMS.txt) · [Latest stable release](https://github.com/CodaLilitari/OpenDemolition/releases/latest) · [Illustrated setup guide](docs/play.md#one-time-setup)
+| Your system | Download v0.5.1 |
+| --- | --- |
+| **Windows** 10 or 11, 64-bit | **[OpenDemolition-v0.5.1-windows-x64.zip](https://github.com/CodaLilitari/OpenDemolition/releases/download/v0.5.1/OpenDemolition-v0.5.1-windows-x64.zip)** |
+| **Linux**, 64-bit, from 2022 on (Ubuntu 22.04 or newer) | **[OpenDemolition-v0.5.1-linux-x64.tar.gz](https://github.com/CodaLilitari/OpenDemolition/releases/download/v0.5.1/OpenDemolition-v0.5.1-linux-x64.tar.gz)** |
+| **macOS** 11 or later, Apple chip or Intel | **[OpenDemolition-v0.5.1-macos-universal.tar.gz](https://github.com/CodaLilitari/OpenDemolition/releases/download/v0.5.1/OpenDemolition-v0.5.1-macos-universal.tar.gz)**, not played by anybody yet |
+
+You need your own **US V1.001** Dreamcast disc as a `.chd` or `.gdi` image, and nothing else: no Python, no compiler. [SHA-256](https://github.com/CodaLilitari/OpenDemolition/releases/download/v0.5.1/SHA256SUMS.txt) · [Latest stable release](https://github.com/CodaLilitari/OpenDemolition/releases/latest)
+
+1. **Unpack** the whole download into a folder of your own, in Documents for example. The game keeps its saves there.
+2. Open **OpenDemolition**. Windows and macOS do not know the program and [ask first](docs/play.md#if-your-system-does-not-know-the-program).
+3. **Browse** to your disc image, or drop it onto the window. It is checked at once and stays where it is.
+4. Choose **Play**. When the game asks to create a [VMU save](docs/saves.md#saving-now), choose **Yes**.
+
+[![OpenDemolition's start window with the disc image, the picture size, the enhancements and Play](docs/screenshots/start.png)](docs/play.md#the-start-window)
+
+**Next time**, OpenDemolition starts the game right away. Open **OpenDemolition-Setup** to change the picture, the sound or the disc.
+
+### New in v0.5.1
+
+- **Downloads that are ready to play**, for Windows, Linux and for the first time macOS. [GitHub builds them](.github/workflows/build.yml) from the source, and the Windows programs come out [the same wherever they are built](docs/play.md#the-same-program-from-the-same-source).
+- **Movies that play to their end are no longer cut one picture short.** With that, all 94 scripted runs that need no memory unit show [every frame and picture of the original](docs/libraries.md#how-it-is-compared).
+
+See the [release notes](docs/releases/v0.5.1.md). v0.5.1 plays online with v0.5.1 only.
+
+### Updating from an earlier version
+
+- **You have a download from v0.5.1 on.** Unpack the new one over the old folder. Your saves, controls and settings stay, since they are not in the download.
+- **You have a player that was built on your computer** (v0.5.0 and earlier). Save in the game and quit. The download [offers to copy your saves](docs/play.md#from-a-version-that-was-built-on-your-computer) when you choose **Play** for the first time. Or stay with that way of playing: **Setup.pyw → Check now → Install & play** still builds the newest version and carries everything over.
+
+Moments kept with F5 belong to the version that made them.
+
+### Build it yourself
+
+**[OpenDemolition-v0.5.1-source.zip](https://github.com/CodaLilitari/OpenDemolition/releases/download/v0.5.1/OpenDemolition-v0.5.1-source.zip)** has the source, the pinned Katana toolkit and a setup window that builds the player on your computer, with [Python, a C compiler and SDL3](docs/play.md#build-it-yourself). GitHub's automatic source archives lack Katana.
 
 ### Android preview
 
@@ -20,33 +53,11 @@ This offline test build needs **Android 9 or later**, a **64-bit Arm** phone or 
 
 Install the APK, leave enhancements off and tap **Run startup check**. Select your CHD and look for **413 of 413 scenes drawn** with zero dropped or unsupported scenes. Then tap **Play** and try the touch controls or a gamepad. See the [device checklist](https://github.com/CodaLilitari/OpenDemolition/blob/v0.5.0-android-preview.1/docs/android.md#device-checklist).
 
-### New in v0.5.0
-
-On Windows and Linux, [v0.5.0](https://github.com/CodaLilitari/OpenDemolition/releases/tag/v0.5.0) brings the native player to Setup and the updater. Play with two to four players on one screen or online with matching native builds. In **Setup → Enhancements**, choose a local texture pack, antialiasing, picture filtering, 48 kHz sound or movie reconstruction at 1080p or 2160p. The ZIP includes tools for preparing a pack from your own disc.
-
-### First launch
-
-1. On Windows or Linux, extract **OpenDemolition-v0.5.0-source.zip** into a fresh folder. It includes the pinned Katana toolkit. GitHub's automatic source archives omit Katana.
-2. Install [Python with Tk, a C compiler and SDL3 development files](docs/play.md#what-you-need). Setup checks your disc and compiles the player locally.
-3. On **Windows**, double-click **OpenDemolition.pyw** in the extracted folder. On **Linux**, run `python3 OpenDemolition.pyw` there.
-4. Select your `.chd` or `.gdi` file. If setup asks for SDL3, open [**Build settings**](docs/play.md#build-settings), select the unpacked development folder and choose **Done**. Pick your display settings and choose **Set up & play**.
-5. For offline play, choose **Yes** when the game asks to create a [VMU save](docs/saves.md#saving-now). Keep the image available for future launches.
-
-[![OpenDemolition v0.2.0 one-time setup on Windows with the disc picker, Build settings and Set up & play](docs/screenshots/setup.png)](docs/play.md#one-time-setup)
-
-**Next time**, open **OpenDemolition.pyw** to play. Use [**Setup.pyw**](docs/play.md#reopen-setup) to change display settings, locate a moved disc or check for updates. Automatic checks start off.
-
-### Updating from an earlier version
-
-**Already on v0.2.0 through v0.4.0?** Save in the game and quit. In **Setup.pyw**, choose **Check now → Install & play** to carry over your controls, settings and VMU saves. For a [manual installation](docs/play.md#updates), choose a new, empty **Player folder**. Reusing the old folder starts the old player. Keep quick states with their original builds.
-
-**Coming from v0.1.0?** Download the complete ZIP above and extract it into a fresh folder. The older release predates the graphical launcher. Keep your old player and saves. See [updates and save locations](docs/play.md#updates).
-
 [Controls](docs/controls.md) | [Local multiplayer](docs/controls.md#two-players) | [Offline controls and MCP](docs/agent.md)
 
 ## Play online
 
-On Windows or Linux, select **Online** on the main menu below **Multi Player Games**. Each player needs their own US V1.001 disc image. Use the same native build across the group. The native engine refuses incompatible versions before play. Older releases had different compatibility rules. The [terminal commands](#optional-command-line-play) also work.
+Select **Online** on the main menu below **Multi Player Games**. Each player needs their own US V1.001 disc image. Use the same native build across the group. The native engine refuses incompatible versions before play. Older releases had different compatibility rules. The [terminal commands](#optional-command-line-play) also work.
 
 | Main menu | Online |
 | --- | --- |
@@ -67,14 +78,14 @@ On Windows or Linux, select **Online** on the main menu below **Multi Player Gam
 
 To start from a terminal instead, run the commands below in the installed player's folder. Skip these steps if you started from **Online**.
 
-1. **Both players** finish [one-time setup](docs/play.md#one-time-setup) with the same release and game settings, then close the game. Open `Setup.pyw` (`python3 Setup.pyw` on Linux) to find [**Player folder**](docs/screenshots/setup-player.png). Open that folder in your file manager. On Windows, type `powershell` in the address bar and press Enter. On Linux, open a terminal there.
+1. **Both players** have started the same release once, with the same game settings, and closed it. Open the folder of the game: **OpenDemolition-Setup → Game folder**, or the [**Player folder**](docs/screenshots/setup-player.png) of `Setup.pyw` if you built it yourself. On Windows, type `powershell` in the address bar and press Enter. On Linux and macOS, open a terminal there.
 2. **Player 1** shares their address privately. On the same Wi-Fi or wired network, use the host's local IPv4 address. Find it in network settings or run `ipconfig` on Windows and look under the active adapter. For different networks, see [connecting over the internet](docs/online.md#connecting-over-the-internet).
 3. **Player 1 runs the host command first** and waits. **Player 2 runs the join command** on their own computer. Replace `192.168.1.23` with Player 1's address and keep `:7845`.
 
 | System | Player 1 hosts | Player 2 joins |
 | --- | --- | --- |
 | Windows PowerShell | `.\OpenDemolition.exe --host 7845 --input-delay 2 --rollback 8` | `.\OpenDemolition.exe --join 192.168.1.23:7845 --rollback 8` |
-| Linux | `./OpenDemolition --host 7845 --input-delay 2 --rollback 8` | `./OpenDemolition --join 192.168.1.23:7845 --rollback 8` |
+| Linux, macOS | `./OpenDemolition --host 7845 --input-delay 2 --rollback 8` | `./OpenDemolition --join 192.168.1.23:7845 --rollback 8` |
 
 **Once connected**, Player 1 chooses **Yes** to continue **without saving** (Left, then `J` or gamepad A). Choose **2 PLAYER GAMES → Battle Versus**, an arena and a driver. Player 2 picks their driver. Player 1 drives on the left, Player 2 on the right. Online play assigns the second controller automatically.
 
@@ -101,7 +112,7 @@ The [native build](docs/native.md) links the [game](port/), [library replacement
 
 ## What the build does today
 
-- **The game plays in a window.** Katana's front end draws every frame on the GPU (OpenGL 3.3) at a target of 60 frames per second. The setup window offers 1× to 4× the console's 640 × 480 resolution. In the 16 cases compared, 98.7% to 100% of its pixels are within 8/255 of the CPU preview ([play.md](docs/play.md#what-has-been-checked)).
+- **The game plays in a window.** Katana's front end draws every frame on the GPU (OpenGL 3.3) at a target of 60 frames per second. The start window offers 1× to 4× the console's 640 × 480 resolution. In the 16 cases compared, 98.7% to 100% of its pixels are within 8/255 of the CPU preview ([play.md](docs/play.md#what-has-been-checked)).
 - **Sound.** The [mixer](docs/sound.md) combines effects, voices, film soundtracks and music from your own disc. Choose the original 44.1 kHz mix or the [optional 48 kHz mode](docs/sound.md#optional-hd-audio).
 - **Controls.** A keyboard and mouse layout made for this game, any gamepad, rebinding by file. The game always acts on the [newest reading](docs/controls.md#the-game-acts-on-old-readings); its own reader could be four frames behind. Typed keys and mouse movement reach the game exactly as a controller script does ([controls.md](docs/controls.md)).
 - **The game** has 1,113 reachable routines in [C](port/) plus the [controller reader](native/swd_pad.c). `python -B tools/swd_port.py coverage` checks these against the game’s reachable routine map. See [port.md](docs/port.md) for the earlier comparisons against recompiled code.
@@ -118,14 +129,14 @@ The [native build](docs/native.md) links the [game](port/), [library replacement
 
 - Test the [Android preview](docs/roadmap.md#android) on phones and tablets, including touch controls, sound and loading a save after restarting.
 - Check [online play](docs/online.md#what-has-been-tested) across separate PCs and play a full tournament with saves.
-- Test the game on macOS and check controller support on physical hardware.
+- Play it on a Mac, where so far only [the tests that need no disc](docs/native.md#what-github-checks) have run, and check controller support on physical hardware.
 - Work on widescreen HUD placement, controller vibration and loading times. See the [roadmap](docs/roadmap.md).
 
 ## Bring your own disc
 
-Use your own US Dreamcast disc image (T-23003N, V1.001). Windows and Linux accept CHD or GDI. The [Android preview](#android-preview) reads a local CHD only. The repository excludes the retail executable, game assets and generated C. Keep your image and all generated files outside the checkout.
+Use your own US Dreamcast disc image (T-23003N, V1.001). Windows, Linux and macOS accept CHD or GDI. The [Android preview](#android-preview) reads a local CHD only. The repository excludes the retail executable, game assets and generated C. Keep your image and all generated files outside the checkout.
 
-For [graphical setup](docs/play.md#one-time-setup), use the complete release ZIP above. For development, clone the current native player and its [pinned toolkit](.gitmodules) together from GitHub.
+To play, take [a download](#start-playing). For development, clone the current native player and its [pinned toolkit](.gitmodules) together from GitHub.
 
 ```sh
 git clone --recurse-submodules https://github.com/CodaLilitari/OpenDemolition.git
@@ -136,7 +147,7 @@ The [GitLab mirror](https://gitlab.com/codalilitari/opendemolition) is updated m
 
 If your checkout points to that snapshot or the old repository name, set the GitHub remote with `git remote set-url origin https://github.com/CodaLilitari/OpenDemolition.git`. On a clean `main` branch, run `git pull --ff-only origin main`, then `git submodule sync` and `git submodule update --init`. Forks without a sibling toolkit can set `git config submodule.katana-recomp.url https://github.com/CodaLilitari/katana-recomp.git` before the update.
 
-Open `OpenDemolition.pyw` for [one-time setup](docs/play.md#one-time-setup). The following developer checks are optional. To identify the image and list its files, substitute your own image path.
+Open `OpenDemolition.pyw` to [build and set up a player](docs/play.md#build-it-yourself). The following developer checks are optional. To identify the image and list its files, substitute your own image path.
 
 ```sh
 python -B tools/swd_disc.py identify ../dc-work/game.chd
@@ -178,6 +189,9 @@ tools/check_native.py             check native pictures and sound directly from 
 tools/swd_port.py                 compare that code with the recompiled game, call by call and frame by frame
 native/                           Demolition's own native code: file-library glue, the random seed, the controller read
 play/controls.txt                 the keyboard, mouse and gamepad layout for the play build
+launcher/                         the start window of the downloads, and the guide that comes with them
+tools/swd_package.py              make a download for this system; swd_check_package.py looks at one and starts it
+.github/workflows/build.yml       tests and downloads on GitHub, with every push
 docs/screenshots/                 the README's screenshots, and how they were made
 ```
 

@@ -8,11 +8,19 @@
 | **Host Game** | **Join Game** |
 | ![Port, delay and rollback](online-host.png) | ![An example address entered](online-join.png) |
 
-[Split-screen battle](online-match.png) · [Host Game with PLAYERS](online-players.png), from the next release on · [How to connect](../online.md#in-game-online-menu)
+[Split-screen battle](online-match.png) · [Host Game with PLAYERS](online-players.png), since v0.5.0 · [How to connect](../online.md#in-game-online-menu)
 
 These images show complete 640 × 480 game frames from local US V1.001 builds with [the Online hooks](../../native/online-us-v1.001.csv). The Windows player captured the first two at render requests 700 and 1,180 with `--shot`. The PPM frames were converted to PNG. The Host Game and Join Game pages are v0.4.0's, from the Linux player on 22 December 2026: the same way, at render requests 703 and 1,159 of a run of its own, the example address entered digit by digit as with a controller. The page with PLAYERS is from the source of 23 December 2026, on Linux, at render request 900 of such a run. The battle frame shows the Linux player window on an isolated display, from a session that both players started in the game.
 
 The front end at `0x8C069020` uses title index 24 and a last row of 6 for the main list. Its calls to `0x8C0576A0` return at `0x8C06981A` for the title, `0x8C06988C` for unselected rows and `0x8C069936` for the selection. [The hook](../../native/swd_online.c) uses these calls for the new labels, retaining the original fonts, colors and animated background.
+
+## The start window in v0.5.1
+
+| [Start window](start.png) | [Enhancements](start-enhancements.png) |
+| --- | --- |
+| [![Disc image, render scale, display mode, enhancements and Play](start.png)](start.png) | [![Seven options, four of them on](start-enhancements.png)](start-enhancements.png) |
+
+The [start window](../../launcher/start.c) drew both itself on 29 December 2026: `OpenDemolition --picture FILE.png`, and the same with `enhancements` behind it. The disc image is a local US V1.001 CHD. The banner is the [original artwork](../../play/setup-header.png) of the setup below.
 
 ## Graphical setup in v0.2.0
 

@@ -2,6 +2,23 @@
 
 Andrei started [OpenDemolition](../README.md) on 9 December 2026 under the name `demolition-dc-recomp`. Kimi worked on startup on 10 December. Coda reviewed the changes and tested [three builds](startup.md#fresh-clone-results) on 12 December. Red rebuilt everything on 14 December, added the [first playable build](play.md) and fixed the logo movies. **The same day Andrei decided that the approach below stands as agreed**: read [Direction](../AGENTS.md#direction-a-port-not-an-emulation) before anything else. Read [AGENTS.md](../AGENTS.md) before contributing. The [motion graph](motion.md#reading-the-graph) and [arena report](arenas.md#cross-platform-retest) show headless measurements. Keep game artwork out of the repository.
 
+## v0.5.1 · Ready to play (Red, 29 December)
+
+Andrei said yes to downloads that need neither Python nor a compiler, and to GitHub building them.
+
+- **[`launcher/`](../launcher/start.c) is the start window** in C with SDL3, in the look of the setup window. It checks the disc with [the game's own reader](../launcher/disc.c), keeps its settings as text beside itself and hands them to the game as arguments. The first time, it offers to copy the saves of a player that `Setup.pyw` built. [What it does](play.md#the-start-window) for a player.
+- **[`tools/swd_package.py`](../tools/swd_package.py) makes a download**, [`tools/swd_check_package.py`](../tools/swd_check_package.py) unpacks one and tries it, with `--disc` up to the game itself. Nothing that belongs to a player is in a download, so a newer one goes over an older one. `tests/test_swd_package.py` holds on to that.
+- **[`build.yml`](../.github/workflows/build.yml) tests and builds with every push**, on [Linux, Windows and macOS](native.md#what-github-checks). A branch called `release-vX.Y.Z` also gets a draft of its release. [How a release is made](play.md#release-packaging). GitHub never sees a disc.
+- **The programs for Windows are cross-compiled** with Ubuntu 24.04's MinGW, the same compiler as for the tests under Wine, and come out [the same to the last byte](play.md#the-same-program-from-the-same-source) here and there.
+- **The source ZIP is still made**, since players from v0.2.0 to v0.5.0 update themselves from it.
+- **Katana is at `70f23bf`**, on its branch `native`, which goes on from `coda/native-first`. Since `c11620a` it has one change that a player has, the next point. The others are in its window test, which runs on GitHub's Macs now.
+- **An Apple chip stays in step with a PC.** 0/0 has a sign on a PC and none on ARM, the game keeps such numbers now and then, and online that would have ended a match between the two after a minute or two. [What was compared](native.md#the-processor-of-an-apple-chip), with [a tool](../tools/compare_players.py) for the next processor or compiler. OpenMKGold has a download for Apple chips and an older Katana, so it may need the same change (Katana cac0236).
+- **GitHub has too few Macs with an Apple chip** at the moment, and gives a job up that waits for one for 15 minutes. So the download for Macs is made and started on one with an Intel chip, and a draft does not wait for the other kind. Start that job again from the website if it was given up.
+
+**On a Mac** the programs start, on both kinds, and the tests pass. Nobody has played there.
+
+**Next:** Andrei publishes the draft. After that, what is under "Nobody has tried yet" below.
+
 ## Review of v0.5.0 (Red, 29 December)
 
 Andrei asked for a look at what had come since 23 December. All of it has been read, here and in Katana, and the published ZIP was installed, updated to, played and compared. **It holds.** What was tried is in [native.md](native.md#a-second-look-on-linux-and-between-systems), and the comparison with the original's libraries over all runs in [libraries.md](libraries.md#how-it-is-compared).
@@ -14,16 +31,11 @@ Andrei asked for a look at what had come since 23 December. All of it has been r
 - **`check_native.py` failed 20 of 21 cases with the disc image that this repository asks for.** Two dumps are about, and the recordings came from the other one. It knows [both](native.md#check-the-native-game-with-your-own-disc) now.
 - [port.md](port.md#what-has-been-checked) still called the check of all routines unfinished. Coda had finished it on 26 December.
 
-**Builds of main do not play online with v0.5.0** since the film was put right, because the port is part of a build's identity. Whatever else has to change in `port/` or `native/` is best done before the next release.
+**Builds of main do not play online with v0.5.0** since the film was put right, because the port is part of a build's identity. v0.5.1 has that and the start of the next line of versions.
 
-**Next, each for Andrei to decide:**
+**Katana's branches are not to be merged.** Red had proposed that. Andrei does not agree (29 December): Katana is meant to be our own Dreamcast recompiler. The recompiler itself has not split. Katana's main has all of it but the optional `--waits` list, which only the comparisons here need. What differs are the parts for playing: the renderer, the mixer, the window. This game pins its branch `native` and its Android preview `d5dfcc7`, both of which build on `c11620a` (`coda/native-first`). OpenMKGold pins `5dbfd6d` (`coda/scene-renderer`). Each keeps the version that it was tested with, so a correction that both need has to be carried over by itself.
 
-1. **A v0.5.1** with the above.
-2. **Ready-to-play downloads that GitHub builds**, as OpenMKGold has. The player holds nothing from the disc any more, so nobody has to compile it at home. Gold's `release.yml` and `tools/package_native.py` show how. There are no automatic builds or tests in this repository yet.
-
-**Katana's branches are not to be merged.** Red had proposed that. Andrei does not agree (29 December): Katana is meant to be our own Dreamcast recompiler. The recompiler itself has not split. Katana's main has all of it but the optional `--waits` list, which only the comparisons here need. What differs are the parts for playing: the renderer, the mixer, the window. This game pins `c11620a` (`coda/native-first`) and its Android preview `d5dfcc7`, which builds on that. OpenMKGold pins `5dbfd6d` (`coda/scene-renderer`). Each keeps the version that it was tested with, so a correction that both need has to be carried over by itself.
-
-**Nobody has tried yet:** macOS, a match between two computers, the Android preview on a phone, listening through speakers, a whole tournament.
+**Nobody has tried yet:** playing on macOS, a match between two computers, the Android preview on a phone, listening through speakers, a whole tournament.
 
 ## v0.5.0 · Native player by default
 

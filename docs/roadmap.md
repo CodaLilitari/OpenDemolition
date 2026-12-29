@@ -1,6 +1,6 @@
 # OpenDemolition roadmap
 
-[OpenDemolition v0.5.0](https://github.com/CodaLilitari/OpenDemolition/releases/tag/v0.5.0) ships the [native C source port](native.md) for Windows and Linux. Setup builds it from C, and the user’s disc supplies the data. The [recompiled reference](play.md#recompiled-reference) is a separate, optional build.
+[OpenDemolition v0.5.1](https://github.com/CodaLilitari/OpenDemolition/releases/tag/v0.5.1) is the [native C source port](native.md) as a [download that is ready to play](play.md#the-downloads), for Windows, Linux and macOS. The user’s disc supplies the data. The [recompiled reference](play.md#recompiled-reference) is a separate, optional build.
 
 **How we got here.** The first builds used [Katana](https://github.com/CodaLilitari/katana-recomp) to recompile the Dreamcast executable. Those builds gave us a way to compare each replacement as the game and its libraries moved to C. The [current build](native.md#what-runs) uses Katana’s native services. The following milestones retain the history of the earlier builds.
 
@@ -75,6 +75,8 @@
 - [x] A release that builds with GCC on Linux, the usual compiler there (v0.3.1)
 - [x] The newest controller reading in the player that setup builds, with no press lost, and agreed between two players online (v0.4.0)
 - [x] Native file and save libraries in the player built by v0.5.0 Setup.
+- [x] [Downloads that are ready to play](play.md#the-downloads) for Windows, Linux and macOS, with a [start window](../launcher/start.c) in place of Python. GitHub [tests, builds and starts them](native.md#what-github-checks) with every push (v0.5.1).
+- [ ] Play it on a Mac.
 
 ## Phase 3: quality of life
 

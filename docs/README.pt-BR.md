@@ -1,41 +1,35 @@
 # OpenDemolition — Versão nativa em C
 
-**[Jogo online](#como-jogar-online-com-um-amigo)** · [README em inglês](../README.md) · [Guia de instalação](play.md) · [Controles](controls.md)
+**[Jogo online](#como-jogar-online-com-um-amigo)** · [README em inglês](../README.md) · [Versão mais recente](https://github.com/CodaLilitari/OpenDemolition/releases/latest) · [Guia completo em inglês](play.md) · [Controles](controls.md)
 
-**[Baixar o APK de teste para Android (ARM64)](https://github.com/CodaLilitari/OpenDemolition/releases/download/v0.5.0-android-preview.1/OpenDemolition-android-arm64-debug.apk)** · [Guia de instalação em inglês](https://github.com/CodaLilitari/OpenDemolition/releases/tag/v0.5.0-android-preview.1)
+Para jogar **Star Wars: Demolition** você só precisa de uma imagem CHD ou GDI do seu próprio disco de Dreamcast, edição americana **US V1.001**. A partir da v0.5.1, não é preciso ter Python nem compilador.
 
-Esta prévia é apenas para jogar offline. Você precisa do Android 9 ou posterior, do OpenGL ES 3.0 e de uma imagem CHD do seu próprio disco de Dreamcast US V1.001 salva no aparelho. Ainda faltam os testes em celulares e tablets.
+## Download
 
-**Windows e Linux.** Por padrão, a v0.5.0 compila o [jogo em C](native.md). Em **Setup → Enhancements**, você pode selecionar um pacote local de texturas e ativar separadamente as melhorias de imagem, som e vídeo. A [versão recompilada de referência](play.md#recompiled-reference) é gerada à parte.
-
-**[Baixe o OpenDemolition v0.5.0 para Windows ou Linux](https://github.com/CodaLilitari/OpenDemolition/releases/download/v0.5.0/OpenDemolition-v0.5.0-source.zip)** · [Versão mais recente](https://github.com/CodaLilitari/OpenDemolition/releases/latest)
-
-Use uma imagem CHD ou GDI do seu próprio disco de **Star Wars: Demolition** para Dreamcast, edição americana **US V1.001**. Extraia o arquivo `OpenDemolition-v0.5.0-source.zip` inteiro em uma pasta nova. O pacote inclui o menu **Online** e o Katana. Os arquivos automáticos **Source code** do GitHub vêm sem o Katana.
-
-**Você usa uma versão entre a v0.2.0 e a v0.4.0?** Salve a partida e feche o jogo. Abra `Setup.pyw` e escolha **Check now → Install & play** para transferir os controles e os arquivos da VMU. Para instalar a v0.5.0 manualmente, extraia o pacote em uma pasta nova, abra o novo `Setup.pyw` e escolha uma pasta vazia em **Player folder**. A pasta antiga mantém o executável anterior.
-
-## O que você precisa instalar
-
-Você precisa de **Python 3.10 ou mais recente com Tk 8.6** e suporte a **OpenGL 3.3**. Algumas imagens CHD também exigem a libFLAC.
-
-- **Windows x64** — Use LLVM Clang com as ferramentas de compilação de C++ do Visual Studio, o Windows SDK e o pacote **VC** da [SDL3](https://github.com/libsdl-org/SDL/releases). Se preferir GCC do MinGW-w64 de 64 bits, baixe o pacote **mingw** da SDL3.
-- **Linux** — Instale GCC ou Clang, `pkg-config` e o pacote de desenvolvimento da SDL3. O Tk pode vir em um pacote separado, como `python3-tk`. A v0.3.0 não compilava com o GCC. Se isso aconteceu com você, baixe a v0.5.0 e repita a instalação.
+| Seu sistema | OpenDemolition v0.5.1 |
+| --- | --- |
+| **Windows** 10 ou 11 de 64 bits | **[OpenDemolition-v0.5.1-windows-x64.zip](https://github.com/CodaLilitari/OpenDemolition/releases/download/v0.5.1/OpenDemolition-v0.5.1-windows-x64.zip)** |
+| **Linux** de 64 bits, de 2022 em diante (Ubuntu 22.04 ou mais recente) | **[OpenDemolition-v0.5.1-linux-x64.tar.gz](https://github.com/CodaLilitari/OpenDemolition/releases/download/v0.5.1/OpenDemolition-v0.5.1-linux-x64.tar.gz)** |
+| **macOS** 11 ou mais recente, com chip da Apple ou Intel (ninguém jogou nele ainda) | **[OpenDemolition-v0.5.1-macos-universal.tar.gz](https://github.com/CodaLilitari/OpenDemolition/releases/download/v0.5.1/OpenDemolition-v0.5.1-macos-universal.tar.gz)** |
 
 ## Primeira vez
 
-1. Abra `OpenDemolition.pyw` no Windows ou execute `python3 OpenDemolition.pyw` no Linux.
-2. Em **Disc image**, clique em **Browse** e selecione o arquivo. Mantenha as faixas junto do GDI.
-3. Na primeira instalação, aceite a pasta sugerida em **Player folder**.
-4. Se o programa pedir a SDL3, abra **Build settings**. Selecione a pasta que contém `include` e `lib` para VC ou `x86_64-w64-mingw32` para MinGW. Clique em **Done**.
-5. Ajuste a imagem e clique em **Set up & play**. A compilação local pode levar alguns minutos.
+1. Extraia tudo em uma pasta sua, em Documentos por exemplo. O progresso fica salvo nela.
+2. Abra o **OpenDemolition**. O Windows e o macOS não conhecem o programa e [perguntam antes](play.md#if-your-system-does-not-know-the-program). No Windows, escolha **Mais informações** e depois **Executar assim mesmo**.
+3. Clique em **Browse** e selecione sua imagem, ou arraste o arquivo para a janela. Mantenha as faixas junto do GDI. O programa confere a imagem e a deixa onde está.
+4. Ajuste **Render scale** e **Display mode** e clique em **Play**. Na primeira partida offline, escolha **Yes** para criar o [arquivo de progresso na VMU](saves.md) (`saves/A1.bin`).
 
-[![Configuração inicial do OpenDemolition no Windows](screenshots/setup.png)](screenshots/setup.png)
+[![Janela inicial com a imagem do disco, o tamanho da imagem, as melhorias e Play](screenshots/start.png)](play.md#the-start-window)
 
-**Na primeira partida offline**, escolha **Yes** para criar o [arquivo de progresso na VMU](saves.md) (`saves/A1.bin`). Depois, use o mesmo inicializador e mantenha a imagem no mesmo caminho.
+Depois disso, o **OpenDemolition** abre o jogo direto. Para voltar a essa janela, abra o **OpenDemolition-Setup**. Em **Enhancements** você ativa separadamente as melhorias de imagem, som e vídeo e escolhe um pacote de texturas.
+
+**Você tem uma versão compilada no seu computador (v0.5.0 ou anterior)?** A nova oferece copiar seu progresso salvo na primeira vez que você clica em **Play**. Também dá para continuar como antes: `Setup.pyw → Check now → Install & play`. Para [compilar o jogo você mesmo](play.md#build-it-yourself), use o [ZIP com o código-fonte](https://github.com/CodaLilitari/OpenDemolition/releases/download/v0.5.1/OpenDemolition-v0.5.1-source.zip).
+
+**Android.** Há um [APK de teste (ARM64)](https://github.com/CodaLilitari/OpenDemolition/releases/download/v0.5.0-android-preview.1/OpenDemolition-android-arm64-debug.apk), só para jogar offline, para Android 9 ou posterior com OpenGL ES 3.0. Ainda faltam os testes em celulares e tablets. [Guia de instalação em inglês](https://github.com/CodaLilitari/OpenDemolition/releases/tag/v0.5.0-android-preview.1)
 
 ## Como jogar online com um amigo
 
-Todos precisam usar a mesma versão nativa. A v0.5.0 não se conecta a versões anteriores nem à recompilação de referência. Para três ou quatro participantes, ajuste **PLAYERS** em **Host Game** e selecione **MULTI PLAYER GAMES** depois que todos entrarem. Os [testes em tela dividida](online.md#in-game-online-menu) usaram uma única máquina. Ainda falta testar uma partida entre computadores diferentes.
+Todos precisam usar a mesma versão. A v0.5.1 só se conecta à v0.5.1. Para três ou quatro participantes, ajuste **PLAYERS** em **Host Game** e selecione **MULTI PLAYER GAMES** depois que todos entrarem. Os [testes em tela dividida](online.md#in-game-online-menu) usaram uma única máquina. Ainda falta testar uma partida entre computadores diferentes.
 
 P1 compartilha o endereço em particular. Na mesma rede, usem o IPv4 local de P1. Pela internet, usem o IPv4 público de P1. Nesse caso, talvez P1 precise encaminhar a porta UDP `7845` do roteador para o próprio computador. `127.0.0.1` aponta para a própria máquina.
 
@@ -51,19 +45,19 @@ A VMU fica desativada online. P1 escolhe **Yes** para continuar **sem salvar** (
 
 ### Alternativa pela linha de comando
 
-Fechem o jogo e abram o PowerShell ou um terminal na pasta indicada em [**Player folder**](screenshots/setup-player.png) no `Setup.pyw`. P1 executa seu comando e aguarda. P2 substitui `192.168.1.23` pelo IPv4 de P1 e mantém `:7845` no [comando para entrar](online.md).
+Fechem o jogo. Abram a pasta dele com **Game folder** no **OpenDemolition-Setup** e, nela, o PowerShell ou um terminal. P1 executa seu comando e aguarda. P2 substitui `192.168.1.23` pelo IPv4 de P1 e mantém `:7845` no [comando para entrar](online.md).
 
 | Sistema | P1 cria a partida | P2 entra |
 | --- | --- | --- |
 | Windows PowerShell | `.\OpenDemolition.exe --host 7845 --input-delay 2 --rollback 8` | `.\OpenDemolition.exe --join 192.168.1.23:7845 --rollback 8` |
-| Linux | `./OpenDemolition --host 7845 --input-delay 2 --rollback 8` | `./OpenDemolition --join 192.168.1.23:7845 --rollback 8` |
+| Linux, macOS | `./OpenDemolition --host 7845 --input-delay 2 --rollback 8` | `./OpenDemolition --join 192.168.1.23:7845 --rollback 8` |
 
 Depois de se conectarem, sigam os mesmos passos para iniciar a partida.
 
 ## Controles e atualizações
 
-Use **WASD** para dirigir e o mouse para virar. O botão esquerdo dispara o laser e o direito usa a arma coletada. **Enter** pausa. Para [personalizar os controles](controls.md), edite `controls.txt` na pasta indicada em **Player folder**.
+Use **WASD** para dirigir e o mouse para virar. O botão esquerdo dispara o laser e o direito usa a arma coletada. **Enter** pausa. Para [personalizar os controles](controls.md), clique em **Controls** no **OpenDemolition-Setup**.
 
 No modo offline, **F5** salva a partida no próximo ponto compatível e **F9** carrega `states/quick-native.state`. Para manter o progresso entre versões, salve na VMU pelo menu do jogo.
 
-Para futuras [atualizações](play.md#updates), salve e feche o jogo. Abra `Setup.pyw`, escolha **Check now** e depois **Install & play**. A verificação automática vem desativada.
+Para futuras [atualizações](play.md#updates), salve, feche o jogo e extraia a versão nova por cima da pasta antiga. O progresso, os controles e os ajustes continuam lá, porque não vêm no download.
