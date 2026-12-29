@@ -3,8 +3,10 @@
     python3 -B tools/swd_package.py --sdl SDL3_PREFIX --scratch ../dc-work/package --out ../dc-work/downloads
 
 makes it for the system that this runs on, or for Windows with --cc x86_64-w64-mingw32-gcc. SDL3_PREFIX is where SDL3 was
-installed to after building it from source, or the unpacked "mingw" development archive of SDL3 for Windows. There is no
-disc in this, and nothing that comes from one. tools/swd_check_package.py looks at the result.
+installed to after building it from source, or the unpacked "mingw" development archive of SDL3 for Windows. The one for
+macOS has every program twice, for Macs with an Apple chip and with an Intel one, and needs an SDL3 like that
+(tools/build_sdl3.sh). There is no disc in this, and nothing that comes from one. tools/swd_check_package.py looks at the
+result.
 
 SPDX-License-Identifier: Apache-2.0 (with the project's AI Attribution Addendum)
 """
@@ -35,6 +37,7 @@ NAME = "OpenDemolition"
 FOLDER = NAME                                       # in the archive: the same in each version, so that one goes over another
 LAUNCHER = ("start.c", "paint.c", "disc.c")
 OLDEST_MACOS = "11.0"
+MACS = ("arm64", "x86_64")
 # What stands in the download, besides the programs: where it is here, and there
 NOTICES = {
     "LICENSE": "OpenDemolition.txt", "LICENSE-ADDENDUM.md": "OpenDemolition addendum.md", "NOTICE": "OpenDemolition notice.txt",
@@ -64,7 +67,9 @@ class System:
         self.name = "windows" if self.windows else "macos" if self.mac else "linux"
 
     def machine(self, cc):
-        """as the compiler has it: x64 or arm64"""
+        """as the compiler has it: x64 or arm64; on macOS both"""
+        if self.mac:
+            return "universal"
         target = subprocess.run([cc, "-dumpmachine"], capture_output=True, text=True, check=True).stdout.split("-")[0].lower()
         for names, ours in ((("x86_64", "amd64"), "x64"), (("aarch64", "arm64"), "arm64")):
             if target in names:
@@ -78,20 +83,21 @@ class System:
 def sdl(prefix, system):
     """(flags to compile with, flags to link with, the library that goes along)"""
     prefix = prefix.resolve()
+    both = [flag for arch in MACS for flag in ("-arch", arch)] if system.mac else []
     if system.windows:
         if (prefix / "x86_64-w64-mingw32").is_dir():
             prefix = prefix / "x86_64-w64-mingw32"
         # Without the time in it, the same compiler makes the same program anywhere.
         library, link = prefix / "bin/SDL3.dll", ["-Wl,--no-insert-timestamp"]
     elif system.mac:
-        library, link = prefix / "lib/libSDL3.0.dylib", ["-Wl,-rpath,@executable_path"]
+        library, link = prefix / "lib/libSDL3.0.dylib", ["-Wl,-rpath,@executable_path", *both]
     else:
         library, link = prefix / "lib/libSDL3.so.0", ["-Wl,-rpath,$ORIGIN"]
     for path in (prefix / "include/SDL3/SDL.h", library):
         if not path.is_file():
             raise ValueError(f"there is no {path}")
     # Where this checkout is on this computer is nobody's business, but C's assert() would name it.
-    return ["-I", str(prefix / "include"), f"-ffile-prefix-map={ROOT}=."], ["-L", str(prefix / "lib"), "-lSDL3", *link], library
+    return ["-I", str(prefix / "include"), f"-ffile-prefix-map={ROOT}=.", *both], ["-L", str(prefix / "lib"), "-lSDL3", *link], library
 
 
 def assets(work, tag):

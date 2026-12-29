@@ -178,11 +178,10 @@ jobs:
       - name: Look at it and start it
         run: python -B tools/swd_check_package.py (Get-ChildItem "$env:RUNNER_TEMP/downloads/*.zip").FullName
 
-  # One job for both, because GitHub has few Macs and a job that waits too long for one is given up.
   macos:
-    name: Tests on macOS, and the download for it (Apple silicon)
-    runs-on: macos-latest
-    timeout-minutes: 60
+    name: Tests on macOS (Intel), and the download for all Macs
+    runs-on: macos-26-intel
+    timeout-minutes: 90
     env:
       MACOSX_DEPLOYMENT_TARGET: "11.0"
     steps:
@@ -194,7 +193,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: /tmp/sdl3
-          key: sdl3-macos11-arm64-${{ env.SDL3_VERSION }}
+          key: sdl3-macos11-universal-${{ env.SDL3_VERSION }}
       - name: Build SDL3
         if: steps.sdl3.outputs.cache-hit != 'true'
         run: bash tools/build_sdl3.sh /tmp/sdl3
@@ -218,6 +217,31 @@ jobs:
       - name: Window, controls, textures, states and online play, without a disc
         continue-on-error: true
         run: python3 -B katana-recomp/tools/test_play.py --sdl /tmp/sdl3
+
+  # GitHub has too few of these: a job that waits for one for a quarter of an hour is given up. A draft is made without it
+  # then, but not if something is wrong here.
+  macos-start:
+    name: Tests on macOS (Apple chip), and start the download there
+    needs: macos
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - uses: actions/download-artifact@v4
+        with:
+          name: macos
+          path: /tmp/downloads
+      - name: Look at it and start it
+        run: python3 -B tools/swd_check_package.py /tmp/downloads/*
+      - name: The game's tests
+        run: python3 -B -m unittest discover -s tests
+      - name: The toolkit's tests
+        if: ${{ !cancelled() }}
+        run: |
+          python3 -B -m unittest discover -s katana-recomp/tests
+          python3 -B katana-recomp/tools/test_runtime.py --cc clang
 
   source-download:
     name: Source ZIP, from which older versions update
@@ -255,8 +279,12 @@ jobs:
 
   draft:
     name: Draft of the release
-    if: github.event_name == 'push' && startsWith(github.ref_name, 'release-v')
-    needs: [linux, windows, macos, linux-download, windows-start, source-download]
+    if: >-
+      !cancelled() && !failure() && github.event_name == 'push' && startsWith(github.ref_name, 'release-v')
+      && needs.linux.result == 'success' && needs.windows.result == 'success' && needs.macos.result == 'success'
+      && needs.linux-download.result == 'success' && needs.windows-start.result == 'success'
+      && needs.source-download.result == 'success' && needs.macos-start.result != 'failure'
+    needs: [linux, windows, macos, macos-start, linux-download, windows-start, source-download]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -269,6 +297,9 @@ jobs:
         with:
           path: /tmp/downloads
           merge-multiple: true
+      - name: Say what was not tried
+        if: needs.macos-start.result != 'success'
+        run: echo "::warning::GitHub had no Mac with an Apple chip free. The download was not started on one this time."
       - name: Everything has to be there, and of this version
         run: |
           tag="$(cat VERSION.txt)"

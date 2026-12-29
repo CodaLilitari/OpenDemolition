@@ -28,7 +28,7 @@ import swd_package
 import swd_release
 
 ROOT = Path(__file__).resolve().parents[1]
-NAMES = ("windows-x64.zip", "linux-x64.tar.gz", "macos-arm64.tar.gz")
+NAMES = ("windows-x64.zip", "linux-x64.tar.gz", "macos-universal.tar.gz")
 SDL3 = {"windows": "SDL3.dll", "linux": "libSDL3.so.0", "macos": "libSDL3.0.dylib"}
 OLDEST_GLIBC = (2, 35)                              # Ubuntu 22.04
 # What a program may need of the system. A name can go on after these: api-ms-win-crt-runtime-l1-1-0.dll
@@ -99,8 +99,8 @@ def said(*command):
 
 def needs(program, system):
     """the libraries that a program asks for"""
-    if system == "macos":
-        return [line.split(" (")[0].strip() for line in said("otool", "-L", program).splitlines()[1:]]
+    if system == "macos":                           # The lines between are for the kinds of Macs.
+        return [line.split(" (")[0].strip() for line in said("otool", "-L", program).splitlines() if line.startswith("\t")]
     pattern = r"DLL Name: (\S+)" if system == "windows" else r"NEEDED\s+(\S+)"
     return re.findall(pattern, said("objdump", "-p", program))
 
@@ -119,8 +119,11 @@ def look(folder, system, local=False):
             newest = max(tuple(map(int, v.split("."))) for v in re.findall(r"GLIBC_([\d.]+)", said("objdump", "-T", path)))
             require(newest <= OLDEST_GLIBC, f"{name} needs glibc {'.'.join(map(str, newest))}")
         if system == "macos" and not local:
-            oldest = re.search(r"minos ([\d.]+)", said("otool", "-l", path))
-            require(oldest and oldest[1] == swd_package.OLDEST_MACOS, f"{name} is for macOS {oldest and oldest[1]} on")
+            macs = said("lipo", "-archs", path).split()
+            require(sorted(macs) == sorted(swd_package.MACS), f"{name} is for {macs}")
+            for mac in macs:
+                oldest = re.search(r"minos ([\d.]+)", said("otool", "-arch", mac, "-l", path))
+                require(oldest and oldest[1] == swd_package.OLDEST_MACOS, f"{name} is for macOS {oldest and oldest[1]} on ({mac})")
     # A routine that Katana translated would be called f_8C010000 or so. None of them can be in here.
     game = (folder / (swd_package.NAME + "-game" + ".exe" * (system == "windows"))).read_bytes()
     require(not re.search(rb"[\0_]f_8c0[0-9a-f]{5}\0", game), "there is translated code in the game")
@@ -170,7 +173,7 @@ def start(folder, system, tag, disc=None):
     require("not a disc" in run(folder, [window, "--check-disc", fake], 2), "a file that is no disc was not refused")
     run(folder, [window, "--configure", fake], 2)
     picture = folder.parent / "window.png"
-    for page in ([], ["enhancements"]):
+    for page in ([], ["enhancements"], ["saves"]):
         run(folder, [window, "--picture", picture, *page])
         data = picture.read_bytes()
         require(data[:8] == b"\x89PNG\r\n\x1a\n" and struct.unpack(">II", data[16:24]) == (864, 658), "the window was not drawn")
