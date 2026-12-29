@@ -1,0 +1,79 @@
+OpenDemolition {version}
+Star Wars: Demolition for your computer, made from the Dreamcast version.
+It needs your own disc image. Nothing of the game itself is in this download.
+
+
+START
+
+1. Unpack the whole download into a folder of your own, in Documents or Games for example.
+windows|    Not into Program Files: the game keeps its saves in this folder.
+2. Open {program}.
+3. Choose your disc image: a .chd or a .gdi file of the Dreamcast version, US V1.001.
+   Keep all track files of a .gdi beside it. The image is checked and stays where it is.
+4. Choose Play.
+
+After that {program} starts the game at once. To choose another disc or to change the
+picture and the sound, open {setup}.
+
+windows| If Windows says that it does not know this program, that is because nobody has paid for a
+windows| certificate. Compare the download with SHA256SUMS.txt on the release page if you like. Then
+windows| choose More info and Run anyway.
+linux| It needs a 64-bit system from 2022 or later (glibc 2.35, as in Ubuntu 22.04) and OpenGL 3.3.
+linux| If a double click does nothing, open a terminal in this folder and type ./OpenDemolition
+macos| It needs a Mac with an Apple chip. Nobody has played it on a Mac yet, so please tell us how it goes.
+macos| macOS does not know this program and will not open it at first. Open Terminal, type
+macos|     xattr -dr com.apple.quarantine
+macos| with a space at its end, drag this folder into the window and press Return.
+
+
+CONTROLS
+
+                        Keyboard and mouse                      Gamepad
+Accelerate              W or Up                                 D-pad up, or A
+Brake                   S or Down                               D-pad down, or X
+Steer                   A and D, Left and Right, or the mouse   D-pad or left stick
+Laser                   Left button, left Ctrl or E             Right trigger
+Weapon picked up        Right button, left Shift or Q           Left trigger
+Choose a target         Wheel, F or K                           B
+Look behind             R or I                                  Y
+Pause                   Enter                                   Start
+Menus: yes, go on       Space, Enter                            A, Start
+Menus: back             F or K                                  B
+
+Esc quits. F11 is full screen. F10 lets go of the mouse. F12 saves a picture.
+F5 keeps this moment, F9 goes back to it. Hold Tab to run fast.
+To change keys, choose Controls in {setup}. The file explains itself.
+
+
+SAVES
+
+When the game asks if it should make a VMU save, choose Yes. It is kept in the folder "saves".
+
+
+SEVERAL PLAYERS
+
+On one screen: choose Controls in {setup} and remove the # before "players = 2" near the
+end. You have the keyboard then, and the gamepads play for the others. The lines there say how to do it
+with two gamepads, and with three or four players.
+Over a network: choose Online in the main menu. One player hosts, up to three join, and everybody needs
+OpenDemolition {version}. How to connect: https://github.com/CodaLilitari/OpenDemolition#play-online
+
+
+A NEWER VERSION
+
+Unpack it over this folder and replace what is there. Your saves, controls and settings stay, because
+they are not in the download. Moments kept with F5 belong to the version that made them.
+If you had an older OpenDemolition that was built on your computer, copy what is in its folder
+"saves" into "saves" here.
+
+
+IF SOMETHING GOES WRONG
+
+last-run.log in this folder says what happened last. Tell us about it, with that file:
+https://github.com/CodaLilitari/OpenDemolition/issues
+Never run commands that somebody sends you in a reply there.
+
+
+OpenDemolition is free, under the Apache License 2.0 with an addendum. See the folder "licenses" for that
+and for everything else in here. It is not affiliated with or endorsed by Lucasfilm, Disney,
+LucasArts, Luxoflux, Activision or Sega.

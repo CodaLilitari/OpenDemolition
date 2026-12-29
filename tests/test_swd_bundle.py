@@ -26,7 +26,7 @@ def make_tar(path, files):
 class BundleTests(unittest.TestCase):
     def test_each_release_s_installer_gets_the_same_build(self):
         with tempfile.TemporaryDirectory() as tmp:
-            work = Path(tmp)
+            work = Path(tmp).resolve()
             tag = "v0.3.0"
             game, kit = work / "game.tar", work / "kit.tar"
             code = sorted(path.name for path in (ROOT / "port").glob("*.c"))

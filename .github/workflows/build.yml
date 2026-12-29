@@ -1,5 +1,8 @@
-# Tests on every push, on the three systems the game is played on. Nothing here has or needs a disc:
-# what only a disc can show is checked by hand (docs/native.md#verification).
+# Tests on every push, on the three systems the game is played on, and the downloads for them. Nothing here has or needs a
+# disc: what only a disc can show is checked by hand (docs/native.md#verification).
+#
+# A push to release-vX.Y.Z makes a draft of that release as well, if everything went well. Nobody sees a draft but who
+# works on this. A person looks at it and publishes it (docs/play.md#release-packaging).
 name: Build
 
 on:
@@ -16,6 +19,12 @@ concurrency:
 
 env:
   SDL3_VERSION: "3.4.22"
+  SDL3_MINGW_SHA256: ae41d22d9ce52214e9d691415caaa1205d9e3eedd0a903a87b0202dba73975c0
+  SDL3_NEEDS: >-
+    gcc g++ cmake ninja-build pkg-config libgl-dev libegl-dev libdrm-dev libgbm-dev libx11-dev libxext-dev libxrandr-dev
+    libxcursor-dev libxi-dev libxfixes-dev libxss-dev libxtst-dev libxinerama-dev libwayland-dev libxkbcommon-dev
+    libdecor-0-dev libdbus-1-dev libudev-dev libasound2-dev libpulse-dev libpipewire-0.3-dev
+  DEBIAN_FRONTEND: noninteractive
 
 jobs:
   linux:
@@ -33,50 +42,31 @@ jobs:
         shell: bash
     steps:
       - name: Get the tools
-        env:
-          DEBIAN_FRONTEND: noninteractive
         run: |
           apt-get update
-          apt-get install -y --no-install-recommends \
-            git ca-certificates gcc g++ clang cmake ninja-build pkg-config python3 python3-tk \
-            xvfb xauth libgl1-mesa-dri libflac-dev \
-            libgl-dev libegl-dev libdrm-dev libgbm-dev \
-            libx11-dev libxext-dev libxrandr-dev libxcursor-dev \
-            libxi-dev libxfixes-dev libxss-dev libxtst-dev libxinerama-dev \
-            libwayland-dev libxkbcommon-dev libdecor-0-dev \
-            libdbus-1-dev libudev-dev libasound2-dev libpulse-dev libpipewire-0.3-dev
+          apt-get install -y --no-install-recommends git ca-certificates python3 python3-tk clang xvfb xauth \
+            libgl1-mesa-dri libflac-dev $SDL3_NEEDS
           git config --global --add safe.directory '*'
-
       - uses: actions/checkout@v4
         with:
           submodules: recursive
-
-      - name: Look for SDL3 ${{ env.SDL3_VERSION }} from an earlier run
+      - name: Look for SDL3 from an earlier run
         id: sdl3
         uses: actions/cache@v4
         with:
           path: /tmp/sdl3
-          key: sdl3-tests-ubuntu${{ matrix.ubuntu }}-${{ env.SDL3_VERSION }}
-
-      - name: Build SDL3 ${{ env.SDL3_VERSION }}
+          key: sdl3-ubuntu${{ matrix.ubuntu }}-${{ env.SDL3_VERSION }}
+      - name: Build SDL3
         if: steps.sdl3.outputs.cache-hit != 'true'
-        run: |
-          git clone --quiet --depth 1 --branch "release-$SDL3_VERSION" https://github.com/libsdl-org/SDL.git /tmp/sdl3-src
-          cmake -S /tmp/sdl3-src -B /tmp/sdl3-build -G Ninja -DCMAKE_BUILD_TYPE=Release \
-            -DCMAKE_INSTALL_PREFIX=/tmp/sdl3 -DSDL_TESTS=OFF -DSDL_EXAMPLES=OFF
-          cmake --build /tmp/sdl3-build
-          cmake --install /tmp/sdl3-build
-
+        run: bash tools/build_sdl3.sh /tmp/sdl3
       - name: The game's tests
         run: python3 -B -m unittest discover -s tests
-
       - name: The toolkit's tests
         run: |
           python3 -B -m unittest discover -s katana-recomp/tests
           python3 -B katana-recomp/tools/test_runtime.py --cc gcc
           python3 -B katana-recomp/tools/test_runtime.py --cc clang
-
-      - name: Window, controls, sound and states, without a disc
+      - name: Window, controls, textures, states and online play, without a disc
         run: python3 -B katana-recomp/tools/test_play.py --sdl /tmp/sdl3
 
   windows:
@@ -115,3 +105,198 @@ jobs:
         run: |
           python3 -B -m unittest discover -s katana-recomp/tests
           python3 -B katana-recomp/tools/test_runtime.py --cc clang
+
+  linux-download:
+    name: Download for Linux
+    runs-on: ubuntu-latest
+    container: ubuntu:22.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Get the tools
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends git ca-certificates python3 $SDL3_NEEDS
+          git config --global --add safe.directory '*'
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - name: Look for SDL3 from an earlier run
+        id: sdl3
+        uses: actions/cache@v4
+        with:
+          path: /tmp/sdl3
+          key: sdl3-ubuntu22.04-${{ env.SDL3_VERSION }}
+      - name: Build SDL3
+        if: steps.sdl3.outputs.cache-hit != 'true'
+        run: bash tools/build_sdl3.sh /tmp/sdl3
+      - name: Make it
+        run: python3 -B tools/swd_package.py --sdl /tmp/sdl3 --cc gcc --scratch /tmp/work --out /tmp/downloads
+      - name: Look at it and start it
+        run: python3 -B tools/swd_check_package.py /tmp/downloads/*
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux
+          path: /tmp/downloads/*
+          if-no-files-found: error
+
+  windows-download:
+    name: Download for Windows
+    runs-on: ubuntu-latest
+    container: ubuntu:24.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Get the tools
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends git ca-certificates curl python3 binutils gcc-mingw-w64-x86-64
+          git config --global --add safe.directory '*'
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - name: Get SDL3 as its makers built it
+        run: |
+          curl --fail --silent --show-error --location --retry 3 -o /tmp/sdl3.tar.gz \
+            "https://github.com/libsdl-org/SDL/releases/download/release-$SDL3_VERSION/SDL3-devel-$SDL3_VERSION-mingw.tar.gz"
+          echo "$SDL3_MINGW_SHA256  /tmp/sdl3.tar.gz" | sha256sum --check
+          mkdir /tmp/sdl3 && tar xzf /tmp/sdl3.tar.gz -C /tmp/sdl3 --strip-components=1
+      - name: Make it
+        run: python3 -B tools/swd_package.py --sdl /tmp/sdl3 --cc x86_64-w64-mingw32-gcc --scratch /tmp/work --out /tmp/downloads
+      - name: Look at it
+        run: python3 -B tools/swd_check_package.py /tmp/downloads/*
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: /tmp/downloads/*
+          if-no-files-found: error
+
+  windows-start:
+    name: Start the download on Windows
+    needs: windows-download
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows
+          path: ${{ runner.temp }}/downloads
+      - name: Look at it and start it
+        run: python -B tools/swd_check_package.py (Get-ChildItem "$env:RUNNER_TEMP/downloads/*.zip").FullName
+
+  macos-download:
+    name: Download for macOS
+    runs-on: macos-latest
+    timeout-minutes: 45
+    env:
+      MACOSX_DEPLOYMENT_TARGET: "11.0"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - name: Look for SDL3 from an earlier run
+        id: sdl3
+        uses: actions/cache@v4
+        with:
+          path: /tmp/sdl3
+          key: sdl3-macos11-arm64-${{ env.SDL3_VERSION }}
+      - name: Build SDL3
+        if: steps.sdl3.outputs.cache-hit != 'true'
+        run: bash tools/build_sdl3.sh /tmp/sdl3
+      - name: Make it
+        run: python3 -B tools/swd_package.py --sdl /tmp/sdl3 --cc clang --scratch /tmp/work --out /tmp/downloads
+      - name: Look at it and start it
+        run: python3 -B tools/swd_check_package.py /tmp/downloads/*
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos
+          path: /tmp/downloads/*
+          if-no-files-found: error
+      # There may be no OpenGL on GitHub's Macs, which says nothing about others.
+      - name: Window, controls, textures, states and online play, without a disc
+        continue-on-error: true
+        run: python3 -B katana-recomp/tools/test_play.py --sdl /tmp/sdl3
+
+  source-download:
+    name: Source ZIP, from which older versions update
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - name: Make it, and unpack it as they do
+        run: |
+          tag="$(cat VERSION.txt)"
+          mkdir -p /tmp/work /tmp/downloads
+          git archive --output=/tmp/work/game.tar HEAD
+          git -C katana-recomp archive --output=/tmp/work/katana.tar HEAD
+          python3 -B tools/swd_bundle.py /tmp/work/game.tar /tmp/work/katana.tar "/tmp/downloads/OpenDemolition-$tag-source.zip"
+          cd /tmp/work && python3 -B - "/tmp/downloads/OpenDemolition-$tag-source.zip" "$GITHUB_WORKSPACE" <<'EOF'
+          import sys, zipfile
+          from pathlib import Path
+          archive, here = map(Path, sys.argv[1:])
+          sys.path.insert(0, str(here / "tools"))
+          import swd_install, swd_release
+          root = Path(archive.stem)
+          with zipfile.ZipFile(archive) as packed:
+              swd_release._unpack(packed, root)
+          assert archive.stat().st_size <= swd_release.MAX_ZIP
+          assert swd_install.standalone(root) and swd_install.source_version(root) == swd_install.source_version(here)
+          print(f"{archive.name}: {archive.stat().st_size:,} bytes, {sum(p.is_file() for p in root.rglob('*'))} files")
+          EOF
+      - uses: actions/upload-artifact@v4
+        with:
+          name: source
+          path: /tmp/downloads/*
+          if-no-files-found: error
+
+  draft:
+    name: Draft of the release
+    if: github.event_name == 'push' && startsWith(github.ref_name, 'release-v')
+    needs: [linux, windows, macos, linux-download, windows-start, macos-download, source-download]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - uses: actions/download-artifact@v4
+        with:
+          path: /tmp/downloads
+          merge-multiple: true
+      - name: Everything has to be there, and of this version
+        run: |
+          tag="$(cat VERSION.txt)"
+          test "$GITHUB_REF_NAME" = "release-$tag"
+          test -s "docs/releases/$tag.md"
+          test -s "/tmp/downloads/OpenDemolition-$tag-source.zip"
+          python3 -B tools/swd_check_package.py --all /tmp/downloads/OpenDemolition-*-{windows,linux,macos}-*
+          cd /tmp/downloads
+          test "$(ls | wc -l)" = 4
+          sha256sum OpenDemolition-* | tee SHA256SUMS.txt
+      - name: Make the draft, or make it again
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="$(cat VERSION.txt)"
+          # What is published stays as it is.
+          drafts="$(gh release list --limit 100 --json tagName,isDraft --jq ".[] | select(.tagName == \"$tag\") | .isDraft")"
+          case "$drafts" in
+            *false*) echo "$tag is published already" >&2; exit 1 ;;
+            *true*) gh release delete "$tag" --yes ;;
+          esac
+          gh release create "$tag" --draft --target "$GITHUB_SHA" --title "OpenDemolition $tag" \
+            --notes-file "docs/releases/$tag.md" /tmp/downloads/*
