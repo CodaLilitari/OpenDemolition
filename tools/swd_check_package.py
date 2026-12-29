@@ -162,6 +162,24 @@ def bring_over(folder, window, system):
         (data / "launcher.json").write_text(json.dumps({"folder": str(home / "Jeux é \u6620 \U0001F3AE"), "scale": 2}) + "\n", encoding="utf-8")
 
 
+def together(folder, command, system):
+    """what else may happen while the start window writes: more of them, and a program that looks into a file and keeps it"""
+    begin = lambda: subprocess.Popen([folder / command[0], *command[1:]], cwd=folder, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+    ends = lambda process: (process.communicate(timeout=120)[1].decode(errors="replace"), process.returncode)
+    for says, code in map(ends, [begin() for _ in range(8)]):
+        require(code == 0, f"of eight at the same moment, one ended with {code}: {says}")
+    if system == "windows":                         # What Python has open, nobody can replace there.
+        with (folder / "disc.txt").open("rb"):
+            process, until = begin(), time.time() + 60
+            while time.time() < until and not list(folder.glob("disc.txt.*")):
+                time.sleep(0.001)
+            time.sleep(0.4)
+        says, code = ends(process)
+        require(code == 0, f"while another program looked into disc.txt it ended with {code}: {says}")
+    require(all((folder / name).stat().st_size for name in ("controls.txt", "options.txt", "settings.txt", "disc.txt"))
+            and not list(folder.glob("*.new")), "its files are not whole, or there is one too many")
+
+
 def start(folder, system, tag, disc=None):
     """its programs, without a disc; then with one"""
     exe = ".exe" if system == "windows" else ""
@@ -194,7 +212,7 @@ def start(folder, system, tag, disc=None):
     process.wait(timeout=30)
     require(still is None, f"the start window went away by itself ({still})")
     if disc:
-        run(folder, [window, "--configure", disc])
+        together(folder, [window, "--configure", disc], system)
         run(folder, [game, "--frames", "240", "--mute", "--unthrottled", "--scale", "1"], env=dict(os.environ, KR_PLAY_NO_BOXES="1"))
         log = (folder / "last-run.log").read_text(encoding="utf-8", errors="replace")
         require("0 dropped, 0 unsupported" in log and (folder / "saves/A1.bin").is_file(), f"the game did not play:\n{log[-1500:]}")

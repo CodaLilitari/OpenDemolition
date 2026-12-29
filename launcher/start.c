@@ -58,13 +58,20 @@ static bool is_there(const char *path, SDL_PathType type) {
     return SDL_GetPathInfo(path, &info) && info.type == type;
 }
 
-/* All of it or nothing: a full disk leaves the old file. */
+/* All of it or nothing: a full disk leaves the old file. The new one has a name of its own, because another start window may
+ * write here at the same moment. On Windows nobody can rename or replace a file while a program without the right manners
+ * looks into it, a virus scanner for one: that gets a second to end. If it fails, SDL_GetError() has the reason. */
 static bool write_text(const char *name, const char *text) {
-    char fresh[PATH];
-    SDL_snprintf(fresh, sizeof fresh, "%s%s.new", here, name);
-    if (SDL_SaveFile(fresh, text, strlen(text)) && SDL_RenamePath(fresh, beside(name))) return true;
+    char fresh[PATH], why[PATH];
+    SDL_snprintf(fresh, sizeof fresh, "%s%s.%08x.new", here, name, (unsigned)SDL_GetPerformanceCounter());
+    if (SDL_SaveFile(fresh, text, strlen(text)))
+        for (int tries = 0; tries < 21; tries++) {
+            if (tries) SDL_Delay(50);
+            if (SDL_RenamePath(fresh, beside(name))) return true;
+        }
+    SDL_strlcpy(why, SDL_GetError(), sizeof why);
     SDL_RemovePath(fresh);
-    return false;
+    return SDL_SetError("%s", why);
 }
 
 static bool is_image(const char *path) {
@@ -605,10 +612,19 @@ static void SDLCALL on_pack(void *unused, const char *const *files, int filter) 
     else if (files[0]) tell_window(PACK_PICKED, files[0]);
 }
 
+/* With the system's reason, but not the path that may stand before it: there is room for one line. */
+static void cannot_write(void) {
+    const char *why = SDL_GetError();
+    for (const char *p = why; (p = strstr(p, ": ")) != NULL;) why = p += 2;
+    int length = (int)strlen(why);
+    while (length && strchr(". \r\n", why[length - 1])) length--;
+    SDL_snprintf(problem, sizeof problem, "Cannot write here (%.*s). Move this folder to one of your own, with everything in it.", length, why);
+}
+
 static void open_beside(const char *name) {
     char url[3 * PATH + 16] = "file://", *to = url + 7;
     if (!prepare(NULL)) {
-        SDL_snprintf(problem, sizeof problem, "Cannot write to this folder. Move it to one of your own, with everything in it.");
+        cannot_write();
         return;
     }
     const char *path = beside(name);
@@ -636,7 +652,7 @@ static void play(bool answered) {
     }
     show_page(FRONT);
     if (!prepare(image)) {
-        SDL_snprintf(problem, sizeof problem, "Cannot write to this folder. Move it to one of your own, with everything in it.");
+        cannot_write();
         return;
     }
     start_game(game_argc, game_argv);
@@ -890,7 +906,7 @@ static int say_disc(const char *path) {
 static int configure(const char *path) {
     int is = say_disc(path);
     if (is || prepare(path)) return is;
-    fprintf(stderr, TITLE ": cannot write to %s\n", here);
+    fprintf(stderr, TITLE ": cannot write to %s: %s\n", here, SDL_GetError());
     return 3;
 }
 
