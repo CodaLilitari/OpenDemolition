@@ -6,11 +6,11 @@ Pour jouer à **Star Wars: Demolition**, il vous faut votre propre image du disq
 
 ## Téléchargement
 
-| Votre système | OpenDemolition v0.6.0 |
+| Votre système | OpenDemolition v0.7.0 |
 | --- | --- |
-| **Windows** 10 ou 11, 64 bits | **[OpenDemolition-v0.6.0-windows-x64.zip](https://github.com/CodaLilitari/OpenDemolition/releases/download/v0.6.0/OpenDemolition-v0.6.0-windows-x64.zip)** |
-| **Linux** 64 bits, à partir de 2022 (Ubuntu 22.04 ou plus récent) | **[OpenDemolition-v0.6.0-linux-x64.tar.gz](https://github.com/CodaLilitari/OpenDemolition/releases/download/v0.6.0/OpenDemolition-v0.6.0-linux-x64.tar.gz)** |
-| **macOS** 11 ou plus récent, puce Apple ou Intel (personne n’y a encore joué) | **[OpenDemolition-v0.6.0-macos-universal.tar.gz](https://github.com/CodaLilitari/OpenDemolition/releases/download/v0.6.0/OpenDemolition-v0.6.0-macos-universal.tar.gz)** |
+| **Windows** 10 ou 11, 64 bits | **[OpenDemolition-v0.7.0-windows-x64.zip](https://github.com/CodaLilitari/OpenDemolition/releases/download/v0.7.0/OpenDemolition-v0.7.0-windows-x64.zip)** |
+| **Linux** 64 bits, à partir de 2022 (Ubuntu 22.04 ou plus récent) | **[OpenDemolition-v0.7.0-linux-x64.tar.gz](https://github.com/CodaLilitari/OpenDemolition/releases/download/v0.7.0/OpenDemolition-v0.7.0-linux-x64.tar.gz)** |
+| **macOS** 11 ou plus récent, puce Apple ou Intel (personne n’y a encore joué) | **[OpenDemolition-v0.7.0-macos-universal.tar.gz](https://github.com/CodaLilitari/OpenDemolition/releases/download/v0.7.0/OpenDemolition-v0.7.0-macos-universal.tar.gz)** |
 
 ## Préparer la première partie
 
@@ -23,19 +23,20 @@ Pour jouer à **Star Wars: Demolition**, il vous faut votre propre image du disq
 
 Ensuite, **OpenDemolition** lance directement le jeu. Pour revenir à cette fenêtre, ouvrez **OpenDemolition-Setup**. Dans **Enhancements**, vous pouvez activer séparément les améliorations de l’image, du son et des vidéos et choisir un pack de textures.
 
-**Vous avez une version compilée sur votre ordinateur (v0.5.0 ou plus ancienne) ?** La nouvelle vous propose de copier vos sauvegardes la première fois que vous cliquez sur **Play**. Vous pouvez aussi continuer comme avant : `Setup.pyw → Check now → Install & play`. Pour [compiler le jeu vous-même](play.md#build-it-yourself), prenez le [ZIP du code source](https://github.com/CodaLilitari/OpenDemolition/releases/download/v0.6.0/OpenDemolition-v0.6.0-source.zip).
+**Vous avez une version compilée sur votre ordinateur (v0.5.0 ou plus ancienne) ?** La nouvelle vous propose de copier vos sauvegardes la première fois que vous cliquez sur **Play**. Vous pouvez aussi continuer comme avant : `Setup.pyw → Check now → Install & play`. Pour [compiler le jeu vous-même](play.md#build-it-yourself), prenez le [ZIP du code source](https://github.com/CodaLilitari/OpenDemolition/releases/download/v0.7.0/OpenDemolition-v0.7.0-source.zip).
 
 **Android.** Il existe un [APK de test (ARM64)](https://github.com/CodaLilitari/OpenDemolition/releases/download/v0.5.0-android-preview.1/OpenDemolition-android-arm64-debug.apk), uniquement hors ligne, pour Android 9 ou une version ultérieure avec OpenGL ES 3.0. Les essais sur téléphone et tablette restent à faire. [Guide d’installation en anglais](https://github.com/CodaLilitari/OpenDemolition/releases/tag/v0.5.0-android-preview.1)
 
-## Nouveautés de la v0.6.0
+## Nouveautés de la v0.7.0
 
-- **Écran large.** Choisissez **Widescreen** sous **Picture** : vous voyez davantage de l’arène des deux côtés, à un comme à quatre joueurs. Rien n’est étiré et, en ligne, chacun fait son propre choix.
-- **Vibrations.** Votre manette vibre quand votre véhicule est touché. Pour les désactiver, passez par **OPTIONS → CONTROLLERS** dans le menu du jeu. Personne ne les a encore essayées avec une vraie manette, alors [dites-nous](https://github.com/CodaLilitari/OpenDemolition/issues) ce que cela donne.
-- **Deux jeux au choix.** Sous **Game**, vous pouvez remplacer le portage natif (**Native port**) par le jeu recompilé (**Recompiled**) : le programme de votre propre disque, traduit pour votre ordinateur à chaque démarrage. Son image reste en 4:3. [Détails en anglais](play.md#the-recompiled-game)
+- **Votre propre vue en ligne.** En ligne, vous voyez votre propre vue sur tout l’écran et entendez ce qui vous entoure. **F8** montre les vues de tous. À plusieurs sur un même ordinateur, l’écran reste partagé.
+- **Vos propres commandes.** **Controls**, dans la fenêtre de démarrage, ouvre maintenant une page : cliquez sur un champ, puis appuyez sur la touche, le bouton de la souris ou celui de la manette que vous voulez y mettre, même pendant que le jeu tourne. [Détails en anglais](controls.md#changing-them)
+- **Les menus à la souris.** Pointez pour choisir et cliquez pour valider, partout dans le jeu. Le clic droit revient en arrière, et les noms se tapent au clavier. **Échap** met la partie en pause et, dans les menus, revient en arrière. Cette touche ne quitte le jeu que depuis le titre et le menu principal.
+- **Plus rapide que la console.** 60 images par seconde aussi à trois ou quatre joueurs, et environ trois secondes des menus à l’arène au lieu de neuf ou plus.
 
 ## Jouer à deux en réseau
 
-Tous les joueurs doivent avoir la même version et le même des deux jeux. La v0.6.0 ne joue qu’avec la v0.6.0. À trois ou quatre, réglez **PLAYERS** dans **Host Game**, puis sélectionnez **MULTI PLAYER GAMES** une fois tout le monde connecté. Les [essais en écran partagé](online.md#in-game-online-menu) ont eu lieu sur une même machine. Le jeu entre deux PC reste à confirmer.
+Tous les joueurs doivent avoir la même version et le même des deux jeux. La v0.7.0 ne joue qu’avec la v0.7.0. À trois ou quatre, réglez **PLAYERS** dans **Host Game**, puis sélectionnez **MULTI PLAYER GAMES** une fois tout le monde connecté. Les [essais en écran partagé](online.md#in-game-online-menu) ont eu lieu sur une même machine. Le jeu entre deux PC reste à confirmer.
 
 Le joueur 1 (l’hôte) communique en privé son IPv4 locale si vous êtes sur le même réseau ou son IPv4 publique si vous jouez par Internet. Dans ce dernier cas, l’hôte devra peut-être rediriger le port UDP `7845` du routeur vers son PC. `127.0.0.1` désigne votre propre ordinateur.
 
@@ -45,9 +46,9 @@ Le joueur 1 (l’hôte) communique en privé son IPv4 locale si vous êtes sur l
 
 **Rollback** est activé d’office pour les deux joueurs. Le jeu continue sans attendre l’autre PC et se corrige quand l’autre joueur fait quelque chose d’inattendu. Si l’image hésite avec un joueur éloigné, l’hôte peut passer **Input Delay** à 3 ou 4.
 
-Naviguez avec les flèches et validez avec **Entrée**. À la manette, **A** active la saisie. Choisissez le chiffre avec gauche ou droite, puis modifiez-le avec haut ou bas. **A** valide, **B** annule.
+Utilisez la souris, ou naviguez avec les flèches et validez avec **Entrée**. À la manette, **A** active la saisie. Choisissez le chiffre avec gauche ou droite, puis modifiez-le avec haut ou bas. **A** valide, **B** annule.
 
-En ligne, la VMU est désactivée. L’hôte choisit **Yes** pour continuer **sans sauvegarder** (gauche, puis `J` ou **A**), puis **2 PLAYER GAMES → Battle Versus** et l’arène. Chacun choisit son pilote. Le joueur 1 joue à gauche et le joueur 2 à droite.
+En ligne, la VMU est désactivée. L’hôte choisit **Yes** pour continuer **sans sauvegarder** (gauche, puis `J` ou **A**), puis **2 PLAYER GAMES → Battle Versus** et l’arène. Chacun choisit son pilote et voit sa propre vue sur tout l’écran.
 
 ### Autre méthode en ligne de commande
 
@@ -62,7 +63,7 @@ Une fois connectés, suivez les mêmes étapes pour lancer la partie.
 
 ## Commandes et mises à jour
 
-Utilisez les flèches pour conduire, le clic gauche pour le laser et le clic droit pour l’arme ramassée. **F10** libère la souris. Le dossier du jeu contient vos [commandes](controls.md) dans `controls.txt` et vos sauvegardes VMU dans `saves/`.
+Utilisez les flèches pour conduire, le clic gauche pour le laser et le clic droit pour l’arme ramassée. Pour les changer, choisissez **Controls** dans **OpenDemolition-Setup**. Le dossier du jeu contient vos [commandes](controls.md) dans `controls.txt` et vos sauvegardes VMU dans `saves/`.
 
 Hors ligne, **F5** enregistre la partie au prochain point compatible et **F9** recharge `states/quick-native.state`. Pour garder votre progression lors d’une mise à jour, sauvegardez sur la VMU depuis le menu du jeu.
 

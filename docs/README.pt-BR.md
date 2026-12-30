@@ -6,11 +6,11 @@ Para jogar **Star Wars: Demolition** você só precisa de uma imagem CHD ou GDI 
 
 ## Download
 
-| Seu sistema | OpenDemolition v0.6.0 |
+| Seu sistema | OpenDemolition v0.7.0 |
 | --- | --- |
-| **Windows** 10 ou 11 de 64 bits | **[OpenDemolition-v0.6.0-windows-x64.zip](https://github.com/CodaLilitari/OpenDemolition/releases/download/v0.6.0/OpenDemolition-v0.6.0-windows-x64.zip)** |
-| **Linux** de 64 bits, de 2022 em diante (Ubuntu 22.04 ou mais recente) | **[OpenDemolition-v0.6.0-linux-x64.tar.gz](https://github.com/CodaLilitari/OpenDemolition/releases/download/v0.6.0/OpenDemolition-v0.6.0-linux-x64.tar.gz)** |
-| **macOS** 11 ou mais recente, com chip da Apple ou Intel (ninguém jogou nele ainda) | **[OpenDemolition-v0.6.0-macos-universal.tar.gz](https://github.com/CodaLilitari/OpenDemolition/releases/download/v0.6.0/OpenDemolition-v0.6.0-macos-universal.tar.gz)** |
+| **Windows** 10 ou 11 de 64 bits | **[OpenDemolition-v0.7.0-windows-x64.zip](https://github.com/CodaLilitari/OpenDemolition/releases/download/v0.7.0/OpenDemolition-v0.7.0-windows-x64.zip)** |
+| **Linux** de 64 bits, de 2022 em diante (Ubuntu 22.04 ou mais recente) | **[OpenDemolition-v0.7.0-linux-x64.tar.gz](https://github.com/CodaLilitari/OpenDemolition/releases/download/v0.7.0/OpenDemolition-v0.7.0-linux-x64.tar.gz)** |
+| **macOS** 11 ou mais recente, com chip da Apple ou Intel (ninguém jogou nele ainda) | **[OpenDemolition-v0.7.0-macos-universal.tar.gz](https://github.com/CodaLilitari/OpenDemolition/releases/download/v0.7.0/OpenDemolition-v0.7.0-macos-universal.tar.gz)** |
 
 ## Primeira vez
 
@@ -23,19 +23,20 @@ Para jogar **Star Wars: Demolition** você só precisa de uma imagem CHD ou GDI 
 
 Depois disso, o **OpenDemolition** abre o jogo direto. Para voltar a essa janela, abra o **OpenDemolition-Setup**. Em **Enhancements** você ativa separadamente as melhorias de imagem, som e vídeo e escolhe um pacote de texturas.
 
-**Você tem uma versão compilada no seu computador (v0.5.0 ou anterior)?** A nova oferece copiar seu progresso salvo na primeira vez que você clica em **Play**. Também dá para continuar como antes: `Setup.pyw → Check now → Install & play`. Para [compilar o jogo você mesmo](play.md#build-it-yourself), use o [ZIP com o código-fonte](https://github.com/CodaLilitari/OpenDemolition/releases/download/v0.6.0/OpenDemolition-v0.6.0-source.zip).
+**Você tem uma versão compilada no seu computador (v0.5.0 ou anterior)?** A nova oferece copiar seu progresso salvo na primeira vez que você clica em **Play**. Também dá para continuar como antes: `Setup.pyw → Check now → Install & play`. Para [compilar o jogo você mesmo](play.md#build-it-yourself), use o [ZIP com o código-fonte](https://github.com/CodaLilitari/OpenDemolition/releases/download/v0.7.0/OpenDemolition-v0.7.0-source.zip).
 
 **Android.** Há um [APK de teste (ARM64)](https://github.com/CodaLilitari/OpenDemolition/releases/download/v0.5.0-android-preview.1/OpenDemolition-android-arm64-debug.apk), só para jogar offline, para Android 9 ou posterior com OpenGL ES 3.0. Ainda faltam os testes em celulares e tablets. [Guia de instalação em inglês](https://github.com/CodaLilitari/OpenDemolition/releases/tag/v0.5.0-android-preview.1)
 
-## Novidades da v0.6.0
+## Novidades da v0.7.0
 
-- **Widescreen.** Escolha **Widescreen** em **Picture** e você vê mais da arena dos dois lados, com um a quatro jogadores. Nada fica esticado, e online cada um escolhe o seu.
-- **Vibração.** O controle vibra quando seu veículo é atingido. Para desligar, vá a **OPTIONS → CONTROLLERS** no menu do jogo. Ninguém testou ainda com um controle de verdade, então [conte para a gente](https://github.com/CodaLilitari/OpenDemolition/issues) como ficou.
-- **Dois jogos para escolher.** Em **Game**, além da versão nativa (**Native port**), há o jogo recompilado (**Recompiled**): o programa do seu próprio disco, traduzido para o seu computador cada vez que abre. A imagem dele é sempre 4:3. [Detalhes em inglês](play.md#the-recompiled-game)
+- **Sua própria visão online.** Jogando online, você vê a sua própria visão na tela inteira e ouve o que está ao seu redor. **F8** mostra as visões de todos. Quem divide o mesmo computador continua com a tela dividida.
+- **Escolha seus controles.** **Controls**, na janela inicial, agora abre uma página: clique em um campo e aperte a tecla, o botão do mouse ou o botão do controle que você quer ali. Funciona até com o jogo aberto. [Detalhes em inglês](controls.md#changing-them)
+- **Os menus com o mouse.** Aponte para escolher e clique para aceitar, no jogo todo. O botão direito volta, e os nomes são digitados no teclado. **Esc** pausa a partida e, nos menus, volta. Só fecha o jogo na tela de título e no menu principal.
+- **Mais rápido que o console.** 60 quadros por segundo também com três ou quatro jogadores, e uns três segundos dos menus até a arena, em vez de nove ou mais.
 
 ## Como jogar online com um amigo
 
-Todos precisam usar a mesma versão e o mesmo dos dois jogos. A v0.6.0 só se conecta à v0.6.0. Para três ou quatro participantes, ajuste **PLAYERS** em **Host Game** e selecione **MULTI PLAYER GAMES** depois que todos entrarem. Os [testes em tela dividida](online.md#in-game-online-menu) usaram uma única máquina. Ainda falta testar uma partida entre computadores diferentes.
+Todos precisam usar a mesma versão e o mesmo dos dois jogos. A v0.7.0 só se conecta à v0.7.0. Para três ou quatro participantes, ajuste **PLAYERS** em **Host Game** e selecione **MULTI PLAYER GAMES** depois que todos entrarem. Os [testes em tela dividida](online.md#in-game-online-menu) usaram uma única máquina. Ainda falta testar uma partida entre computadores diferentes.
 
 P1 compartilha o endereço em particular. Na mesma rede, usem o IPv4 local de P1. Pela internet, usem o IPv4 público de P1. Nesse caso, talvez P1 precise encaminhar a porta UDP `7845` do roteador para o próprio computador. `127.0.0.1` aponta para a própria máquina.
 
@@ -45,9 +46,9 @@ P1 compartilha o endereço em particular. Na mesma rede, usem o IPv4 local de P1
 
 **Rollback** já vem ativado para os dois. O jogo segue sem esperar pelo outro computador e se corrige quando o outro jogador faz algo inesperado. Se a imagem engasgar ao jogar com alguém distante, P1 pode aumentar **Input Delay** para 3 ou 4.
 
-Navegue com as setas e confirme com **Enter**. No controle, aperte **A** para editar. Escolha o dígito com esquerda ou direita e altere o valor com cima ou baixo. **A** confirma e **B** cancela.
+Use o mouse, ou navegue com as setas e confirme com **Enter**. No controle, aperte **A** para editar. Escolha o dígito com esquerda ou direita e altere o valor com cima ou baixo. **A** confirma e **B** cancela.
 
-A VMU fica desativada online. P1 escolhe **Yes** para continuar **sem salvar** (esquerda e depois `J` ou **A**), depois **2 PLAYER GAMES → Battle Versus** e a arena. Cada um escolhe seu piloto. P1 joga à esquerda e P2 à direita.
+A VMU fica desativada online. P1 escolhe **Yes** para continuar **sem salvar** (esquerda e depois `J` ou **A**), depois **2 PLAYER GAMES → Battle Versus** e a arena. Cada um escolhe seu piloto e vê a sua própria visão na tela inteira.
 
 ### Alternativa pela linha de comando
 
@@ -62,7 +63,7 @@ Depois de se conectarem, sigam os mesmos passos para iniciar a partida.
 
 ## Controles e atualizações
 
-Use **WASD** para dirigir e o mouse para virar. O botão esquerdo dispara o laser e o direito usa a arma coletada. **Enter** pausa. Para [personalizar os controles](controls.md), clique em **Controls** no **OpenDemolition-Setup**.
+Use **WASD** para dirigir e o mouse para virar. O botão esquerdo dispara o laser e o direito usa a arma coletada. **Esc** ou **Enter** pausa. Para [personalizar os controles](controls.md), clique em **Controls** no **OpenDemolition-Setup**.
 
 No modo offline, **F5** salva a partida no próximo ponto compatível e **F9** carrega `states/quick-native.state`. Para manter o progresso entre versões, salve na VMU pelo menu do jogo.
 

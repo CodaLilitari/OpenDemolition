@@ -2,9 +2,9 @@
 
 [Host and join in the game](../README.md#play-online) · [Español](README.es.md) · [Português do Brasil](README.pt-BR.md) · [Français](README.fr.md)
 
-**Use the same version on every computer.** The game, the program and the port's revision are compared before a match starts, and v0.6.0 plays with v0.6.0 only. It does not matter which system it runs on, or whether it was downloaded or built. Earlier test results below describe the versions named in those tests.
+**Use the same version on every computer.** The game, the program and the port's revision are compared before a match starts, and v0.7.0 plays with v0.7.0 only. It does not matter which system it runs on, or whether it was downloaded or built. Earlier test results below describe the versions named in those tests.
 
-Two to four players share a match, each on their own computer. On main, after v0.6.0, everybody has [the whole screen for their own view](#your-own-view). In v0.6.0 and before, all of them see the same split screen. Each computer runs the game from its own US V1.001 image and sends controller input to the others. OpenDemolition supports direct connections from v0.3.0 on. There is no public room browser.
+Two to four players share a match, each on their own computer. Everybody has [the whole screen for their own view](#your-own-view). Up to v0.6.0 all of them saw the same split screen. Each computer runs the game from its own US V1.001 image and sends controller input to the others. OpenDemolition supports direct connections from v0.3.0 on. There is no public room browser.
 
 ![The Windows host's split screen on Tatooine, with Boba Fett on the right](screenshots/online-windows.jpg)
 
@@ -44,7 +44,7 @@ The [game-specific menu hooks](../native/swd_online.c) use the disc's own label 
 
 ## Your own view
 
-*On main, after v0.6.0.* Whoever plays online has a screen of their own, so it shows [their own view](../port/own_view.h), as in a match for one. The camera is as near as there, you hear what is around your own vehicle, and the picture flashes when something bursts beside you.
+*Since v0.7.0.* Whoever plays online has a screen of their own, so it shows [their own view](../port/own_view.h), as in a match for one. The camera is as near as there, you hear what is around your own vehicle, and the picture flashes when something bursts beside you.
 
 ![One match on four computers: what each of the four players sees](screenshots/online-own-views.jpg)
 
@@ -157,7 +157,7 @@ Player two runs the same with `--join HOST_ADDRESS:7845` in place of `--host 784
 ### Connection and game settings
 
 - The host chooses the input delay. At 60 frames per second, four frames are about 67 ms. The guest receives the setting automatically.
-- Match the game options, including `SWD_INSTANT_FILES` on custom builds. The [newest controller reading](controls.md#the-game-acts-on-old-readings) needs no matching: the players agree on it as they connect. The same goes for [60 pictures a second and shorter loading](play.md#faster-than-the-console), on main after v0.6.0. The network code compares the two game states every 30 frames.
+- Match the game options, including `SWD_INSTANT_FILES` on custom builds. The [newest controller reading](controls.md#the-game-acts-on-old-readings) needs no matching: the players agree on it as they connect. The same goes for [60 pictures a second and shorter loading](play.md#faster-than-the-console). The network code compares the two game states every 30 frames.
 - **Saves are offline only.** The player ignores the launcher's saved `--memory` option during online play. Leave `options.txt` in place. Explicit `--memory` and `--load-state` flags are rejected online. F9 is disabled. F5 still saves a state.
 - **Each player's own:** the window and its scale, full screen, the controls and their bindings, texture packs, the music files, sound on or off. None of these reaches the game. The frames the game reads back are drawn again on the CPU from the game's own video memory, the same at any scale and with any pack ([Katana's renderer notes](https://github.com/CodaLilitari/katana-recomp/blob/main/docs/play.md#the-gpu-renderer)), and the game sees only the disc drive's state, not the music. Checked on Linux with the drive into the Desert, 4,699 frames: the same fingerprints with and without the music files, and the same game fingerprint at every frame in real time with sound playing (SDL's dummy device, music included) as faster than real time with none. Only the host's fingerprint differs there, which holds what the mixer has played and is never compared online.
 

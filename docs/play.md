@@ -1,6 +1,6 @@
 # Play it in a window
 
-**[Download v0.6.0](../README.md#start-playing)** for Windows, Linux or macOS, or [build it yourself](#build-it-yourself). Both have the same [native C player](native.md).
+**[Download v0.7.0](../README.md#start-playing)** for Windows, Linux or macOS, or [build it yourself](#build-it-yourself). Both have the same [native C player](native.md).
 
 [Latest release](https://github.com/CodaLilitari/OpenDemolition/releases/latest) · [Controls](controls.md) · [Online play](../README.md#play-online) · [Saves](saves.md) · [Updates](#updates) · [Enhancements](#optional-enhancements)
 
@@ -25,7 +25,7 @@ Unpack the whole of it into a folder that you can write to. On Windows that mean
 - **Picture** is 4:3, as on the console, or [widescreen](#widescreen), which fills whatever window or screen it has.
 - **Enhancements** has the [HD options](#optional-enhancements), all of them off to begin with.
 - **Game** is the [native port](native.md) or the [recompiled](#the-recompiled-game) one.
-- **Controls** has [a page](screenshots/start-controls.png) for keys, mouse and gamepad, where you [change them](controls.md#changing-them), on main after v0.6.0. In v0.6.0 it opens `controls.txt` in an editor.
+- **Controls** has [a page](screenshots/start-controls.png) for keys, mouse and gamepad, where you [change them](controls.md#changing-them).
 - **Game folder** opens the folder with the saves. **Look for updates** opens the release page in your browser. The program itself connects to nothing, except for [online play](online.md).
 
 Tab and the arrow keys go from one thing to the next, Enter chooses, and a gamepad does the same with its D-pad and A.
@@ -66,7 +66,7 @@ python3 -B tools/swd_package.py --sdl SDL3-3.4.22 --cc x86_64-w64-mingw32-gcc --
 
 ## Build it yourself
 
-**[The source ZIP](https://github.com/CodaLilitari/OpenDemolition/releases/download/v0.6.0/OpenDemolition-v0.6.0-source.zip)** has the source, the pinned Katana toolkit and a setup window that builds the player on your computer. Older versions [update themselves](#updates) with it.
+**[The source ZIP](https://github.com/CodaLilitari/OpenDemolition/releases/download/v0.7.0/OpenDemolition-v0.7.0-source.zip)** has the source, the pinned Katana toolkit and a setup window that builds the player on your computer. Older versions [update themselves](#updates) with it.
 
 ## One-time setup
 
@@ -127,7 +127,7 @@ The default data folder is `%LOCALAPPDATA%\OpenDemolition` on Windows or `$XDG_D
 
 Choose **Widescreen** under **Picture** in the start window (since v0.6.0). In a match you see more of the arena at the left and at the right, as if the console's picture went on there. Nothing is stretched or cut off at the top. The picture takes the shape of your window or screen, up to four times as wide as high, and follows when you change that. What lies over the arena, the radar and the weapon, moves out with the edges as far as on a 16:9 screen, so that it stays in sight on a wider one.
 
-With two to four players on one screen each view gets wider. Online each player chooses their own, for [their own view](online.md#your-own-view) on main after v0.6.0: a match is the same with 4:3 on one PC and 16:9 on the other. F5 and F9 work across both, too.
+With two to four players on one screen each view gets wider. Online each player chooses their own, for [their own view](online.md#your-own-view): a match is the same with 4:3 on one PC and 16:9 on the other. F5 and F9 work across both, too.
 
 | [![Yavin 4 in 16:9](screenshots/yavin4-wide.jpg)](screenshots/yavin4-wide.jpg) | [![Four players on Hoth in 16:9](screenshots/four-players-wide.jpg)](screenshots/four-players-wide.jpg) |
 | --- | --- |
@@ -145,7 +145,7 @@ One of the original's mistakes is put right in this picture. With several views 
 
 ## Faster than the console
 
-*On main, after v0.6.0.* A PC has time that the console did not have. In three places a player gets something of it:
+*Since v0.7.0.* A PC has time that the console did not have. In three places a player gets something of it:
 
 | | As the game had it | Now | The old way |
 | --- | --- | --- | --- |
@@ -167,7 +167,7 @@ OpenDemolition began as a recompilation: the Dreamcast program itself, turned in
 | --- | --- | --- |
 | What plays | The game as C source, [`port/`](../port/) | The program on your disc, translated |
 | Widescreen | yes | no, the picture is 4:3 as on the console |
-| [60 pictures a second in every match, shorter loading](#faster-than-the-console) | yes, on main after v0.6.0 | no |
+| [60 pictures a second in every match, shorter loading](#faster-than-the-console) | yes | no |
 | Online menu, newest reading of the controls, vibration, enhancements, saves | yes | yes |
 | F5 and F9 | `quick-native.state` | `quick.state` |
 | Online | with others who play the port | with others who play the recompiled one |
@@ -275,7 +275,7 @@ The [updater](../tools/swd_release.py) reads the latest stable release and nothi
 ```sh
 git archive --output=../release/game.tar HEAD
 git -C katana-recomp archive --output=../../release/katana.tar HEAD
-python -B tools/swd_bundle.py ../release/game.tar ../release/katana.tar ../release/OpenDemolition-v0.6.0-source.zip
+python -B tools/swd_bundle.py ../release/game.tar ../release/katana.tar ../release/OpenDemolition-v0.7.0-source.zip
 ```
 
 The ZIP must match `VERSION.txt`. Older installers call the bundle's `katana-recomp/tools/play.py` with the arguments of their release. The ZIP places [a compatibility script](../tools/swd_bundle_play.py) there and preserves the original as `katana_play.py`. For recognized installer commands the adapter supplies the [native libraries](../native/player.csv), [game routines](../port/), [entry point](../native/swd_program.c) and their callback tables. On upgrades from older releases it selects `--standalone`, removes obsolete boot, wait and timing arguments and uses the same single compiler worker as Setup. It leaves current standalone commands and custom override sets alone. The separate reference builder uses a different player name and keeps its boot input. [Bundle tests](../tests/test_swd_bundle.py) cover the older installers. GitHub's automatic source archives omit the toolkit.
@@ -337,9 +337,9 @@ With `--bindings play/controls.txt`:
 | Drive | W A S D or the arrow keys; the mouse steers | D-pad or left stick; A accelerates, X brakes |
 | Fire the laser, the weapon | Left and right mouse buttons (or Left Ctrl, Left Shift) | Right and left triggers |
 | Choose a target, look behind | Mouse wheel (or F), R | B, Y |
-| Menus | [Point and click](controls.md#the-menus), on main after v0.6.0; or W A S D, Space to accept, Enter for Start | D-pad, A, Start |
+| Menus | [Point and click](controls.md#the-menus), or W A S D, Space to accept, Enter for Start | D-pad, A, Start |
 
-Esc pauses a match, goes back in the menus and quits from the first page (it quits from anywhere in v0.6.0 and in the recompiled game), F8 changes between your own view and the split screen online, F10 lets go of the mouse, F11 is full screen, F12 saves the frame and Tab held runs fast. [controls.md](controls.md) has the whole layout, what the game does with each control and the measurements behind the mouse's steering. Every gamepad connected plays, and the window holds the mouse during a match.
+Esc pauses a match, goes back in the menus and quits from the first page (in the recompiled game it quits from anywhere), F8 changes between your own view and the split screen online, F10 lets go of the mouse, F11 is full screen, F12 saves the frame and Tab held runs fast. [controls.md](controls.md) has the whole layout, what the game does with each control and the measurements behind the mouse's steering. Every gamepad connected plays, and the window holds the mouse during a match.
 
 **Checked on 15 December 2026, on Linux.** The play build on the native file library (`SWD_INSTANT_FILES=1`, the baseline's seed) was run twice to frame 4,420 without a display:
 

@@ -43,6 +43,8 @@ These four were compared again after that, with `retry`, `menu1`, `battle1`, `ve
 
 On 30 December 2026, **the sources of v0.6.0**, again with everything in the table: all 97 runs, 684,755 frames and 657,790 pictures, all the same. Three runs are new since then, and have a [motor](controls.md#vibration) in every controller.
 
+The same day, **the sources of v0.7.0**: the same 97 runs, and again all the same in every frame and every picture. What makes the port [faster than the console](play.md#faster-than-the-console) is left out for that, and so is everything that only the window shows, a player's [own view](online.md#your-own-view) and what the [mouse](controls.md#the-menus) can point at.
+
 **Controllers that are really pulled out** were tried as well, with a change to Katana's model of them that is not in the repository: four runs, two in the menus and two in the middle of a match, in which the first or the second player's was gone for between one and 350 blanks. The game took it as the original does. Only 21 blanks after one is plugged in again the library misses it for a single blank, as if everything had been let go, and the C does not. That changed one of 6,739 pictures in one match and one of 6,876 in the other.
 
 ### The background

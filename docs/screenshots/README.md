@@ -16,7 +16,7 @@ The front end at `0x8C069020` uses title index 24 and a last row of 6 for the ma
 
 ## The start window
 
-| [Start window](start.png), v0.6.0 | [Enhancements](start-enhancements.png), v0.6.0 | [Controls](start-controls.png), after v0.6.0 |
+| [Start window](start.png) | [Enhancements](start-enhancements.png) | [Controls](start-controls.png), since v0.7.0 |
 | --- | --- | --- |
 | [![Disc image, render scale, picture, display mode, enhancements, game and Play](start.png)](start.png) | [![Seven options, four of them on](start-enhancements.png)](start-enhancements.png) | [![Twelve actions with two keys, the mouse and the gamepad](start-controls.png)](start-controls.png) |
 

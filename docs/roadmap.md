@@ -1,6 +1,6 @@
 # OpenDemolition roadmap
 
-[OpenDemolition v0.6.0](https://github.com/CodaLilitari/OpenDemolition/releases/tag/v0.6.0) is the [native C source port](native.md) as a [download that is ready to play](play.md#the-downloads), for Windows, Linux and macOS. The user’s disc supplies the data. The [recompiled reference](play.md#recompiled-reference) is a separate, optional build.
+[OpenDemolition v0.7.0](https://github.com/CodaLilitari/OpenDemolition/releases/tag/v0.7.0) is the [native C source port](native.md) as a [download that is ready to play](play.md#the-downloads), for Windows, Linux and macOS. The user’s disc supplies the data. The [recompiled reference](play.md#recompiled-reference) is a separate, optional build.
 
 **How we got here.** The first builds used [Katana](https://github.com/CodaLilitari/katana-recomp) to recompile the Dreamcast executable. Those builds gave us a way to compare each replacement as the game and its libraries moved to C. The [current build](native.md#what-runs) uses Katana’s native services. The following milestones retain the history of the earlier builds.
 
@@ -83,8 +83,8 @@
 
 - [x] [Keyboard, mouse and gamepad](controls.md): a layout for this game (`play/controls.txt`), rebinding by file, every gamepad connected, the mouse steering with the game's steering curve undone; staged keys and mouse reach the game exactly as a controller script does. Nobody has played with it yet
 - [x] Measure what each control does, how the game steers, and how old the controller readings are that it acts on ([controls.md](controls.md#steering))
-- [x] [A page to change them](controls.md#changing-them) in the start window: keys, mouse buttons, wheel and gamepad, mouse steering, vibration, who plays on this computer. It works while the game runs, too (30 December, on main)
-- [x] [The menus with a mouse](controls.md#the-menus): point, click, wheel, right button to go back; Esc pauses and goes back instead of quitting; names are written with the keyboard (30 December, on main)
+- [x] [A page to change them](controls.md#changing-them) in the start window: keys, mouse buttons, wheel and gamepad, mouse steering, vibration, who plays on this computer. It works while the game runs, too (v0.7.0)
+- [x] [The menus with a mouse](controls.md#the-menus): point, click, wheel, right button to go back; Esc pauses and goes back instead of quitting; names are written with the keyboard (v0.7.0)
 - [ ] The same page for a player that was built with Setup.pyw
 - [ ] Hands on it: whether the layout and the mouse's settings feel right, on Windows, with a real gamepad
 - [x] [Two players](controls.md#two-players), split screen: a second controller in port B (Katana 2af2a47), the keyboard and a gamepad, checked end to end on Tatooine
@@ -93,10 +93,10 @@
 - [ ] Whether the vibration feels right on a real gamepad
 - [x] Offer 1× to 4× rendering, [antialiasing, final picture filtering and HD cinematics](play.md#optional-enhancements).
 - [x] [Widescreen](play.md#widescreen): more of an arena at both sides, the display at the edges, for windows of any shape, online each player their own (v0.6.0)
-- [x] [60 pictures a second in every match](play.md#faster-than-the-console). The console had 30 with three or four players, and with two views one above the other (30 December, on main)
+- [x] [60 pictures a second in every match](play.md#faster-than-the-console). The console had 30 with three or four players, and with two views one above the other (v0.7.0)
 - [ ] More than 60 pictures a second, for displays that show more
 - [ ] Improve frame pacing on slower devices.
-- [x] [Shorter loading](play.md#faster-than-the-console): from the menus to an arena in 3 seconds instead of 8.5 to 11 (30 December, on main). The game is notorious for long loads on the console
+- [x] [Shorter loading](play.md#faster-than-the-console): from the menus to an arena in 3 seconds instead of 8.5 to 11 (v0.7.0). The game is notorious for long loads on the console
 
 ## Phase 4: HD texture packs
 
@@ -121,7 +121,7 @@
 - [x] Rollback from that menu, on for both players to begin with, over lines that also lose packets, and against v0.3.x (v0.4.0)
 - [x] The same at full speed on a Windows PC, in a player that setup built there, frame for frame as on Linux; and [steadier pictures](online.md#what-has-been-tested) when both players steer (22 December)
 - [ ] A match between two PCs over the internet, with Andrei
-- [x] Online, each player sees only [their own view](online.md#your-own-view), on the whole screen, and hears what is around them. Players who share a computer [keep the split screen](#phase-3-quality-of-life), as Andrei wishes (30 December, on main)
+- [x] Online, each player sees only [their own view](online.md#your-own-view), on the whole screen, and hears what is around them. Players who share a computer [keep the split screen](#phase-3-quality-of-life), as Andrei wishes (v0.7.0)
 - [ ] A lobby and relay: OpenMKGold has the server and Katana the player's side of the relay; this game's menu has neither yet
 
 ## End state: a true port

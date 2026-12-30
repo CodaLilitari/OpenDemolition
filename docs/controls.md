@@ -18,7 +18,7 @@ The mouse steers and its buttons fire, and in the menus you [point and click](#t
 | Move through the menus | The mouse, W A S D or the arrow keys | D-pad or stick |
 | Pause | Esc or Enter | Start |
 
-The window's own keys are the same everywhere: F10 lets go of the mouse or takes it again, F11 is full screen, F12 saves the frame, and holding Tab runs fast. F8 changes between your own view and the split screen when you [play online](online.md#your-own-view), on main after v0.6.0, unless your `controls.txt` uses that key.
+The window's own keys are the same everywhere: F10 lets go of the mouse or takes it again, F11 is full screen, F12 saves the frame, and holding Tab runs fast. F8 changes between your own view and the split screen when you [play online](online.md#your-own-view), unless your `controls.txt` uses that key.
 
 - **Every gamepad connected plays.** It does not matter which one the system lists first, and one can be plugged in after the game has started.
 - **The mouse is held by the window** in a match, because it steers. In the menus, the pause menu included, there is an arrow. F10 gives the pointer back at any time.
@@ -26,7 +26,7 @@ The window's own keys are the same everywhere: F10 lets go of the mouse or takes
 
 ## The menus
 
-*On main, after v0.6.0.* The game's menus were made for a pad. With a mouse you use them as you would expect on a PC:
+*Since v0.7.0.* The game's menus were made for a pad. With a mouse you use them as you would expect on a PC:
 
 - **Point at something to choose it, and click to take it.** This goes for every line, for the answers in a window, for the vehicles in the tournament chart, and for `accept` and `back` at the bottom of a page.
 - **What can be changed** goes back when you click on its left half and on when you click on its right: options, opponents, bets, the music in the pause menu. A volume changes for as long as you hold the button. An arena and a vehicle fill the page. There the left and the right part go to the next one, and a click in the middle takes the one that you see.
@@ -39,11 +39,11 @@ The arrow goes away when it has not moved for three seconds.
 
 **It presses the controller's buttons for you**, one after the other. When you point at the fifth line it goes down four times, as you would with a pad. So the game itself does nothing that it did not do before, and it works online whatever the others play with. [`pointer.h`](../port/pointer.h) has the idea. Only the letters of a name do not go that way, but nobody is online when a profile is made. For a passcode online, use the arrow keys.
 
-**In v0.6.0 and in [the recompiled game](play.md#the-recompiled-game)** the mouse is held in the menus as well, and Esc quits from anywhere. Only the pages of [Online](online.md#in-game-online-menu) can be pointed at in both games. A flick of the mouse of about 120 counts goes left or right there, because it moves the stick, which the menus take for the direction pad.
+**In [the recompiled game](play.md#the-recompiled-game)** the mouse is held in the menus as well, and Esc quits from anywhere. Only the pages of [Online](online.md#in-game-online-menu) can be pointed at in both games. A flick of the mouse of about 120 counts goes left or right there, because it moves the stick, which the menus take for the direction pad.
 
 ## Changing them
 
-*On main, after v0.6.0.* Choose **Controls** in [the start window](play.md#the-start-window), **OpenDemolition-Setup**.
+*Since v0.7.0.* Choose **Controls** in [the start window](play.md#the-start-window), **OpenDemolition-Setup**.
 
 [![The page for the controls: twelve actions with a field each for two keys, the mouse and the gamepad, then mouse steering, vibration and who plays here](screenshots/start-controls.png)](screenshots/start-controls.png)
 
@@ -172,7 +172,7 @@ In the [in-game Online menu](online.md#in-game-online-menu), use the D-pad, left
 
 **Playing on two PCs?** Follow the [online instructions](../README.md#play-online). The network session assigns Player 2 automatically. These settings are for sharing one computer.
 
-To make **2 PLAYER GAMES** available locally, choose **Controls** in the start window and say under **Players here** who plays, then start the game again (on main, after v0.6.0). In v0.6.0, and in a player that you built yourself, close the game and remove the `#` before `players = 2` near the end of the active `controls.txt`. For two gamepads, also add `pads = A B` on its own line. Save the file and start the game again.
+To make **2 PLAYER GAMES** available locally, choose **Controls** in the start window and say under **Players here** who plays, then start the game again. In a player that you built yourself, close the game and remove the `#` before `players = 2` near the end of the active `controls.txt`. For two gamepads, also add `pads = A B` on its own line. Save the file and start the game again.
 
 | In `controls.txt` | Player 1 | Player 2 |
 | --- | --- | --- |
@@ -192,7 +192,7 @@ Check `last-run.log` in the player folder for each gamepad's assigned port, for 
 | `players = 4` | the keyboard and mouse | the first gamepad | the second | the third |
 | `players = 4` and `pads = A B C D` | the first gamepad, and the keyboard and mouse | the second gamepad | the third | the fourth |
 
-The screen is cut into four. With three players the last quarter has a picture with the game's name. The console draws such a match at 30 pictures a second, because every one is drawn in two halves, and two views one above the other as well. So do v0.6.0 and older. On main, after v0.6.0, there are 60. [Online](online.md#in-game-online-menu), a match for three or four is set up by its host with **PLAYERS**. There everybody sees [their own view](online.md#your-own-view) on main, after v0.6.0, and all four views before that.
+The screen is cut into four. With three players the last quarter has a picture with the game's name. The console draws such a match at 30 pictures a second, because every one is drawn in two halves, and two views one above the other as well. Since v0.7.0 there are 60. [Online](online.md#in-game-online-menu), a match for three or four is set up by its host with **PLAYERS**. There everybody sees [their own view](online.md#your-own-view).
 
 Builds up to v0.4.0 cannot do it: the game never asked for the fourth controller, and each picture showed one half of the screen only ([why](https://github.com/CodaLilitari/katana-recomp/blob/main/docs/maple.md#the-fourth-controller)).
 

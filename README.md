@@ -10,13 +10,13 @@ Play with the original graphics and sound or turn on [HD enhancements](docs/play
 
 ## Start playing
 
-| Your system | Download v0.6.0 |
+| Your system | Download v0.7.0 |
 | --- | --- |
-| **Windows** 10 or 11, 64-bit | **[OpenDemolition-v0.6.0-windows-x64.zip](https://github.com/CodaLilitari/OpenDemolition/releases/download/v0.6.0/OpenDemolition-v0.6.0-windows-x64.zip)** |
-| **Linux**, 64-bit, from 2022 on (Ubuntu 22.04 or newer) | **[OpenDemolition-v0.6.0-linux-x64.tar.gz](https://github.com/CodaLilitari/OpenDemolition/releases/download/v0.6.0/OpenDemolition-v0.6.0-linux-x64.tar.gz)** |
-| **macOS** 11 or later, Apple chip or Intel | **[OpenDemolition-v0.6.0-macos-universal.tar.gz](https://github.com/CodaLilitari/OpenDemolition/releases/download/v0.6.0/OpenDemolition-v0.6.0-macos-universal.tar.gz)**, not played by anybody yet |
+| **Windows** 10 or 11, 64-bit | **[OpenDemolition-v0.7.0-windows-x64.zip](https://github.com/CodaLilitari/OpenDemolition/releases/download/v0.7.0/OpenDemolition-v0.7.0-windows-x64.zip)** |
+| **Linux**, 64-bit, from 2022 on (Ubuntu 22.04 or newer) | **[OpenDemolition-v0.7.0-linux-x64.tar.gz](https://github.com/CodaLilitari/OpenDemolition/releases/download/v0.7.0/OpenDemolition-v0.7.0-linux-x64.tar.gz)** |
+| **macOS** 11 or later, Apple chip or Intel | **[OpenDemolition-v0.7.0-macos-universal.tar.gz](https://github.com/CodaLilitari/OpenDemolition/releases/download/v0.7.0/OpenDemolition-v0.7.0-macos-universal.tar.gz)**, not played by anybody yet |
 
-You need your own **US V1.001** Dreamcast disc as a `.chd` or `.gdi` image, and nothing else: no Python, no compiler. [SHA-256](https://github.com/CodaLilitari/OpenDemolition/releases/download/v0.6.0/SHA256SUMS.txt) · [Latest stable release](https://github.com/CodaLilitari/OpenDemolition/releases/latest)
+You need your own **US V1.001** Dreamcast disc as a `.chd` or `.gdi` image, and nothing else: no Python, no compiler. [SHA-256](https://github.com/CodaLilitari/OpenDemolition/releases/download/v0.7.0/SHA256SUMS.txt) · [Latest stable release](https://github.com/CodaLilitari/OpenDemolition/releases/latest)
 
 1. **Unpack** the whole download into a folder of your own, in Documents for example. The game keeps its saves there.
 2. Open **OpenDemolition**. Windows and macOS do not know the program and [ask first](docs/play.md#if-your-system-does-not-know-the-program).
@@ -27,17 +27,16 @@ You need your own **US V1.001** Dreamcast disc as a `.chd` or `.gdi` image, and 
 
 **Next time**, OpenDemolition starts the game right away. Open **OpenDemolition-Setup** to change the picture, the sound or the disc.
 
-### New in v0.6.0
+### New in v0.7.0
 
-- **[Widescreen](docs/play.md#widescreen).** You see more of the arena at both sides, with one to four players. Nothing is stretched, and online each player chooses their own.
-- **[Vibration](docs/controls.md#vibration).** Your gamepad shakes when your vehicle is hit. Nobody has tried that with a real gamepad yet, so please [tell us](https://github.com/CodaLilitari/OpenDemolition/issues) how it feels.
-- **[Two games to choose from](docs/play.md#the-recompiled-game).** Beside the native port there is the recompiled game now: the program on your own disc, translated for your computer as it starts.
+- **[Your own view online](docs/online.md#your-own-view).** Whoever plays online has the whole screen for their own view and hears what is around them. F8 shows the views of all. Players who share a computer keep the split screen.
+- **[Your own controls](docs/controls.md#changing-them).** The start window has a page for them: click a field and press the key, the mouse button or the gamepad button that you want there, also while the game runs.
+- **[The menus with a mouse](docs/controls.md#the-menus).** Point and click everywhere in the game. The right button goes back, and names can be typed. Esc pauses a match and goes back in the menus, instead of quitting.
+- **[Faster than the console](docs/play.md#faster-than-the-console).** 60 pictures a second with three or four players too, where the console had 30, and three seconds from the menus to an arena instead of nine or more.
 
-| 4:3 | The same moment in widescreen |
-| --- | --- |
-| [![Tatooine in 4:3](docs/screenshots/tatooine.jpg)](docs/play.md#widescreen) | [![The same on a wider picture, with more of the arena at both sides](docs/screenshots/tatooine-wide.jpg)](docs/play.md#widescreen) |
+[![One match on four computers: what each of the four players sees](docs/screenshots/online-own-views.jpg)](docs/online.md#your-own-view)
 
-See the [release notes](docs/releases/v0.6.0.md). v0.6.0 plays online with v0.6.0 only.
+See the [release notes](docs/releases/v0.7.0.md). v0.7.0 plays online with v0.7.0 only.
 
 ### Updating from an earlier version
 
@@ -48,7 +47,7 @@ Moments kept with F5 belong to the version that made them.
 
 ### Build it yourself
 
-**[OpenDemolition-v0.6.0-source.zip](https://github.com/CodaLilitari/OpenDemolition/releases/download/v0.6.0/OpenDemolition-v0.6.0-source.zip)** has the source, the pinned Katana toolkit and a setup window that builds the player on your computer, with [Python, a C compiler and SDL3](docs/play.md#build-it-yourself). GitHub's automatic source archives lack Katana.
+**[OpenDemolition-v0.7.0-source.zip](https://github.com/CodaLilitari/OpenDemolition/releases/download/v0.7.0/OpenDemolition-v0.7.0-source.zip)** has the source, the pinned Katana toolkit and a setup window that builds the player on your computer, with [Python, a C compiler and SDL3](docs/play.md#build-it-yourself). GitHub's automatic source archives lack Katana.
 
 ### Android preview
 
@@ -71,7 +70,7 @@ Select **Online** on the main menu below **Multi Player Games**. Each player nee
 1. **Player 1** shares their IPv4 address privately. On the same network, use the host's local IPv4 address. On Windows, `ipconfig` lists it under the active adapter. For different networks, see [connecting over the internet](docs/online.md#connecting-over-the-internet).
 2. **Player 1** selects **Online → Host Game**. Keep the settings as they are, then select **Host Game** to wait for Player 2.
 3. **Player 2** selects **Online → Join Game**. Type the host's IPv4 address in **Host IP**. Enter the port separately. On a controller, press A to edit digits, move left or right, change digits with up or down and press A to accept. Choose **Join Game**.
-4. The game restarts to connect. Player 1 chooses **Yes** to continue without saving, then **2 PLAYER GAMES → Battle Versus**. Each player picks a driver. In v0.6.0 both PCs show the same split screen. On main, after v0.6.0, each of you has [the whole screen](docs/online.md#your-own-view) for your own view.
+4. The game restarts to connect. Player 1 chooses **Yes** to continue without saving, then **2 PLAYER GAMES → Battle Versus**. Each player picks a driver, and has [the whole screen](docs/online.md#your-own-view) for their own view.
 
 **Rollback** is on for both players to begin with. The game goes on without waiting for the other PC and corrects itself when the other player did something it had not expected. If the picture hesitates when you play somebody far away, the host can raise **Input Delay** to 3 or 4.
 
@@ -92,9 +91,9 @@ To start from a terminal instead, run the commands below in the installed player
 | Windows PowerShell | `.\OpenDemolition.exe --host 7845 --input-delay 2 --rollback 8` | `.\OpenDemolition.exe --join 192.168.1.23:7845 --rollback 8` |
 | Linux, macOS | `./OpenDemolition --host 7845 --input-delay 2 --rollback 8` | `./OpenDemolition --join 192.168.1.23:7845 --rollback 8` |
 
-**Once connected**, Player 1 chooses **Yes** to continue **without saving** (Left, then `J` or gamepad A). Choose **2 PLAYER GAMES → Battle Versus**, an arena and a driver. Player 2 picks their driver. Where the screen is split, as in v0.6.0, Player 1 drives on the left and Player 2 on the right. Online play assigns the second controller automatically.
+**Once connected**, Player 1 chooses **Yes** to continue **without saving** (Left, then `J` or gamepad A). Choose **2 PLAYER GAMES → Battle Versus**, an arena and a driver. Player 2 picks their driver. Online play assigns the second controller automatically.
 
-[See the split screen](docs/screenshots/online-windows.jpg) · [Connection help](docs/online.md#connection-help) · [Controls](docs/controls.md)
+[Connection help](docs/online.md#connection-help) · [Controls](docs/controls.md)
 
 [Windows tests](docs/native.md#verification) ran two, three and four native players on one PC. Earlier [network tests](docs/online.md#what-has-been-tested) included simulated delay. A match across separate PCs still needs verification.
 
@@ -121,7 +120,7 @@ The [native build](docs/native.md) links the [game](port/), [library replacement
 - **Widescreen.** You see [more of the arena](docs/play.md#widescreen) at both sides of a wide window or screen, with one to four players. Nothing is stretched, and online each player chooses their own.
 - **The original, too.** The start window also offers the [recompiled game](docs/play.md#the-recompiled-game): the program on your own disc, translated for your computer as it starts. Nothing of it is in the download.
 - **Sound.** The [mixer](docs/sound.md) combines effects, voices, film soundtracks and music from your own disc. Choose the original 44.1 kHz mix or the [optional 48 kHz mode](docs/sound.md#optional-hd-audio).
-- **Controls.** A keyboard and mouse layout made for this game, and any gamepad. The mouse steers and its buttons fire. On main, after v0.6.0, you [point and click in the menus](docs/controls.md#the-menus), and the start window has [a page to change every key and button](docs/controls.md#changing-them), also while the game runs. The game always acts on the [newest reading](docs/controls.md#the-game-acts-on-old-readings); its own reader could be four frames behind. Typed keys and mouse movement reach the game exactly as a controller script does ([controls.md](docs/controls.md)). A gamepad [shakes](docs/controls.md#vibration) when the game asks for it.
+- **Controls.** A keyboard and mouse layout made for this game, and any gamepad. The mouse steers and its buttons fire, you [point and click in the menus](docs/controls.md#the-menus), and the start window has [a page to change every key and button](docs/controls.md#changing-them), also while the game runs. The game always acts on the [newest reading](docs/controls.md#the-game-acts-on-old-readings); its own reader could be four frames behind. Typed keys and mouse movement reach the game exactly as a controller script does ([controls.md](docs/controls.md)). A gamepad [shakes](docs/controls.md#vibration) when the game asks for it.
 - **The game** has 1,113 reachable routines in [C](port/) plus the [controller reader](native/swd_pad.c). `python -B tools/swd_port.py coverage` checks these against the game’s reachable routine map. See [port.md](docs/port.md) for the earlier comparisons against recompiled code.
 - **Library calls** use C for all 179 entries on the [measured boundary](docs/libraries.md). The player starts at [its own entry point](native/swd_program.c) and reads data from the owner’s disc.
 - **Regression checks.** [The native checker](docs/native.md#check-the-native-game-with-your-own-disc) covers 21 scripts from the opening movies through all eight arenas, with standard and HD audio. The [earlier baseline](docs/startup.md) used the recompiled game.
@@ -129,8 +128,8 @@ The [native build](docs/native.md) links the [game](port/), [library replacement
 - **Texture packs.** `--dump-textures` saves decoded textures as PNGs. `--textures` loads replacements by texture hash. [Prepare a local pack](docs/play.md#texture-packs) with the included tools. The [Windows test](docs/native.md#full-matches-and-platform-checks) used 1,520 replacement images. Keep the original images and your pack outside the repository.
 - **Quick saves.** F5 requests a save at the next supported menu, start prompt or match checkpoint. F9 restores `states/quick-native.state`. File saves are separate from the [in-process rollback history](docs/native.md#saves-and-online-play).
 - **Online play with rollback.** The [Online menu](#play-online) connects players directly. Each PC simulates the match locally, predicts remote inputs and replays frames when a prediction is wrong.
-- **Your own screen.** On main, after v0.6.0, everybody who plays online sees [their own view](docs/online.md#your-own-view) on the whole screen and hears what is around them. Players who share a computer keep the split screen.
-- **Faster than the console.** On main, after v0.6.0, there are [60 pictures a second](docs/play.md#faster-than-the-console) with three or four players too, where the console had 30, and from the menus to an arena it is three seconds instead of nine.
+- **Your own screen.** Everybody who plays online sees [their own view](docs/online.md#your-own-view) on the whole screen and hears what is around them. Players who share a computer keep the split screen.
+- **Faster than the console.** There are [60 pictures a second](docs/play.md#faster-than-the-console) with three or four players too, where the console had 30, and from the menus to an arena it is three seconds instead of nine.
 - **Three and four players** can share [one screen](docs/controls.md#three-and-four-players), with a controller for each, or play [online](docs/online.md#in-game-online-menu).
 - **Testing.** A [full Droid Hunt](docs/saves.md#saving-after-a-match) on Windows saved the result and loaded it after restarting. [More play testing](docs/play.md#not-there-yet) is welcome.
 
