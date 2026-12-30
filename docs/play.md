@@ -25,7 +25,7 @@ Unpack the whole of it into a folder that you can write to. On Windows that mean
 - **Picture** is 4:3, as on the console, or [widescreen](#widescreen), which fills whatever window or screen it has.
 - **Enhancements** has the [HD options](#optional-enhancements), all of them off to begin with.
 - **Game** is the [native port](native.md) or the [recompiled](#the-recompiled-game) one.
-- **Controls** opens `controls.txt`, the [layout of keys, mouse and gamepad](controls.md). Save it and start the game again.
+- **Controls** has [a page](screenshots/start-controls.png) for keys, mouse and gamepad, where you [change them](controls.md#changing-them), on main after v0.6.0. In v0.6.0 it opens `controls.txt` in an editor.
 - **Game folder** opens the folder with the saves. **Look for updates** opens the release page in your browser. The program itself connects to nothing, except for [online play](online.md).
 
 Tab and the arrow keys go from one thing to the next, Enter chooses, and a gamepad does the same with its D-pad and A.
@@ -34,7 +34,7 @@ Tab and the arrow keys go from one thing to the next, Enter chooses, and a gamep
 | --- | --- |
 | `saves` | The [memory unit](saves.md), `A1.bin` |
 | `states` | The moment kept with F5 |
-| `controls.txt`, `options.txt` | Yours to change. They are made when they are missing, so deleting one brings the usual one back. |
+| `controls.txt`, `options.txt` | Yours to change, the first one also with **Controls**. They are made when they are missing, so deleting one brings the usual one back. |
 | `settings.txt`, `disc.txt` | What was chosen in the start window |
 | `last-run.log` | What the game said the last time, for a report |
 

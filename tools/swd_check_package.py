@@ -210,7 +210,7 @@ def start(folder, system, tag, disc=None):
     require("not a disc" in run(folder, [window, "--check-disc", fake], 2), "a file that is no disc was not refused")
     run(folder, [window, "--configure", fake], 2)
     picture = folder.parent / "window.png"
-    for page in ([], ["enhancements"], ["saves"]):
+    for page in ([], ["enhancements"], ["controls"], ["saves"]):
         run(folder, [window, "--picture", picture, *page])
         data = picture.read_bytes()
         require(data[:8] == b"\x89PNG\r\n\x1a\n" and struct.unpack(">II", data[16:24]) == (864, 658), "the window was not drawn")

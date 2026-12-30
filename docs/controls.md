@@ -1,8 +1,6 @@
 # Controls: keyboard, mouse and gamepad
 
-[One-time setup](play.md#one-time-setup) copies [the default layout](../play/controls.txt) to `controls.txt` in your **player folder**. The player reads that copy every time it starts. To customize it, close the game, back up the file and edit the copy in the player folder. You can find this folder in [Setup.pyw](play.md#reopen-setup).
-
-For a manual build, pass `--bindings play/controls.txt` or the path to your own copy. See [Katana's bindings guide](https://github.com/CodaLilitari/katana-recomp/blob/main/docs/input.md) for the file format. The measurements below come from scripted runs and staged input on Linux on 15 December 2026.
+The mouse steers, its buttons fire, and every key, mouse button and gamepad button [can be changed](#changing-them). [The layout](#the-layout) below is what you have to begin with. The measurements further down come from scripted runs and staged input on Linux on 15 December 2026.
 
 ## The layout
 
@@ -24,7 +22,24 @@ The window's own keys are the same everywhere: Esc quits, F10 lets go of the mou
 - **Every gamepad connected plays.** It does not matter which one the system lists first, and one can be plugged in after the game has started.
 - **The mouse is held by the window** while these bindings are in use, because it steers. F10 gives the pointer back.
 - **In the menus the mouse moves the selection sideways.** The game treats the stick as the direction pad there once it is past half way, and the mouse is on the stick. A small movement does nothing. A flick of about 120 counts or more counts as left or right: with these settings that is what puts the stick past half way.
-- **Check an edited profile** from the extracted source folder with `python -B katana-recomp/tools/bindings.py "PATH_TO_CONTROLS_FILE"`. The checker prints the resulting table.
+
+## Changing them
+
+*On main, after v0.6.0.* Choose **Controls** in [the start window](play.md#the-start-window), **OpenDemolition-Setup**.
+
+[![The page for the controls: twelve actions with a field each for two keys, the mouse and the gamepad, then mouse steering, vibration and who plays here](screenshots/start-controls.png)](screenshots/start-controls.png)
+
+1. **Choose a field**, then press the key, the mouse button or the gamepad button that you want there. The wheel counts as one, both ways. Esc leaves the field as it was, and a right click, or Delete, empties it.
+2. **What did something else before no longer does**, and the line below says what that was. So nothing ever does two things by accident.
+3. **Mouse steering** is how far the vehicle turns when you move the mouse. 5 is the usual speed, and before 1 there is Off. **Vibration** is [how strongly your gamepad shakes](#vibration). **Players here** says who plays [on this computer](#two-players), which counts from the next start of the game.
+
+Everything is saved at once. **You can do this while the game runs**: click on its window again, and the new controls are there. **Usual controls** brings the layout below back, and keeps what you had as `controls-before.txt`.
+
+For a gamepad's stick, push it: it then steers as far as you push it, beside the button in the same field. The buttons are called what is written on the gamepad that you have connected.
+
+**The file behind it** is `controls.txt` beside the program, which **Open the file** opens. The page changes only the lines that you change, so your own notes stay, and a few things can only be written there: a third key, the wheel's two directions one by one, [the finer settings of the mouse](#the-mouse). [Katana's guide](https://github.com/CodaLilitari/katana-recomp/blob/native/docs/input.md#a-bindings-file) has the form. If there is a mistake in the file, the page and the game say in which line.
+
+**If you built the player yourself**, `controls.txt` is in your **player folder**, which [Setup.pyw](play.md#reopen-setup) shows, and an editor is the way to change it for now. For a manual build, pass `--bindings play/controls.txt` or the path to your own copy. `python -B katana-recomp/tools/bindings.py "PATH_TO_CONTROLS_FILE"` checks one from the source folder and prints the table that it makes.
 
 ## What the game does with its controller
 
@@ -129,7 +144,7 @@ A moving car turns faster than a standing one, by the game's own rules, so the s
 The console had a vibration pack for its controller, and the game knows what to do with one. It runs the motor when a shot, a bomb or another vehicle hits yours, when you drive into something, with some of the special weapons, and where an arena gets hold of you. Now your gamepad shakes, if it is what you play with: [the one that you used last](https://github.com/CodaLilitari/katana-recomp/blob/native/docs/input.md#vibration). While you use the keyboard and the mouse, none does.
 
 - **To turn it off**, choose **OPTIONS → CONTROLLERS** in the game's main menu, then your player, and go down to **Vibration**. Left and right change it, A accepts. The game keeps that in its [save](saves.md), with the other settings.
-- **To make it weaker**, write `pad-vibration = 0.5` for half as strong into your `controls.txt`. 0 turns it off there, too. This is only about your own gamepad, so it can be something else for everybody online.
+- **To make it weaker**, choose **Vibration** on [the page for the controls](#changing-them), or write `pad-vibration = 0.5` for half as strong into your `controls.txt`. 0 turns it off there, too. This is only about your own gamepad, so it can be something else for everybody online.
 - **Everybody has a motor.** The game's own page showed that choice to the first player alone, as it looks for the number of the first controller's motor whoever is asked. Here all four can choose. It is the one thing in which this part goes another way than the original. A headless run has no motors, so that the recorded checks stay as they are. With `SWD_MOTORS=1` it has them, and then its [fingerprints](https://github.com/CodaLilitari/katana-recomp/blob/native/docs/state.md#fingerprints) are the player's.
 - **How strongly it runs** the game works out at every vertical blank, in seven steps ([`port/controllers.c`](../port/controllers.c)), and [`native/swd_pad.c`](../native/swd_pad.c) tells the window. The game does the same whether there is a gamepad or not, so a match online stays in step.
 
@@ -139,7 +154,7 @@ In the [in-game Online menu](online.md#in-game-online-menu), use the D-pad, left
 
 **Playing on two PCs?** Follow the [online instructions](../README.md#play-online). The network session assigns Player 2 automatically. These settings are for sharing one computer.
 
-To make **2 PLAYER GAMES** available locally, close the game and remove the `#` before `players = 2` near the end of the active `controls.txt`. For two gamepads, also add `pads = A B` on its own line. Save the file and reopen the launcher.
+To make **2 PLAYER GAMES** available locally, choose **Controls** in the start window and say under **Players here** who plays, then start the game again (on main, after v0.6.0). In v0.6.0, and in a player that you built yourself, close the game and remove the `#` before `players = 2` near the end of the active `controls.txt`. For two gamepads, also add `pads = A B` on its own line. Save the file and start the game again.
 
 | In `controls.txt` | Player 1 | Player 2 |
 | --- | --- | --- |
@@ -152,7 +167,7 @@ Check `last-run.log` in the player folder for each gamepad's assigned port, for 
 
 ## Three and four players
 
-**MULTI PLAYER GAMES** has one kind of match, a battle of three or four players against each other. The game offers it when at least three controllers are plugged in. For that, `players = 3` or `players = 4` in `controls.txt` does what `players = 2` does for two:
+**MULTI PLAYER GAMES** has one kind of match, a battle of three or four players against each other. The game offers it when at least three controllers are plugged in. **Players here** goes up to four. In `controls.txt`, `players = 3` or `players = 4` does what `players = 2` does for two:
 
 | In `controls.txt` | Player 1 | Player 2 | Player 3 | Player 4 |
 | --- | --- | --- | --- | --- |

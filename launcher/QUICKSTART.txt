@@ -42,7 +42,8 @@ Menus: back             F or K                                  B
 
 Esc quits. F11 is full screen. F10 lets go of the mouse. F12 saves a picture.
 F5 keeps this moment, F9 goes back to it. Hold Tab to run fast.
-To change keys, choose Controls in {setup}. The file explains itself.
+To change any of this, choose Controls in {setup}: click a field, then press the
+key, the mouse button or the gamepad button that you want there. You can do that while the game runs.
 A gamepad shakes when your vehicle is hit. To turn that off, choose Options and then Controllers in the
 game's main menu, and go down to Vibration.
 
@@ -64,9 +65,8 @@ Both use the same saves. A moment kept with F5 belongs to the one it was made in
 
 SEVERAL PLAYERS
 
-On one screen: choose Controls in {setup} and remove the # before "players = 2" near the
-end. You have the keyboard then, and the gamepads play for the others. The lines there say how to do it
-with two gamepads, and with three or four players.
+On one screen: choose Controls in {setup} and say who plays under Players here: two to four,
+one of you with the keyboard or everybody with a gamepad. Then start the game again.
 Over a network: choose Online in the main menu. One player hosts, up to three join, and everybody needs
 OpenDemolition {version} and the same of the two games.
 Everybody sees their own view then. F8 shows the views of all, and F8 again goes back.

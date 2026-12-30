@@ -35,7 +35,7 @@ from play import gui_flags  # noqa: E402
 
 NAME = "OpenDemolition"
 FOLDER = NAME                                       # in the archive: the same in each version, so that one goes over another
-LAUNCHER = ("start.c", "paint.c", "disc.c")
+LAUNCHER = ("start.c", "controls.c", "paint.c", "disc.c")
 PLAYERS = ("-game", "-recompiled")
 OLDEST_MACOS = "11.0"
 MACS = ("arm64", "x86_64")
@@ -126,10 +126,10 @@ def build_launcher(work, cc, system, tag, cflags, link, *, lenient=False):
     work.mkdir(parents=True, exist_ok=True)
     runtime = KIT / "runtime"
     flags = ["-std=c11", "-O2", "-DKR_STANDALONE", "-D_CRT_SECURE_NO_WARNINGS" if os.name == "nt" else "-D_DEFAULT_SOURCE",
-             "-I", ROOT / "launcher", "-I", runtime / "include", "-I", runtime / "src", *CHD_FLAGS, *cflags]
+             "-I", ROOT / "launcher", "-I", runtime / "include", "-I", runtime / "src", "-I", runtime / "play", *CHD_FLAGS, *cflags]
     strict = ["-w"] if lenient else ["-Wall", "-Wextra", "-Werror"]
     sources = [(ROOT / "launcher" / name, strict) for name in LAUNCHER]
-    sources += [(runtime / "src" / name, strict) for name in ("kr_disc.c", "kr_sha256.c")]
+    sources += [(runtime / name, strict) for name in ("src/kr_disc.c", "src/kr_sha256.c", "play/kr_input.c")]
     sources += [(CHD / "unity.c", CHD_OWN_FLAGS), (assets(work, tag), [])]
     objects = []
     for source, warnings in sources:

@@ -4,6 +4,8 @@ import io
 import os
 from pathlib import Path
 import re
+import shutil
+import subprocess
 import sys
 import tarfile
 import tempfile
@@ -104,7 +106,7 @@ class Package(unittest.TestCase):
     def test_nothing_that_belongs_to_a_player(self):
         # What the start window and the game write must not be in a download: a newer one goes over an older one.
         source = (ROOT / "launcher/start.c").read_text(encoding="utf-8")
-        for name in ("disc.txt", "settings.txt", "options.txt", "controls.txt", "saves", "states"):
+        for name in ("disc.txt", "settings.txt", "options.txt", "controls.txt", "controls-before.txt", "saves", "states"):
             self.assertIn(f'"{name}"', source)
             for system in check.SDL3:
                 self.assertFalse([path for path in check.contents(system) if path.split("/")[0] == name])
@@ -114,6 +116,24 @@ class Package(unittest.TestCase):
         options = set(re.findall(r'"(--[a-z0-9-]+)"', (ROOT / "launcher/start.c").read_text(encoding="utf-8")))
         its_own = {"--setup", "--version", "--arguments", "--check-disc", "--configure", "--bring-over", "--picture"}
         self.assertEqual([option for option in sorted(options - its_own) if f'"{option}"' not in player], [])
+
+
+CC = shutil.which(os.environ.get("CC", "clang" if os.name == "nt" else "cc"))
+if not CC and os.name == "nt" and not os.environ.get("CC"):
+    CC = shutil.which(str(Path(os.environ.get("ProgramFiles", "C:/Program Files")) / "LLVM/bin/clang.exe"))
+
+
+@unittest.skipUnless(KIT and CC, "needs Katana and a C compiler")
+class Controls(unittest.TestCase):
+    def test_what_the_page_for_the_controls_does_with_the_file(self):
+        with tempfile.TemporaryDirectory() as temp:
+            exe = Path(temp) / ("controls.exe" if os.name == "nt" else "controls")
+            play = ROOT / "katana-recomp/runtime/play"
+            subprocess.run([CC, "-std=c11", "-O1", "-D_CRT_SECURE_NO_WARNINGS" if os.name == "nt" else "-D_DEFAULT_SOURCE", "-Wall", "-Wextra",
+                            "-Werror", "-UNDEBUG", "-I", ROOT / "launcher", "-I", play, ROOT / "tests/test_launcher_controls.c",
+                            play / "kr_input.c", *([] if os.name == "nt" else ["-lm"]), "-o", exe], check=True, timeout=120)
+            result = subprocess.run([exe, ROOT / "play/controls.txt"], capture_output=True, text=True, timeout=60)
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
 
 if __name__ == "__main__":

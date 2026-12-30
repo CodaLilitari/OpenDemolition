@@ -6,12 +6,12 @@
  *     disc.txt        where the disc image is
  *     settings.txt    what was chosen in the window
  *     options.txt     options that the window does not have; it only writes the first one
- *     controls.txt    keys, mouse and gamepad; the same
+ *     controls.txt    keys, mouse and gamepad: a page of the window changes it line by line, and leaves the rest of it alone
  *
  * None of these are in the download, so a newer one can be unpacked over an older one. Other arguments go on to the game,
  * --host 7845 for example. Without a window: --check-disc IMAGE says what an image is, --configure IMAGE sets up as the
  * window would, --bring-over copies the saves of an earlier version, --arguments says what the game is started with,
- * --picture FILE.png [enhancements | saves] draws the window into a file, --version.
+ * --picture FILE.png [enhancements | controls | saves] draws the window into a file, --version.
  *
  * SPDX-License-Identifier: Apache-2.0 (with the project's AI Attribution Addendum)
  */
@@ -19,8 +19,11 @@
 #define _GNU_SOURCE
 #endif
 #include "assets.h"
+#include "controls.h"
 #include "disc.h"
 #include "paint.h"
+
+#include "kr_input.h"
 
 #include <SDL3/SDL_main.h>
 
@@ -369,13 +372,15 @@ enum { BACK = 0x13142B, FIELD = 0x0E1024, EDGE = 0x424A72, WHITE = 0xF1F1FF, SOF
        GOLD = 0xFFC786, DARK = 0x241B25, WARNS = 0xFFB18E };
 enum { NOTHING, IMAGE, SMALLER, LARGER, NARROW, WIDE, WINDOWED, FULLSCREEN, CHANGE, PORT, ORIGINAL, UPDATES, CONTROLS, FOLDER, PLAY,
        PACK, TEXTURES, PICTURE, CINEMATICS, EDGES, AUDIO, RAMP, KEEP_DISC, ALL_OFF, DONE,
-       WITHOUT, COPY };
-enum page { FRONT, ENHANCEMENTS, EARLIER_SAVES };
+       WITHOUT, COPY,
+       USUAL_CONTROLS, CONTROLS_FILE, STEPS = 64, /* two for each setting of the controls, */
+       FIELDS = 128 };                              /* and one for each action and device */
+enum page { FRONT, ENHANCEMENTS, THE_CONTROLS, EARLIER_SAVES };
 
 static SDL_Window *window;
 static SDL_Renderer *renderer;
 static SDL_Texture *banner;
-static struct { int id; float x, y, w, h; } targets[16];
+static struct { int id; float x, y, w, h; } targets[ACTIONS * DEVICES + 2 * SETTINGS + 3];
 static int target_count, focus, hover;
 static enum page page;
 static bool was_set_up, play_when_checked, has_to_draw;
@@ -595,6 +600,125 @@ static void draw_enhancements(void) {
     button(DONE, RIGHT - 177, 584, 177, 50, "Done", 18, MAIN);
 }
 
+/* ---- the controls ------------------------------------------------------------------------------------------- */
+
+static bool can_be_read;                            /* controls.txt has no mistake. */
+static int listening;                               /* the field that gets what is pressed next, or 0 */
+static char news_of_it[300];                        /* what the last change did */
+static SDL_Gamepad *gamepad;                        /* the one that was used last: its buttons are called what is written on them */
+
+static int action_of(int id) { return (id - FIELDS) / DEVICES; }
+static enum device device_of(int id) { return (enum device)((id - FIELDS) % DEVICES); }
+
+/* What somebody finds written on it. `steers`: it is on a line that steers to this side. */
+static const char *name_of(const char *word, const char *steers) {
+    static const struct { const char *word, *name; } names[] = {
+        {"mouse:left", "left button"}, {"mouse:middle", "middle button"}, {"mouse:right", "right button"}, {"mouse:x1", "side button 1"},
+        {"mouse:x2", "side button 2"}, {"mouse:wheel-up", "wheel up"}, {"mouse:wheel-down", "wheel down"}, {"pad:back", "back"},
+        {"pad:guide", "guide"}, {"pad:start", "start"}, {"pad:left-stick", "left stick in"}, {"pad:right-stick", "right stick in"},
+        {"pad:left-shoulder", "left shoulder"}, {"pad:right-shoulder", "right shoulder"}, {"pad:left-trigger", "left trigger"},
+        {"pad:right-trigger", "right trigger"}, {"pad:dpad-up", "D-pad up"}, {"pad:dpad-down", "D-pad down"}, {"pad:dpad-left", "D-pad left"},
+        {"pad:dpad-right", "D-pad right"}, {"pad:lstick-left", "left stick left"}, {"pad:lstick-right", "left stick right"},
+        {"pad:lstick-up", "left stick up"}, {"pad:lstick-down", "left stick down"}, {"pad:rstick-left", "right stick left"},
+        {"pad:rstick-right", "right stick right"}, {"pad:rstick-up", "right stick up"}, {"pad:rstick-down", "right stick down"},
+    };
+    static const char *const faces[] = {"pad:south", "pad:east", "pad:west", "pad:north"};
+    static const char *const letters[] = {"A", "B", "X", "Y"}, *const signs[] = {"cross", "circle", "square", "triangle"};
+    if (!strncmp(word, "key:", 4)) {                /* as on this keyboard, whose keys may have other places than on the usual one */
+        SDL_Scancode code = (SDL_Scancode)kr_input_key_named(word + 4);
+        const char *name = code == SDL_SCANCODE_RETURN ? "Enter" : SDL_GetKeyName(SDL_GetKeyFromScancode(code, SDL_KMOD_NONE, false));
+        return *name ? name : word + 4;
+    }
+    if (steers && !strncmp(word + 5, "stick-", 6) && !strcmp(word + 11, steers)) return word[4] == 'l' ? "left stick" : "right stick";
+    for (int i = 0; i < 4; i++) {
+        if (strcmp(word, faces[i])) continue;
+        int is = gamepad ? (int)SDL_GetGamepadButtonLabel(gamepad, (SDL_GamepadButton)i) : (int)SDL_GAMEPAD_BUTTON_LABEL_UNKNOWN;
+        int letter = is - (int)SDL_GAMEPAD_BUTTON_LABEL_A, sign = is - (int)SDL_GAMEPAD_BUTTON_LABEL_CROSS;
+        return sign >= 0 && sign < 4 ? signs[sign] : letters[letter >= 0 && letter < 4 ? letter : i];
+    }
+    for (size_t i = 0; i < SDL_arraysize(names); i++)
+        if (!strcmp(word, names[i].word)) return names[i].name;
+    return word;
+}
+
+/* Several words of the file as somebody would say them: "Wheel, middle" for the wheel both ways and the middle button */
+static const char *say(const char *words, const char *steers) {
+    static char text[300];
+    char word[48];
+    bool wheel = strstr(words, "mouse:wheel-up") && strstr(words, "mouse:wheel-down");
+    text[0] = 0;
+    for (const char *p = words; *p; p += strcspn(p, " "), p += strspn(p, " ")) {
+        SDL_snprintf(word, sizeof word, "%.*s", (int)strcspn(p, " "), p);
+        if (wheel && !strcmp(word, "mouse:wheel-down")) continue;
+        const char *name = wheel && !strcmp(word, "mouse:wheel-up") ? "wheel" : name_of(word, steers), *button = strstr(name, " button");
+        if (text[0]) SDL_strlcat(text, ", ", sizeof text);
+        size_t have = strlen(text);
+        SDL_strlcat(text, name, sizeof text);
+        if (button && strcspn(words, " ") < strlen(words)) text[have + (size_t)(button - name)] = 0;
+    }
+    if (text[0] >= 'a' && text[0] <= 'z') text[0] = (char)(text[0] - 'a' + 'A');
+    return text;
+}
+
+static void stepper(int setting, float x, float y, float w, float h) {
+    char text[64];
+    float mid = y + h / 2;
+    panel(x, y, w, h, FIELD, EDGE, 7);
+    for (int i = 0; i < 2; i++) {
+        float at = i ? x + w - h : x, a = at + h / 2, step = i ? 1 : -1;
+        target(STEPS + 2 * setting + i, at, y, h, h, USUAL);
+        paint_line(a - 2.5f * step, mid - 5, a + 2.5f * step, mid, 2, WHITE);
+        paint_line(a + 2.5f * step, mid, a - 2.5f * step, mid + 5, 2, WHITE);
+    }
+    say_setting((enum setting)setting, text, sizeof text);
+    paint_text(x + w / 2, mid, text, 14, true, WHITE, PAINT_CENTRE);
+}
+
+static void draw_the_controls(void) {
+    static const char *const devices[DEVICES] = {"Key", "Another key", "Mouse", "Gamepad"};
+    static const char *const waits[DEVICES] = {"Press a key", "Press a key", "Click or turn", "Press a button"};
+    static const struct { const char *name; float label, x, w; } settings[SETTINGS] = {
+        {"Mouse steering", 0, 118, 112}, {"Vibration", 254, 330, 112}, {"Players here", 466, 560, 224}};
+    const float first = LEFT + 276, w = 122, step = (RIGHT - first - w) / (DEVICES - 1);
+    paint_text(LEFT + 2, 133, "C O N T R O L S", 14, true, 0xE2E3FF, PAINT_LEFT);
+    rule(FIRST - 24, 68, GOLD);
+    paint_text(LEFT, 174, "In a match", 13, false, MUTED, PAINT_LEFT);
+    paint_text(LEFT + 200, 174, "In the menus", 13, false, MUTED, PAINT_LEFT);
+    for (int d = 0; d < DEVICES; d++) paint_text(first + step * (float)d + w / 2, 174, devices[d], 13, false, MUTED, PAINT_CENTRE);
+    for (int i = 0; i < ACTIONS; i++) {
+        float mid = 197 + 26.2f * (float)i;
+        paint_text(LEFT, mid, actions[i].name, 15, true, WHITE, PAINT_LEFT);
+        paint_text(LEFT + 200, mid, actions[i].in_menus, 14, false, SOFT, PAINT_LEFT);
+        for (int d = 0; d < DEVICES; d++) {
+            int id = FIELDS + i * DEVICES + d;
+            float x = first + step * (float)d;
+            char words[300] = "";
+            target(id, x, mid - 11, w, 22, id == listening ? SELECTED : USUAL);
+            if (can_be_read) get_binding(i, (enum device)d, words, sizeof words);
+            const char *text = id == listening ? waits[d] : say(words, actions[i].stick ? actions[i].button : NULL);
+            uint32_t colour = id == listening ? GOLD : SOFT;
+            if (!*text && d == THE_MOUSE && actions[i].stick && mouse_steers()) text = "Move it", colour = MUTED;
+            float size = 14, wide = paint_text_width(text, size, false);
+            if (wide > w - 12) size = SDL_max(12, size * (w - 12) / wide), wide = paint_text_width(text, size, false);
+            if (wide > w - 12) paint_text_within(x + 6, mid, text, size, false, colour, w - 12);
+            else paint_text(x + w / 2, mid, text, size, id == listening, colour, PAINT_CENTRE);
+        }
+    }
+    for (int i = 0; i < SETTINGS; i++) {
+        paint_text(LEFT + settings[i].label, 521, settings[i].name, 15, true, WHITE, PAINT_LEFT);
+        stepper(i, LEFT + settings[i].x, 507, settings[i].w, 28);
+    }
+    if (!can_be_read) {
+        paint_text_within(LEFT, 552, why_not(), 14, false, WARNS, RIGHT - LEFT);
+        paint_text(LEFT, 570, "Open the file and correct that, or choose Usual controls.", 14, false, WARNS, PAINT_LEFT);
+    } else if (problem[0]) paint_text_within(LEFT, 560, problem, 14, false, WARNS, RIGHT - LEFT);
+    else paint_text_within(LEFT, 560, news_of_it[0] ? news_of_it : "Choose a field and press what you want there. A right click empties it.",
+                           14, false, news_of_it[0] ? SOFT : MUTED, RIGHT - LEFT);
+    button(USUAL_CONTROLS, LEFT, 584, 167, 50, "Usual controls", 16, USUAL);
+    button(CONTROLS_FILE, LEFT + 179, 584, 167, 50, "Open the file", 16, USUAL);
+    button(DONE, RIGHT - 177, 584, 177, 50, "Done", 18, MAIN);
+}
+
 static void draw_earlier_saves(void) {
     paint_text(LEFT + 2, 133, "E A R L I E R   S A V E S", 14, true, 0xE2E3FF, PAINT_LEFT);
     rule(FIRST - 24, 68, GOLD);
@@ -613,6 +737,7 @@ static void draw(void) {
     paint_begin(BACK);
     if (banner) paint_image(banner, 0, 0, WIDTH, 176);
     if (page == ENHANCEMENTS) draw_enhancements();
+    else if (page == THE_CONTROLS) draw_the_controls();
     else if (page == EARLIER_SAVES) draw_earlier_saves();
     else draw_main();
     paint_end();
@@ -661,9 +786,94 @@ static void open_beside(const char *name) {
 }
 
 static void show_page(enum page wanted) {
-    focus = wanted == EARLIER_SAVES ? COPY : wanted == FRONT && page == ENHANCEMENTS ? CHANGE : NOTHING;
+    focus = wanted == EARLIER_SAVES ? COPY : wanted != FRONT ? NOTHING : page == ENHANCEMENTS ? CHANGE : page == THE_CONTROLS ? CONTROLS : NOTHING;
     page = wanted;
     hover = NOTHING;
+}
+
+/* The page for the controls, and the same again if somebody has changed the file meanwhile */
+static void read_the_controls(void) {
+    char *text = prepare(NULL) ? SDL_LoadFile(beside("controls.txt"), NULL) : NULL;
+    if (text) can_be_read = read_controls(text);
+    else cannot_write();
+    if (text && page != THE_CONTROLS) show_page(THE_CONTROLS);
+    SDL_free(text);
+}
+
+static void keep_the_controls(void) {
+    if (!write_text("controls.txt", controls_text())) cannot_write();
+}
+
+/* A field gets something else, or nothing. */
+static void bind(int id, const char *what) {
+    int action = action_of(id);
+    char words[80];
+    SDL_strlcpy(words, what, sizeof words);         /* It may be Katana's own, which has the next name in it soon. */
+    int other = set_binding(action, device_of(id), words);
+    listening = 0;
+    news_of_it[0] = 0;
+    if (other != NO_OTHER) {
+        const struct action *o = &actions[other];
+        bool both = *o->in_menus && strcmp(o->in_menus, o->name);
+        SDL_snprintf(news_of_it, sizeof news_of_it, "%s no longer does this: %s%s%s.", say(words, NULL), o->name, both ? ", in the menus " : "",
+                     both ? o->in_menus : "");
+    }
+    keep_the_controls();
+}
+
+static void have_the_usual_controls(void) {
+    news_of_it[0] = 0;
+    if (!strcmp(controls_text(), swd_controls)) SDL_strlcpy(news_of_it, "These are the usual controls.", sizeof news_of_it);
+    else if (!write_text("controls-before.txt", controls_text())) cannot_write();
+    else {
+        can_be_read = read_controls(swd_controls);
+        keep_the_controls();
+        SDL_strlcpy(news_of_it, "The usual controls are back. Those that you had are in controls-before.txt.", sizeof news_of_it);
+    }
+}
+
+/* Somebody has chosen a field, and this is what comes next: true if it was for the field. */
+static bool hear(const SDL_Event *e) {
+    enum device wanted = device_of(listening);
+    const char *what = NULL;
+    has_to_draw = true;
+    switch (e->type) {
+    case SDL_EVENT_KEY_DOWN:
+        if (e->key.repeat) return true;
+        if (e->key.scancode == SDL_SCANCODE_ESCAPE) {
+            listening = 0;
+            return true;
+        }
+        if (wanted != A_KEY && wanted != ANOTHER_KEY) return true;
+        what = kr_input_name(KR_IS_KEY, (int)e->key.scancode);
+        if (!what) SDL_snprintf(problem, sizeof problem, "%s is not free: the game's window uses it. Press another key.", SDL_GetKeyName(e->key.key));
+        break;
+    case SDL_EVENT_KEY_UP: return true;
+    case SDL_EVENT_MOUSE_BUTTON_DOWN:
+        if (wanted == THE_MOUSE) what = kr_input_name(KR_IS_MOUSE_BUTTON, e->button.button);
+        else listening = 0;                         /* somewhere else, which may be another field */
+        if (wanted != THE_MOUSE) return false;
+        break;
+    case SDL_EVENT_MOUSE_WHEEL:
+        if (wanted == THE_MOUSE && e->wheel.y != 0.0f) what = "mouse:wheel-up mouse:wheel-down";
+        break;
+    case SDL_EVENT_GAMEPAD_BUTTON_DOWN:
+        gamepad = SDL_GetGamepadFromID(e->gbutton.which);
+        if (wanted == THE_GAMEPAD) what = kr_input_name(KR_IS_PAD_BUTTON, e->gbutton.button);
+        else if (e->gbutton.button == SDL_GAMEPAD_BUTTON_EAST) listening = 0;
+        break;
+    case SDL_EVENT_GAMEPAD_AXIS_MOTION:
+        gamepad = SDL_GetGamepadFromID(e->gaxis.which);
+        if (wanted == THE_GAMEPAD && (e->gaxis.value > 20000 || e->gaxis.value < -20000))           /* well over half, and not a worn stick */
+            what = kr_input_name(KR_IS_PAD_AXIS, e->gaxis.value > 0 ? e->gaxis.axis + 1 : -(e->gaxis.axis + 1));
+        break;
+    default: return false;
+    }
+    if (what) {
+        problem[0] = 0;
+        bind(listening, what);
+    }
+    return true;
 }
 
 /* An answer about the saves of an earlier version is needed only while there is none here. */
@@ -690,6 +900,20 @@ static void act(int id) {
     static const SDL_DialogFileFilter images[] = {{"Dreamcast disc images", "chd;gdi;CHD;GDI"}, {"All files", "*"}};
     problem[0] = 0;
     has_to_draw = true;
+    if (id >= STEPS) {                              /* the controls: a setting, or a field */
+        news_of_it[0] = 0;
+        if (!can_be_read) return;
+        if (id >= FIELDS) {
+            listening = id;
+            SDL_snprintf(news_of_it, sizeof news_of_it, "%s Esc leaves it as it is.",
+                         device_of(id) == THE_MOUSE ? "Click with a button of the mouse here, or turn its wheel." :
+                         device_of(id) == THE_GAMEPAD ? "Press a button of the gamepad, or push a stick or trigger." : "Press the key that you want.");
+        } else {
+            step_setting((enum setting)((id - STEPS) / 2), (id - STEPS) % 2 ? 1 : -1);
+            keep_the_controls();
+        }
+        return;
+    }
     switch (id) {
     case IMAGE: SDL_ShowOpenFileDialog(on_image, NULL, window, images, 2, image[0] ? image : NULL, false); break;
     case SMALLER: chosen.scale = chosen.scale > 1 ? chosen.scale - 1 : 4; break;
@@ -707,7 +931,12 @@ static void act(int id) {
     case UPDATES:
         if (!SDL_OpenURL(RELEASES)) SDL_snprintf(problem, sizeof problem, "See %s", RELEASES);
         break;
-    case CONTROLS: open_beside("controls.txt"); break;
+    case CONTROLS:
+        news_of_it[0] = 0;
+        read_the_controls();
+        break;
+    case CONTROLS_FILE: open_beside("controls.txt"); break;
+    case USUAL_CONTROLS: have_the_usual_controls(); break;
     case FOLDER: open_beside(""); break;
     case PLAY:
         if (image_is == NO_IMAGE) act(IMAGE);
@@ -751,9 +980,33 @@ static void move_focus(int step) {
     has_to_draw = true;
 }
 
+/* To what is nearest on that side of what is chosen now: the page for the controls has it in lines and columns. */
+static void go_towards(int dx, int dy) {
+    float best = 1e9f;
+    int at = -1, to = -1;
+    for (int i = 0; i < target_count; i++)
+        if (targets[i].id == focus) at = i;
+    for (int i = 0; at >= 0 && i < target_count; i++) {
+        float x = targets[i].x + targets[i].w / 2 - targets[at].x - targets[at].w / 2, y = targets[i].y + targets[i].h / 2 - targets[at].y - targets[at].h / 2;
+        float along = x * (float)dx + y * (float)dy, across = SDL_fabsf(x * (float)dy) + SDL_fabsf(y * (float)dx);
+        float far_away = along + (dx ? 20 : 2) * across;            /* Sideways it stays in its line. */
+        if (along > 4 && far_away < best) best = far_away, to = i;
+    }
+    if (to < 0) move_focus(dx + dy);
+    else focus = targets[to].id;
+    has_to_draw = true;
+}
+
+static void up_or_down(int step) {
+    if (page == THE_CONTROLS) go_towards(0, step);
+    else move_focus(step);
+}
+
 /* Left and right change what has two sides, and go on to the next thing otherwise. */
 static void sideways(int step) {
-    if (focus == SMALLER || focus == LARGER) act(step < 0 ? SMALLER : LARGER);
+    if (focus >= FIELDS) go_towards(step, 0);
+    else if (focus >= STEPS) act(focus = (focus & ~1) + (step > 0));
+    else if (focus == SMALLER || focus == LARGER) act(step < 0 ? SMALLER : LARGER);
     else if (focus == NARROW || focus == WIDE) act(focus = step < 0 ? NARROW : WIDE);
     else if (focus == WINDOWED || focus == FULLSCREEN) act(focus = step < 0 ? WINDOWED : FULLSCREEN);
     else if (focus == PORT || focus == ORIGINAL) act(focus = step < 0 ? PORT : ORIGINAL);
@@ -768,7 +1021,13 @@ static bool leave(void) {
 }
 
 /* What Enter does when nothing else is chosen */
-static int main_thing(void) { return page == ENHANCEMENTS ? DONE : page == EARLIER_SAVES ? COPY : PLAY; }
+static int main_thing(void) { return page == ENHANCEMENTS || page == THE_CONTROLS ? DONE : page == EARLIER_SAVES ? COPY : PLAY; }
+
+static void empty_field(int id) {
+    problem[0] = 0;
+    if (id >= FIELDS && can_be_read) bind(focus = id, "");
+    has_to_draw = true;
+}
 
 static int target_at(float x, float y) {
     float scale = (float)WIDTH;
@@ -811,6 +1070,7 @@ static bool on_event(const SDL_Event *e) {
         SDL_free(path);
         return true;
     }
+    if (listening && hear(e)) return true;
     switch (e->type) {
     case SDL_EVENT_QUIT:
     case SDL_EVENT_WINDOW_CLOSE_REQUESTED: return false;
@@ -818,6 +1078,7 @@ static bool on_event(const SDL_Event *e) {
     case SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED: return open_paint();
     case SDL_EVENT_DROP_FILE:
         problem[0] = 0;
+        listening = 0;
         if (is_image(e->drop.data)) {
             page = FRONT;
             show_page(FRONT);
@@ -842,7 +1103,11 @@ static bool on_event(const SDL_Event *e) {
         if (e->button.button == SDL_BUTTON_LEFT) {
             int id = target_at(e->button.x, e->button.y);
             if (id) act(focus = id);
-        }
+        } else if (e->button.button == SDL_BUTTON_RIGHT) empty_field(target_at(e->button.x, e->button.y));
+        break;
+    case SDL_EVENT_WINDOW_FOCUS_GAINED:             /* The file may have been open somewhere else. */
+        if (page == THE_CONTROLS) read_the_controls();
+        has_to_draw = true;
         break;
     case SDL_EVENT_KEY_DOWN:
         switch (e->key.key) {
@@ -851,21 +1116,32 @@ static bool on_event(const SDL_Event *e) {
             if (!e->key.repeat) act(focus ? focus : main_thing());
             break;
         case SDLK_TAB: move_focus(e->key.mod & SDL_KMOD_SHIFT ? -1 : 1); break;
-        case SDLK_UP: move_focus(-1); break;
-        case SDLK_DOWN: move_focus(1); break;
+        case SDLK_UP: up_or_down(-1); break;
+        case SDLK_DOWN: up_or_down(1); break;
         case SDLK_LEFT: sideways(-1); break;
         case SDLK_RIGHT: sideways(1); break;
+        case SDLK_DELETE: case SDLK_BACKSPACE: empty_field(focus); break;
         default: break;
         }
         break;
-    case SDL_EVENT_GAMEPAD_ADDED: SDL_OpenGamepad(e->gdevice.which); break;
+    case SDL_EVENT_GAMEPAD_ADDED:
+        gamepad = SDL_OpenGamepad(e->gdevice.which);
+        has_to_draw = true;
+        break;
+    case SDL_EVENT_GAMEPAD_REMOVED:
+        SDL_CloseGamepad(SDL_GetGamepadFromID(e->gdevice.which));
+        gamepad = NULL;
+        has_to_draw = true;
+        break;
     case SDL_EVENT_GAMEPAD_BUTTON_DOWN:
+        gamepad = SDL_GetGamepadFromID(e->gbutton.which);
         switch (e->gbutton.button) {
         case SDL_GAMEPAD_BUTTON_SOUTH: act(focus ? focus : main_thing()); break;
         case SDL_GAMEPAD_BUTTON_EAST: return leave();
         case SDL_GAMEPAD_BUTTON_START: act(main_thing()); break;
-        case SDL_GAMEPAD_BUTTON_DPAD_UP: move_focus(-1); break;
-        case SDL_GAMEPAD_BUTTON_DPAD_DOWN: move_focus(1); break;
+        case SDL_GAMEPAD_BUTTON_WEST: empty_field(focus); break;
+        case SDL_GAMEPAD_BUTTON_DPAD_UP: up_or_down(-1); break;
+        case SDL_GAMEPAD_BUTTON_DPAD_DOWN: up_or_down(1); break;
         case SDL_GAMEPAD_BUTTON_DPAD_LEFT: sideways(-1); break;
         case SDL_GAMEPAD_BUTTON_DPAD_RIGHT: sideways(1); break;
         default: break;
@@ -973,6 +1249,12 @@ static int save_picture(const char *path, const char *which) {
         image_is = is == THE_RIGHT_DISC ? IS_RIGHT : is == ANOTHER_DISC ? IS_ANOTHER : IS_NO_DISC;
     }
     if (which && !strcmp(which, "enhancements")) page = ENHANCEMENTS;
+    if (which && !strcmp(which, "controls")) {
+        char *text = SDL_LoadFile(beside("controls.txt"), NULL);
+        can_be_read = read_controls(text ? text : swd_controls);
+        SDL_free(text);
+        page = THE_CONTROLS;
+    }
     if (which && !strcmp(which, "saves")) {
         page = EARLIER_SAVES;
         focus = COPY;
