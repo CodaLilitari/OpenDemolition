@@ -41,6 +41,8 @@ On 29 December 2026, with the sources of v0.5.0 on Linux with GCC 13.3, **everyt
 
 These four were compared again after that, with `retry`, `menu1`, `battle1`, `versus4`, `four0`, `replays` and `arena5`: 62,661 frames and 57,312 pictures, all the same.
 
+On 30 December 2026, **the sources of v0.6.0**, again with everything in the table: all 97 runs, 684,755 frames and 657,790 pictures, all the same. Three runs are new since then, and have a [motor](controls.md#vibration) in every controller.
+
 **Controllers that are really pulled out** were tried as well, with a change to Katana's model of them that is not in the repository: four runs, two in the menus and two in the middle of a match, in which the first or the second player's was gone for between one and 350 blanks. The game took it as the original does. Only 21 blanks after one is plugged in again the library misses it for a single blank, as if everything had been let go, and the C does not. That changed one of 6,739 pictures in one match and one of 6,876 in the other.
 
 ### The background

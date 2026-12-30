@@ -102,6 +102,18 @@ Neither of the two ever waited for the other. The same match as fast as it goes 
 
 **The published ZIP** ran there as well, for three minutes on the same day. Its start window set itself up eight times at once and while another program kept a file open, and started the game. The two matches went as above: the same 4,600 frames for the host, the guest and Linux, and 7 and 6 late ones at the game's own speed.
 
+**v0.6.0's download**, with the same files as the one from GitHub, ran there on 30 December for nine minutes. In the two games alone the way to the match was fast-forwarded, and the numbers are of the match.
+
+| What | Frames | More than 4 ms late | The latest |
+| --- | --- | --- | --- |
+| The port alone, widescreen, 2,560 × 1,440 with 4× anti-aliasing and every enhancement but a texture pack | 2,619 | 7 | 13 ms |
+| The port alone, widescreen on the whole screen, 3,840 × 2,160 | 819 | 3 | 23 ms |
+| The [recompiled game](play.md#the-recompiled-game) alone, 2,560 × 1,920 with the same enhancements | 2,619 | 12 | 96 ms |
+| Two players of the port at the game's own speed, both in 16:9, the line made 115 ms long there and back | 4,599 each | 9 and 10 | 58 ms |
+| Two players of the recompiled game, the same way | 4,599 each | 6 and 10 | 59 ms |
+
+As fast as it goes, a 16:9 window of the port against one in 4:3 had the same fingerprints as the match on Linux, in all 4,600 frames, and so had two players of the recompiled game. The two games refused to play with each other, as they should. Unpacked over v0.5.1, the download left the save, the controls, the settings and the disc as they were.
+
 **The first start had found a fault in the start window.** Two of them began in the same moment. Both used one name for the new file with the controls, one removed the other's, and both ended with `cannot write`. Each has a name of its own now, and waits up to a second for a program that keeps a file open. `--disc` lets [the check of a download](../tools/swd_check_package.py) start eight at once.
 
 ### The processor of an Apple chip
