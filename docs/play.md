@@ -1,6 +1,6 @@
 # Play it in a window
 
-**[Download v0.5.1](../README.md#start-playing)** for Windows, Linux or macOS, or [build it yourself](#build-it-yourself). Both have the same [native C player](native.md).
+**[Download v0.6.0](../README.md#start-playing)** for Windows, Linux or macOS, or [build it yourself](#build-it-yourself). Both have the same [native C player](native.md).
 
 [Latest release](https://github.com/CodaLilitari/OpenDemolition/releases/latest) · [Controls](controls.md) · [Online play](../README.md#play-online) · [Saves](saves.md) · [Updates](#updates) · [Enhancements](#optional-enhancements)
 
@@ -16,15 +16,15 @@ Unpack the whole of it into a folder that you can write to. On Windows that mean
 
 ### The start window
 
-[![The start window: disc image, render scale, display mode, enhancements, Controls, Game folder and Play](screenshots/start.png)](screenshots/start.png)
+[![The start window: disc image, render scale, picture, display mode, enhancements, the two games, Controls, Game folder and Play](screenshots/start.png)](screenshots/start.png)
 
 **OpenDemolition** shows it the first time, and starts the game at once after that. **OpenDemolition-Setup** always shows it.
 
 - **Disc image.** Choose Browse, or drop the file onto the window. It is looked at with [the game's own reader](../launcher/disc.c), so what is right here is right there. For another disc it says which one that is.
 - **Render scale** is the size of the picture that is drawn, from 1× to 4× the console's 640 × 480. A window has that size, and a full screen is filled from it.
-- **Picture**, after v0.5.1, is 4:3, as on the console, or [widescreen](#widescreen), which fills whatever window or screen it has.
+- **Picture** is 4:3, as on the console, or [widescreen](#widescreen), which fills whatever window or screen it has.
 - **Enhancements** has the [HD options](#optional-enhancements), all of them off to begin with.
-- **Game**, after v0.5.1, is the [native port](native.md) or the [recompiled](#the-recompiled-game) one.
+- **Game** is the [native port](native.md) or the [recompiled](#the-recompiled-game) one.
 - **Controls** opens `controls.txt`, the [layout of keys, mouse and gamepad](controls.md). Save it and start the game again.
 - **Game folder** opens the folder with the saves. **Look for updates** opens the release page in your browser. The program itself connects to nothing, except for [online play](online.md).
 
@@ -66,7 +66,7 @@ python3 -B tools/swd_package.py --sdl SDL3-3.4.22 --cc x86_64-w64-mingw32-gcc --
 
 ## Build it yourself
 
-**[The source ZIP](https://github.com/CodaLilitari/OpenDemolition/releases/download/v0.5.1/OpenDemolition-v0.5.1-source.zip)** has the source, the pinned Katana toolkit and a setup window that builds the player on your computer. Older versions [update themselves](#updates) with it.
+**[The source ZIP](https://github.com/CodaLilitari/OpenDemolition/releases/download/v0.6.0/OpenDemolition-v0.6.0-source.zip)** has the source, the pinned Katana toolkit and a setup window that builds the player on your computer. Older versions [update themselves](#updates) with it.
 
 ## One-time setup
 
@@ -89,11 +89,11 @@ Extract the complete source ZIP, or clone this revision with its pinned Katana s
 
 Open the launcher from the extracted folder. If Windows opens a text editor, open PowerShell in that folder and run `py .\OpenDemolition.pyw` with your Python installation.
 
-[![The v0.2.0 Windows first-launch window asks for the SDL3 folder when it cannot find one](screenshots/setup.png)](screenshots/setup.png)
+[![The setup window at the first start, with the disc image still to choose](screenshots/setup.png)](screenshots/setup.png)
 
 1. Select **Browse** beside **Disc image** and choose the `.chd` or `.gdi` file. With a GDI, leave all the track files together.
 2. Keep the suggested **Player folder** or choose an empty folder outside the extracted source folder and any Git checkout.
-3. Choose **Render scale** and **Display mode**. The default is a 1280 × 960 window. **Tab** moves focus, arrows change the selected setting and **Enter** activates a control.
+3. Choose **Render scale**, **Picture**, **Display mode** and the [**Game**](#the-recompiled-game). To begin with it is the native port in a 1280 × 960 window. **Tab** moves focus, arrows change the selected setting and **Enter** activates a control.
 
 ### Build settings
 
@@ -121,15 +121,13 @@ The default data folder is `%LOCALAPPDATA%\OpenDemolition` on Windows or `$XDG_D
 
 ## Widescreen
 
-This is on main and comes with the version after v0.5.1.
-
 | 4:3 | The same moment in 16:9 |
 | --- | --- |
 | [![Tatooine in 4:3](screenshots/tatooine.jpg)](screenshots/tatooine.jpg) | [![The same on a wider picture: the Sarlacc at the left and a shot at the right are in sight](screenshots/tatooine-wide.jpg)](screenshots/tatooine-wide.jpg) |
 
-Choose **Widescreen** under **Picture** in the start window. In a match you see more of the arena at the left and at the right, as if the console's picture went on there. Nothing is stretched or cut off at the top. The picture takes the shape of your window or screen, up to four times as wide as high, and follows when you change that. What lies over the arena, the radar and the weapon, moves out with the edges as far as on a 16:9 screen, so that it stays in sight on a wider one.
+Choose **Widescreen** under **Picture** in the start window (since v0.6.0). In a match you see more of the arena at the left and at the right, as if the console's picture went on there. Nothing is stretched or cut off at the top. The picture takes the shape of your window or screen, up to four times as wide as high, and follows when you change that. What lies over the arena, the radar and the weapon, moves out with the edges as far as on a 16:9 screen, so that it stays in sight on a wider one.
 
-With two to four players on one screen each view gets wider. Online every player can choose for himself: a match is the same with 4:3 on one PC and 16:9 on the other. F5 and F9 work across both, too.
+With two to four players on one screen each view gets wider. Online each player chooses their own: a match is the same with 4:3 on one PC and 16:9 on the other. F5 and F9 work across both, too.
 
 | [![Yavin 4 in 16:9](screenshots/yavin4-wide.jpg)](screenshots/yavin4-wide.jpg) | [![Four players on Hoth in 16:9](screenshots/four-players-wide.jpg)](screenshots/four-players-wide.jpg) |
 | --- | --- |
@@ -147,9 +145,7 @@ One of the original's mistakes is put right in this picture. With several views 
 
 ## The recompiled game
 
-This is on main and comes with the version after v0.5.1.
-
-OpenDemolition began as a recompilation: the Dreamcast program itself, turned into a PC program. [The port](native.md) has replaced that, routine by routine, and both can be played. Choose **Recompiled** under **Game** in the start window for the older way.
+OpenDemolition began as a recompilation: the Dreamcast program itself, turned into a PC program. [The port](native.md) has replaced that, routine by routine, and both can be played. Choose **Recompiled** under **Game** in the start window for the older way (since v0.6.0).
 
 | | Native port | Recompiled |
 | --- | --- | --- |
@@ -262,7 +258,7 @@ The [updater](../tools/swd_release.py) reads the latest stable release and nothi
 ```sh
 git archive --output=../release/game.tar HEAD
 git -C katana-recomp archive --output=../../release/katana.tar HEAD
-python -B tools/swd_bundle.py ../release/game.tar ../release/katana.tar ../release/OpenDemolition-v0.5.1-source.zip
+python -B tools/swd_bundle.py ../release/game.tar ../release/katana.tar ../release/OpenDemolition-v0.6.0-source.zip
 ```
 
 The ZIP must match `VERSION.txt`. Older installers call the bundle's `katana-recomp/tools/play.py` with the arguments of their release. The ZIP places [a compatibility script](../tools/swd_bundle_play.py) there and preserves the original as `katana_play.py`. For recognized installer commands the adapter supplies the [native libraries](../native/player.csv), [game routines](../port/), [entry point](../native/swd_program.c) and their callback tables. On upgrades from older releases it selects `--standalone`, removes obsolete boot, wait and timing arguments and uses the same single compiler worker as Setup. It leaves current standalone commands and custom override sets alone. The separate reference builder uses a different player name and keeps its boot input. [Bundle tests](../tests/test_swd_bundle.py) cover the older installers. GitHub's automatic source archives omit the toolkit.
@@ -436,6 +432,6 @@ On 14 December 2026, with Katana [37f8f3a](https://github.com/CodaLilitari/katan
 - **Long Windows sessions.** Earlier [Windows checks](agent.md#verified-behavior) reached all eight arenas. Multi-hour play and reconnecting physical controllers still need testing.
 - **Per-pixel sorting of translucent polygons**, modifier volumes and the other [renderer differences](https://github.com/CodaLilitari/katana-recomp/blob/main/docs/play.md#the-gpu-renderer).
 - **Widescreen** has been [looked at in all eight arenas](#widescreen), with one to four views and in shapes from 16:10 to 32:9, but nobody has played with it.
-- **People.** [Two](controls.md#two-players) to [four players](controls.md#three-and-four-players) are in, and so is [vibration](controls.md#vibration) after v0.5.1. Only scripts have played with them so far.
+- **People.** [Two](controls.md#two-players) to [four players](controls.md#three-and-four-players) are in, and so is [vibration](controls.md#vibration). Only scripts have played with them so far.
 - **Hands on the controls.** [Keyboard, mouse and gamepad](controls.md) reach the game as tested above, but nobody has played with them, and no real gamepad has been connected to any build.
 - **Hands-on matches.** The [scripted tests](native.md#verification) cover more than the opening of a match. Extended play by people on separate PCs still needs checking.

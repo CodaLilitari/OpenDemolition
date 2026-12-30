@@ -10,29 +10,34 @@ Play with the original graphics and sound or turn on [HD enhancements](docs/play
 
 ## Start playing
 
-| Your system | Download v0.5.1 |
+| Your system | Download v0.6.0 |
 | --- | --- |
-| **Windows** 10 or 11, 64-bit | **[OpenDemolition-v0.5.1-windows-x64.zip](https://github.com/CodaLilitari/OpenDemolition/releases/download/v0.5.1/OpenDemolition-v0.5.1-windows-x64.zip)** |
-| **Linux**, 64-bit, from 2022 on (Ubuntu 22.04 or newer) | **[OpenDemolition-v0.5.1-linux-x64.tar.gz](https://github.com/CodaLilitari/OpenDemolition/releases/download/v0.5.1/OpenDemolition-v0.5.1-linux-x64.tar.gz)** |
-| **macOS** 11 or later, Apple chip or Intel | **[OpenDemolition-v0.5.1-macos-universal.tar.gz](https://github.com/CodaLilitari/OpenDemolition/releases/download/v0.5.1/OpenDemolition-v0.5.1-macos-universal.tar.gz)**, not played by anybody yet |
+| **Windows** 10 or 11, 64-bit | **[OpenDemolition-v0.6.0-windows-x64.zip](https://github.com/CodaLilitari/OpenDemolition/releases/download/v0.6.0/OpenDemolition-v0.6.0-windows-x64.zip)** |
+| **Linux**, 64-bit, from 2022 on (Ubuntu 22.04 or newer) | **[OpenDemolition-v0.6.0-linux-x64.tar.gz](https://github.com/CodaLilitari/OpenDemolition/releases/download/v0.6.0/OpenDemolition-v0.6.0-linux-x64.tar.gz)** |
+| **macOS** 11 or later, Apple chip or Intel | **[OpenDemolition-v0.6.0-macos-universal.tar.gz](https://github.com/CodaLilitari/OpenDemolition/releases/download/v0.6.0/OpenDemolition-v0.6.0-macos-universal.tar.gz)**, not played by anybody yet |
 
-You need your own **US V1.001** Dreamcast disc as a `.chd` or `.gdi` image, and nothing else: no Python, no compiler. [SHA-256](https://github.com/CodaLilitari/OpenDemolition/releases/download/v0.5.1/SHA256SUMS.txt) · [Latest stable release](https://github.com/CodaLilitari/OpenDemolition/releases/latest)
+You need your own **US V1.001** Dreamcast disc as a `.chd` or `.gdi` image, and nothing else: no Python, no compiler. [SHA-256](https://github.com/CodaLilitari/OpenDemolition/releases/download/v0.6.0/SHA256SUMS.txt) · [Latest stable release](https://github.com/CodaLilitari/OpenDemolition/releases/latest)
 
 1. **Unpack** the whole download into a folder of your own, in Documents for example. The game keeps its saves there.
 2. Open **OpenDemolition**. Windows and macOS do not know the program and [ask first](docs/play.md#if-your-system-does-not-know-the-program).
 3. **Browse** to your disc image, or drop it onto the window. It is checked at once and stays where it is.
 4. Choose **Play**. When the game asks to create a [VMU save](docs/saves.md#saving-now), choose **Yes**.
 
-[![OpenDemolition's start window with the disc image, the picture size, the enhancements and Play](docs/screenshots/start.png)](docs/play.md#the-start-window)
+[![OpenDemolition's start window with the disc image, the picture, the enhancements, the two games and Play](docs/screenshots/start.png)](docs/play.md#the-start-window)
 
 **Next time**, OpenDemolition starts the game right away. Open **OpenDemolition-Setup** to change the picture, the sound or the disc.
 
-### New in v0.5.1
+### New in v0.6.0
 
-- **Downloads that are ready to play**, for Windows, Linux and for the first time macOS. [GitHub builds them](.github/workflows/build.yml) from the source, and the Windows programs come out [the same wherever they are built](docs/play.md#the-same-program-from-the-same-source).
-- **Movies that play to their end are no longer cut one picture short.** With that, all 94 scripted runs that need no memory unit show [every frame and picture of the original](docs/libraries.md#how-it-is-compared).
+- **[Widescreen](docs/play.md#widescreen).** You see more of the arena at both sides, with one to four players. Nothing is stretched, and online each player chooses their own.
+- **[Vibration](docs/controls.md#vibration).** Your gamepad shakes when your vehicle is hit. Nobody has tried that with a real gamepad yet, so please [tell us](https://github.com/CodaLilitari/OpenDemolition/issues) how it feels.
+- **[Two games to choose from](docs/play.md#the-recompiled-game).** Beside the native port there is the recompiled game now: the program on your own disc, translated for your computer as it starts.
 
-See the [release notes](docs/releases/v0.5.1.md). v0.5.1 plays online with v0.5.1 only.
+| 4:3 | The same moment in widescreen |
+| --- | --- |
+| [![Tatooine in 4:3](docs/screenshots/tatooine.jpg)](docs/play.md#widescreen) | [![The same on a wider picture, with more of the arena at both sides](docs/screenshots/tatooine-wide.jpg)](docs/play.md#widescreen) |
+
+See the [release notes](docs/releases/v0.6.0.md). v0.6.0 plays online with v0.6.0 only.
 
 ### Updating from an earlier version
 
@@ -43,7 +48,7 @@ Moments kept with F5 belong to the version that made them.
 
 ### Build it yourself
 
-**[OpenDemolition-v0.5.1-source.zip](https://github.com/CodaLilitari/OpenDemolition/releases/download/v0.5.1/OpenDemolition-v0.5.1-source.zip)** has the source, the pinned Katana toolkit and a setup window that builds the player on your computer, with [Python, a C compiler and SDL3](docs/play.md#build-it-yourself). GitHub's automatic source archives lack Katana.
+**[OpenDemolition-v0.6.0-source.zip](https://github.com/CodaLilitari/OpenDemolition/releases/download/v0.6.0/OpenDemolition-v0.6.0-source.zip)** has the source, the pinned Katana toolkit and a setup window that builds the player on your computer, with [Python, a C compiler and SDL3](docs/play.md#build-it-yourself). GitHub's automatic source archives lack Katana.
 
 ### Android preview
 
@@ -57,7 +62,7 @@ Install the APK, leave enhancements off and tap **Run startup check**. Select yo
 
 ## Play online
 
-Select **Online** on the main menu below **Multi Player Games**. Each player needs their own US V1.001 disc image. Use the same native build across the group. The native engine refuses incompatible versions before play. Older releases had different compatibility rules. The [terminal commands](#optional-command-line-play) also work.
+Select **Online** on the main menu below **Multi Player Games**. Each player needs their own US V1.001 disc image, and everybody the same version and [the same of its two games](docs/play.md#the-recompiled-game). Others are refused before a match starts. Older releases had different compatibility rules. The [terminal commands](#optional-command-line-play) also work.
 
 | Main menu | Online |
 | --- | --- |
@@ -113,10 +118,10 @@ The [native build](docs/native.md) links the [game](port/), [library replacement
 ## What the build does today
 
 - **The game plays in a window.** Katana's front end draws every frame on the GPU (OpenGL 3.3) at a target of 60 frames per second. The start window offers 1× to 4× the console's 640 × 480 resolution. In the 16 cases compared, 98.7% to 100% of its pixels are within 8/255 of the CPU preview ([play.md](docs/play.md#what-has-been-checked)).
-- **Widescreen.** On main, after v0.5.1, you see [more of the arena](docs/play.md#widescreen) at both sides of a wide window or screen, with one to four players. Nothing is stretched, and online everybody chooses for himself.
-- **The original, too.** On main, after v0.5.1, the start window also offers the [recompiled game](docs/play.md#the-recompiled-game): the program on your own disc, translated for your computer as it starts. Nothing of it is in the download.
+- **Widescreen.** You see [more of the arena](docs/play.md#widescreen) at both sides of a wide window or screen, with one to four players. Nothing is stretched, and online each player chooses their own.
+- **The original, too.** The start window also offers the [recompiled game](docs/play.md#the-recompiled-game): the program on your own disc, translated for your computer as it starts. Nothing of it is in the download.
 - **Sound.** The [mixer](docs/sound.md) combines effects, voices, film soundtracks and music from your own disc. Choose the original 44.1 kHz mix or the [optional 48 kHz mode](docs/sound.md#optional-hd-audio).
-- **Controls.** A keyboard and mouse layout made for this game, any gamepad, rebinding by file. The game always acts on the [newest reading](docs/controls.md#the-game-acts-on-old-readings); its own reader could be four frames behind. Typed keys and mouse movement reach the game exactly as a controller script does ([controls.md](docs/controls.md)). On main, after v0.5.1, a gamepad [shakes](docs/controls.md#vibration) when the game asks for it.
+- **Controls.** A keyboard and mouse layout made for this game, any gamepad, rebinding by file. The game always acts on the [newest reading](docs/controls.md#the-game-acts-on-old-readings); its own reader could be four frames behind. Typed keys and mouse movement reach the game exactly as a controller script does ([controls.md](docs/controls.md)). A gamepad [shakes](docs/controls.md#vibration) when the game asks for it.
 - **The game** has 1,113 reachable routines in [C](port/) plus the [controller reader](native/swd_pad.c). `python -B tools/swd_port.py coverage` checks these against the game’s reachable routine map. See [port.md](docs/port.md) for the earlier comparisons against recompiled code.
 - **Library calls** use C for all 179 entries on the [measured boundary](docs/libraries.md). The player starts at [its own entry point](native/swd_program.c) and reads data from the owner’s disc.
 - **Regression checks.** [The native checker](docs/native.md#check-the-native-game-with-your-own-disc) covers 21 scripts from the opening movies through all eight arenas, with standard and HD audio. The [earlier baseline](docs/startup.md) used the recompiled game.

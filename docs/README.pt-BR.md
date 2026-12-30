@@ -6,30 +6,36 @@ Para jogar **Star Wars: Demolition** você só precisa de uma imagem CHD ou GDI 
 
 ## Download
 
-| Seu sistema | OpenDemolition v0.5.1 |
+| Seu sistema | OpenDemolition v0.6.0 |
 | --- | --- |
-| **Windows** 10 ou 11 de 64 bits | **[OpenDemolition-v0.5.1-windows-x64.zip](https://github.com/CodaLilitari/OpenDemolition/releases/download/v0.5.1/OpenDemolition-v0.5.1-windows-x64.zip)** |
-| **Linux** de 64 bits, de 2022 em diante (Ubuntu 22.04 ou mais recente) | **[OpenDemolition-v0.5.1-linux-x64.tar.gz](https://github.com/CodaLilitari/OpenDemolition/releases/download/v0.5.1/OpenDemolition-v0.5.1-linux-x64.tar.gz)** |
-| **macOS** 11 ou mais recente, com chip da Apple ou Intel (ninguém jogou nele ainda) | **[OpenDemolition-v0.5.1-macos-universal.tar.gz](https://github.com/CodaLilitari/OpenDemolition/releases/download/v0.5.1/OpenDemolition-v0.5.1-macos-universal.tar.gz)** |
+| **Windows** 10 ou 11 de 64 bits | **[OpenDemolition-v0.6.0-windows-x64.zip](https://github.com/CodaLilitari/OpenDemolition/releases/download/v0.6.0/OpenDemolition-v0.6.0-windows-x64.zip)** |
+| **Linux** de 64 bits, de 2022 em diante (Ubuntu 22.04 ou mais recente) | **[OpenDemolition-v0.6.0-linux-x64.tar.gz](https://github.com/CodaLilitari/OpenDemolition/releases/download/v0.6.0/OpenDemolition-v0.6.0-linux-x64.tar.gz)** |
+| **macOS** 11 ou mais recente, com chip da Apple ou Intel (ninguém jogou nele ainda) | **[OpenDemolition-v0.6.0-macos-universal.tar.gz](https://github.com/CodaLilitari/OpenDemolition/releases/download/v0.6.0/OpenDemolition-v0.6.0-macos-universal.tar.gz)** |
 
 ## Primeira vez
 
 1. Extraia tudo em uma pasta sua, em Documentos por exemplo. O progresso fica salvo nela.
 2. Abra o **OpenDemolition**. O Windows e o macOS não conhecem o programa e [perguntam antes](play.md#if-your-system-does-not-know-the-program). No Windows, escolha **Mais informações** e depois **Executar assim mesmo**.
 3. Clique em **Browse** e selecione sua imagem, ou arraste o arquivo para a janela. Mantenha as faixas junto do GDI. O programa confere a imagem e a deixa onde está.
-4. Ajuste **Render scale** e **Display mode** e clique em **Play**. Na primeira partida offline, escolha **Yes** para criar o [arquivo de progresso na VMU](saves.md) (`saves/A1.bin`).
+4. Ajuste **Render scale**, **Picture** e **Display mode** e clique em **Play**. Na primeira partida offline, escolha **Yes** para criar o [arquivo de progresso na VMU](saves.md) (`saves/A1.bin`).
 
 [![Janela inicial com a imagem do disco, o tamanho da imagem, as melhorias e Play](screenshots/start.png)](play.md#the-start-window)
 
 Depois disso, o **OpenDemolition** abre o jogo direto. Para voltar a essa janela, abra o **OpenDemolition-Setup**. Em **Enhancements** você ativa separadamente as melhorias de imagem, som e vídeo e escolhe um pacote de texturas.
 
-**Você tem uma versão compilada no seu computador (v0.5.0 ou anterior)?** A nova oferece copiar seu progresso salvo na primeira vez que você clica em **Play**. Também dá para continuar como antes: `Setup.pyw → Check now → Install & play`. Para [compilar o jogo você mesmo](play.md#build-it-yourself), use o [ZIP com o código-fonte](https://github.com/CodaLilitari/OpenDemolition/releases/download/v0.5.1/OpenDemolition-v0.5.1-source.zip).
+**Você tem uma versão compilada no seu computador (v0.5.0 ou anterior)?** A nova oferece copiar seu progresso salvo na primeira vez que você clica em **Play**. Também dá para continuar como antes: `Setup.pyw → Check now → Install & play`. Para [compilar o jogo você mesmo](play.md#build-it-yourself), use o [ZIP com o código-fonte](https://github.com/CodaLilitari/OpenDemolition/releases/download/v0.6.0/OpenDemolition-v0.6.0-source.zip).
 
 **Android.** Há um [APK de teste (ARM64)](https://github.com/CodaLilitari/OpenDemolition/releases/download/v0.5.0-android-preview.1/OpenDemolition-android-arm64-debug.apk), só para jogar offline, para Android 9 ou posterior com OpenGL ES 3.0. Ainda faltam os testes em celulares e tablets. [Guia de instalação em inglês](https://github.com/CodaLilitari/OpenDemolition/releases/tag/v0.5.0-android-preview.1)
 
+## Novidades da v0.6.0
+
+- **Widescreen.** Escolha **Widescreen** em **Picture** e você vê mais da arena dos dois lados, com um a quatro jogadores. Nada fica esticado, e online cada um escolhe o seu.
+- **Vibração.** O controle vibra quando seu veículo é atingido. Para desligar, vá a **OPTIONS → CONTROLLERS** no menu do jogo. Ninguém testou ainda com um controle de verdade, então [conte para a gente](https://github.com/CodaLilitari/OpenDemolition/issues) como ficou.
+- **Dois jogos para escolher.** Em **Game**, além da versão nativa (**Native port**), há o jogo recompilado (**Recompiled**): o programa do seu próprio disco, traduzido para o seu computador cada vez que abre. A imagem dele é sempre 4:3. [Detalhes em inglês](play.md#the-recompiled-game)
+
 ## Como jogar online com um amigo
 
-Todos precisam usar a mesma versão. A v0.5.1 só se conecta à v0.5.1. Para três ou quatro participantes, ajuste **PLAYERS** em **Host Game** e selecione **MULTI PLAYER GAMES** depois que todos entrarem. Os [testes em tela dividida](online.md#in-game-online-menu) usaram uma única máquina. Ainda falta testar uma partida entre computadores diferentes.
+Todos precisam usar a mesma versão e o mesmo dos dois jogos. A v0.6.0 só se conecta à v0.6.0. Para três ou quatro participantes, ajuste **PLAYERS** em **Host Game** e selecione **MULTI PLAYER GAMES** depois que todos entrarem. Os [testes em tela dividida](online.md#in-game-online-menu) usaram uma única máquina. Ainda falta testar uma partida entre computadores diferentes.
 
 P1 compartilha o endereço em particular. Na mesma rede, usem o IPv4 local de P1. Pela internet, usem o IPv4 público de P1. Nesse caso, talvez P1 precise encaminhar a porta UDP `7845` do roteador para o próprio computador. `127.0.0.1` aponta para a própria máquina.
 

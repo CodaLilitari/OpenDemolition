@@ -124,7 +124,7 @@ A moving car turns faster than a standing one, by the game's own rules, so the s
 
 ## Vibration
 
-**On main since 29 December 2026, not in v0.5.1.** Nobody has held a gamepad yet while it ran.
+**Since v0.6.0.** Nobody has tried it with a real gamepad yet, so please [tell us](https://github.com/CodaLilitari/OpenDemolition/issues) how it feels.
 
 The console had a vibration pack for its controller, and the game knows what to do with one. It runs the motor when a shot, a bomb or another vehicle hits yours, when you drive into something, with some of the special weapons, and where an arena gets hold of you. Now your gamepad shakes, if it is what you play with: [the one that you used last](https://github.com/CodaLilitari/katana-recomp/blob/native/docs/input.md#vibration). While you use the keyboard and the mouse, none does.
 

@@ -1,6 +1,6 @@
 # OpenDemolition roadmap
 
-[OpenDemolition v0.5.1](https://github.com/CodaLilitari/OpenDemolition/releases/tag/v0.5.1) is the [native C source port](native.md) as a [download that is ready to play](play.md#the-downloads), for Windows, Linux and macOS. The user’s disc supplies the data. The [recompiled reference](play.md#recompiled-reference) is a separate, optional build.
+[OpenDemolition v0.6.0](https://github.com/CodaLilitari/OpenDemolition/releases/tag/v0.6.0) is the [native C source port](native.md) as a [download that is ready to play](play.md#the-downloads), for Windows, Linux and macOS. The user’s disc supplies the data. The [recompiled reference](play.md#recompiled-reference) is a separate, optional build.
 
 **How we got here.** The first builds used [Katana](https://github.com/CodaLilitari/katana-recomp) to recompile the Dreamcast executable. Those builds gave us a way to compare each replacement as the game and its libraries moved to C. The [current build](native.md#what-runs) uses Katana’s native services. The following milestones retain the history of the earlier builds.
 
@@ -76,6 +76,7 @@
 - [x] The newest controller reading in the player that setup builds, with no press lost, and agreed between two players online (v0.4.0)
 - [x] Native file and save libraries in the player built by v0.5.0 Setup.
 - [x] [Downloads that are ready to play](play.md#the-downloads) for Windows, Linux and macOS, with a [start window](../launcher/start.c) in place of Python. GitHub [tests, builds and starts them](native.md#what-github-checks) with every push (v0.5.1).
+- [x] [The recompiled game](play.md#the-recompiled-game) as a choice in the start window, translated from the player's own disc as it starts (v0.6.0).
 - [ ] Play it on a Mac.
 
 ## Phase 3: quality of life
@@ -85,10 +86,10 @@
 - [ ] Hands on it: whether the layout and the mouse's settings feel right, on Windows, with a real gamepad
 - [x] [Two players](controls.md#two-players), split screen: a second controller in port B (Katana 2af2a47), the keyboard and a gamepad, checked end to end on Tatooine
 - [x] [Three and four players](controls.md#three-and-four-players) (MULTI PLAYER GAMES), on one screen and [online](online.md#in-game-online-menu): the fourth controller answers, all views are drawn, and the Online menu asks for how many (23 December)
-- [x] [Vibration](controls.md#vibration): the gamepad in a player's hands shakes when the game runs the motor in his controller, and every player can turn that off in the game (29 December, after v0.5.1)
+- [x] [Vibration](controls.md#vibration): the gamepad in a player's hands shakes when the game runs the motor in their controller, and every player can turn that off in the game (v0.6.0)
 - [ ] Whether the vibration feels right on a real gamepad
 - [x] Offer 1× to 4× rendering, [antialiasing, final picture filtering and HD cinematics](play.md#optional-enhancements).
-- [x] [Widescreen](play.md#widescreen): more of an arena at both sides, the display at the edges, for windows of any shape, each player his own (29 December, after v0.5.1)
+- [x] [Widescreen](play.md#widescreen): more of an arena at both sides, the display at the edges, for windows of any shape, online each player their own (v0.6.0)
 - [ ] Improve frame pacing on slower devices.
 - [ ] Shorter loading (the game is notorious for long loads on the console)
 
@@ -115,7 +116,7 @@
 - [x] Rollback from that menu, on for both players to begin with, over lines that also lose packets, and against v0.3.x (v0.4.0)
 - [x] The same at full speed on a Windows PC, in a player that setup built there, frame for frame as on Linux; and [steadier pictures](online.md#what-has-been-tested) when both players steer (22 December)
 - [ ] A match between two PCs over the internet, with Andrei
-- [ ] Each player sees their own viewport full screen instead of a split screen
+- [ ] **Next:** online, each player sees only their own view, on the whole screen. Players who share a computer [keep the split screen](#phase-3-quality-of-life) (Andrei, 30 December)
 - [ ] A lobby and relay: OpenMKGold has the server and Katana the player's side of the relay; this game's menu has neither yet
 
 ## End state: a true port

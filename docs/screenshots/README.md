@@ -14,23 +14,21 @@ These images show complete 640 × 480 game frames from local US V1.001 builds wi
 
 The front end at `0x8C069020` uses title index 24 and a last row of 6 for the main list. Its calls to `0x8C0576A0` return at `0x8C06981A` for the title, `0x8C06988C` for unselected rows and `0x8C069936` for the selection. [The hook](../../native/swd_online.c) uses these calls for the new labels, retaining the original fonts, colors and animated background.
 
-## The start window in v0.5.1
+## The start window in v0.6.0
 
 | [Start window](start.png) | [Enhancements](start-enhancements.png) |
 | --- | --- |
-| [![Disc image, render scale, display mode, enhancements and Play](start.png)](start.png) | [![Seven options, four of them on](start-enhancements.png)](start-enhancements.png) |
+| [![Disc image, render scale, picture, display mode, enhancements, game and Play](start.png)](start.png) | [![Seven options, four of them on](start-enhancements.png)](start-enhancements.png) |
 
-The [start window](../../launcher/start.c) drew both itself on 29 December 2026: `OpenDemolition --picture FILE.png`, and the same with `enhancements` behind it. The disc image is a local US V1.001 CHD. The banner is the [original artwork](../../play/setup-header.png) of the setup below.
+The [start window](../../launcher/start.c) drew both itself on 30 December 2026: `OpenDemolition --picture FILE.png`, and the same with `enhancements` behind it. The disc image is a local US V1.001 CHD. The banner is the [original artwork](../../play/setup-header.png) of the setup below.
 
-## Graphical setup in v0.2.0
+## The setup window in v0.6.0
 
 | [First launch](setup.png) | [Build settings](setup-build.png) | [Installed player](setup-player.png) |
 | --- | --- | --- |
-| [![One-time setup before choosing a disc](setup.png)](setup.png) | [![Where to select the SDL3 package](setup-build.png)](setup-build.png) | [![Player setup with the Play button](setup-player.png)](setup-player.png) |
+| [![One-time setup before choosing a disc](setup.png)](setup.png) | [![Where to select the SDL3 folder and the compiler](setup-build.png)](setup-build.png) | [![Player setup with the Play button](setup-player.png)](setup-player.png) |
 
-Follow the [illustrated guide](../play.md#one-time-setup) to choose your image, build the player and reopen settings later.
-
-All three 864 by 630 Windows captures came directly from the Tk canvas in the [v0.2.0 release](https://github.com/CodaLilitari/OpenDemolition/releases/tag/v0.2.0). The first two use a fresh profile with no SDL3 folder detected. The third uses a test installation built from the same ZIP with 1× windowed rendering. The banner is [original artwork](../../play/setup-header.png).
+This is `Setup.pyw`, for those who [build the player themselves](../play.md#one-time-setup). [Its window](../../tools/swd_setup.py) was photographed on Linux on 30 December 2026, at 864 × 702. The first two pictures are a fresh start. For the third the program was told that a player is there. Tk writes with DejaVu Sans on that computer and with Segoe UI on Windows. The banner is [original artwork](../../play/setup-header.png).
 
 ## Gameplay
 
