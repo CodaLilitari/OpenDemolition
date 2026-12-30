@@ -30,9 +30,6 @@
 #include "kr/kr_overlay.h"
 #include "swd_features.h"
 
-#include <stdlib.h>
-#include <string.h>
-
 #define RING     0x8C1B6464u         /* eight snapshots of 0xD0 bytes: four ports of 52 */
 #define SNAPSHOT 0xD0u
 #define PORT     52u
@@ -60,13 +57,17 @@ void f_8c04d820(kr_ctx *c);
 static void own_reader(kr_ctx *c) { f_8c04d820(c); }
 #endif
 
-/* 1 or 0 if SWD_FRESH_INPUT says so, -1 if it does not. */
-static int asked(void) {
-    const char *set = getenv("SWD_FRESH_INPUT");
-    return set ? strcmp(set, "0") != 0 : -1;
-}
+static int asked(void) { return swd_asked("SWD_FRESH_INPUT"); }
 
-static uint8_t offered(void) { return asked() != 0 ? SWD_NEWEST_READING : 0; }
+/* All that this build has */
+static uint8_t offered(void) {
+    unsigned all = asked() != 0 ? SWD_NEWEST_READING : 0u;
+#ifdef KR_STANDALONE
+    if (swd_asked("SWD_FULL_RATE") != 0) all |= SWD_FULL_RATE;
+    if (swd_asked("SWD_QUICK_LOADING") != 0) all |= SWD_QUICK_LOADING;
+#endif
+    return (uint8_t)all;
+}
 
 /* How strongly the controller in this port shakes, 0 to 255 */
 static unsigned shakes(kr_ctx *c, unsigned port) {

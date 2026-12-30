@@ -2,11 +2,15 @@
  * and of what the game makes of a snapshot. No disc data, no window.
  *
  * Run with no argument for the reader itself; "own" and "newest" say which reader the
- * settings below must give: player, classic, online, offered bits (argv 2 to 5).
+ * settings below must give: player, classic, online, offered bits (argv 2 to 5). In the
+ * native game it also says which of the port's features (port/faster.c) they give.
  *
  * SPDX-License-Identifier: Apache-2.0 (with the project's AI Attribution Addendum)
  */
 #include "../native/swd_pad.c"
+#ifdef KR_STANDALONE
+#include "../port/faster.c"
+#endif
 #include <assert.h>
 #include <stdio.h>
 
@@ -220,6 +224,10 @@ int main(int argc, char **argv) {
 #ifdef KR_STANDALONE
     own_reads = kr_read32(&cpu, READ_AT) == 1;
 #endif
-    printf("%s, offers %u\n", own_reads ? "own" : "newest", probe());
+    printf("%s, offers %u", own_reads ? "own" : "newest", probe());
+#ifdef KR_STANDALONE
+    printf(", full rate %d, quick loading %d", swd_has_full_rate(), swd_has_quick_loading());
+#endif
+    printf("\n");
     return strcmp(own_reads ? "own" : "newest", argv[1]) != 0;
 }

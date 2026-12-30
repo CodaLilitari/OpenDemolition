@@ -183,6 +183,8 @@ So the references are not moved. What stands for the native library is the call-
 
 ## Instant reads
 
+**In the port** a player has this since 30 December: [`console_disc.c`](../port/console_disc.c) switches on Katana's instant reads as part of the [shorter loading](play.md#faster-than-the-console), and the bar that says how far an arena is waits less ([`loading.c`](../port/loading.c)). The rest of this section is about the experiment of 15 December, in the recompiled game.
+
 `SWD_INSTANT_FILES=1` (read by [`native/swd_files.c`](../native/swd_files.c) at start-up) switches on Katana's instant reads: a read is finished when it is asked for. It is an experiment, off by default.
 
 **What it does to the game.** In `select` the five screens up to the vehicle choice are reached on frames 103, 401, 762, 1,832 and 2,308, against 105, 405, 804, 1,873 and 2,348: about 40 frames sooner by the third screen. Most of a load is the game's own steps, one a frame, so this is not yet "instant loading".

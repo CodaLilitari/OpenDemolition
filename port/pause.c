@@ -133,7 +133,7 @@ static uint32_t choose(kr_ctx *c, uint32_t held, uint32_t state) {
         uint32_t views = (uint32_t)(*choice + 1);
         *EDIT(uint32_t, VIEW_COUNT) = views;
         swd_set_views(c, views);
-        swd_let_stay(c, views == 1 ? 2 : 1);
+        swd_let_stay(c, swd_blanks_in_match(views == 1));
         swd_set_view(c, *VIEW(uint32_t, VIEWS));
         swd_set_view(c, *VIEW(uint32_t, VIEWS + 4u));
         state |= SPLIT_CHANGED;

@@ -12,6 +12,7 @@ The reachable part of Luxoflux’s game code covers 1,114 routines and 437,368 b
 | [`roads.c`](../port/roads.c) | Roads, which lie on the ground and are as light as it is there, and what stands where they meet | 13 |
 | [`sky.c`](../port/sky.c) | The sky behind everything, and the fog | 6 |
 | [`wide.c`](../port/wide.c) | [More of an arena](play.md#widescreen) at both sides, for a window that is wider than the console's picture | |
+| [`own_view.c`](../port/own_view.c) | [One's own view](online.md#your-own-view) on the whole screen when playing online | |
 | [`scene.c`](../port/scene.c) | Which things are in a view, how near they are, skins, shadows, the layers of a view | 20 |
 | [`models.c`](../port/models.c) | Drawing a model: its points, the light on them, plain, textured and shiny parts, and what comes too near the eye | 38 |
 | [`late.c`](../port/late.c) | The store for what can be seen through, sorted by nearness | 4 |
@@ -84,6 +85,7 @@ The reachable part of Luxoflux’s game code covers 1,114 routines and 437,368 b
 | [`frame.c`](../port/frame.c) | From one frame to the next, and what the console does by itself meanwhile | 8 |
 | [`screen.c`](../port/screen.c) | A picture from its beginning to its end, and how the last one leaves while the game loads | 11 |
 | [`controllers.c`](../port/controllers.c) | The controllers: reading them, how each player has set them, and their motors | 12 |
+| [`faster.c`](../port/faster.c) | Whether there is what a player has [faster than on the console](play.md#faster-than-the-console) | |
 | **The menus** | | |
 | [`menus.c`](../port/menus.c) | What comes before them, the room in which their pages hang, and which page follows which | 25 |
 | [`page_main.c`](../port/page_main.c) | The main menu, and the lists of matches and of options behind its lines | 1 |

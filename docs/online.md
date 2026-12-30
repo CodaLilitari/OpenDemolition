@@ -53,7 +53,6 @@ The [game-specific menu hooks](../native/swd_online.c) use the disc's own label 
 - **When you are out** and others go on, you see your wreck for nine seconds and then the views of all.
 - **Players who share a computer** keep the split screen, and so does the [recompiled game](play.md#the-recompiled-game), online too.
 - **It is still one game.** On every computer it goes on drawing the split screen and never finds out what your window shows instead. Your view is drawn beside that and [undone](https://github.com/CodaLilitari/katana-recomp/blob/native/docs/state.md#aside), so it can neither put the players out of step nor tell the others where you look. **Split** on the page for a pause only changes what F8 shows.
-- **Three or four players** get 30 pictures a second, as on the console.
 
 ## Playing
 
@@ -158,7 +157,7 @@ Player two runs the same with `--join HOST_ADDRESS:7845` in place of `--host 784
 ### Connection and game settings
 
 - The host chooses the input delay. At 60 frames per second, four frames are about 67 ms. The guest receives the setting automatically.
-- Match the game options, including `SWD_INSTANT_FILES` on custom builds. The [newest controller reading](controls.md#the-game-acts-on-old-readings) needs no matching: the two players agree on it as they connect. The network code compares the two game states every 30 frames.
+- Match the game options, including `SWD_INSTANT_FILES` on custom builds. The [newest controller reading](controls.md#the-game-acts-on-old-readings) needs no matching: the players agree on it as they connect. The same goes for [60 pictures a second and shorter loading](play.md#faster-than-the-console), on main after v0.6.0. The network code compares the two game states every 30 frames.
 - **Saves are offline only.** The player ignores the launcher's saved `--memory` option during online play. Leave `options.txt` in place. Explicit `--memory` and `--load-state` flags are rejected online. F9 is disabled. F5 still saves a state.
 - **Each player's own:** the window and its scale, full screen, the controls and their bindings, texture packs, the music files, sound on or off. None of these reaches the game. The frames the game reads back are drawn again on the CPU from the game's own video memory, the same at any scale and with any pack ([Katana's renderer notes](https://github.com/CodaLilitari/katana-recomp/blob/main/docs/play.md#the-gpu-renderer)), and the game sees only the disc drive's state, not the music. Checked on Linux with the drive into the Desert, 4,699 frames: the same fingerprints with and without the music files, and the same game fingerprint at every frame in real time with sound playing (SDL's dummy device, music included) as faster than real time with none. Only the host's fingerprint differs there, which holds what the mixer has played and is never compared online.
 
@@ -223,7 +222,6 @@ Both PCs now guess a little rather than one a lot, so a guess that was wrong cos
 ## Not yet
 
 - **A match between two PCs**, over the internet: the next check, with Andrei.
-- **More than 30 pictures a second** with three or four players.
 - **A relay and a lobby**, so that nobody needs an address or a forwarded port. OpenMKGold has [a server for both](https://github.com/CodaLilitari/OpenMKGold/blob/main/tools/lobby_server.py), and Katana the player's side of the relay (`--relay`, `--room`). This game has not been played through it.
 - **An input delay that suits itself to the line.** Today the host picks it, and two frames suit most lines.
 - **A stricter build check.** Joining compares a digest of the recompiled code's addresses; two builds of the same code with different native tables or a different Katana pass it, and differences show up only as fingerprints out of step.

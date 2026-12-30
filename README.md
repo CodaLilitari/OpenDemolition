@@ -130,6 +130,7 @@ The [native build](docs/native.md) links the [game](port/), [library replacement
 - **Quick saves.** F5 requests a save at the next supported menu, start prompt or match checkpoint. F9 restores `states/quick-native.state`. File saves are separate from the [in-process rollback history](docs/native.md#saves-and-online-play).
 - **Online play with rollback.** The [Online menu](#play-online) connects players directly. Each PC simulates the match locally, predicts remote inputs and replays frames when a prediction is wrong.
 - **Your own screen.** On main, after v0.6.0, everybody who plays online sees [their own view](docs/online.md#your-own-view) on the whole screen and hears what is around them. Players who share a computer keep the split screen.
+- **Faster than the console.** On main, after v0.6.0, there are [60 pictures a second](docs/play.md#faster-than-the-console) with three or four players too, where the console had 30, and from the menus to an arena it is three seconds instead of nine.
 - **Three and four players** can share [one screen](docs/controls.md#three-and-four-players), with a controller for each, or play [online](docs/online.md#in-game-online-menu).
 - **Testing.** A [full Droid Hunt](docs/saves.md#saving-after-a-match) on Windows saved the result and loaded it after restarting. [More play testing](docs/play.md#not-there-yet) is welcome.
 
@@ -138,7 +139,7 @@ The [native build](docs/native.md) links the [game](port/), [library replacement
 - Test the [Android preview](docs/roadmap.md#android) on phones and tablets, including touch controls, sound and loading a save after restarting.
 - Check [online play](docs/online.md#what-has-been-tested) across separate PCs and play a full tournament with saves.
 - Play it on a Mac, where so far only [the tests that need no disc](docs/native.md#what-github-checks) have run, and check controller support on physical hardware.
-- Work on loading times. See the [roadmap](docs/roadmap.md).
+- Show more than 60 pictures a second on displays that can. See the [roadmap](docs/roadmap.md).
 
 ## Bring your own disc
 

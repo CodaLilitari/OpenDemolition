@@ -63,6 +63,14 @@ UNLESS_THE_TEST_HAS_ONE void kr_overlay_register_view_key(void (*pressed)(void))
 """
     TESTS = {"ground": ("terrain", "gives the block back"), "own_view": ("effects", "for whoever has them in sight")}
 
+    def test_no_header_hides_one_of_the_system(self):
+        # The comparisons with the original compile with -I port. There a features.h was taken for glibc's.
+        headers = "".join(f"#include <{name}.h>\n" for name in ("ctype", "errno", "fenv", "limits", "math", "signal", "stddef", "stdint", "stdio",
+                                                                 "stdlib", "string", "time"))
+        for cc in compilers():
+            subprocess.run([cc, "-std=c11", "-D_DEFAULT_SOURCE", "-fsyntax-only", "-I", ROOT / "port", "-I", ROOT / "native", "-x", "c", "-"],
+                           input=headers, text=True, check=True, timeout=60)
+
     def test_with_the_rest_of_the_port(self):
         import swd_port
         from port import table

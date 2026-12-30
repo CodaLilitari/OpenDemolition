@@ -159,7 +159,7 @@ Check `last-run.log` in the player folder for each gamepad's assigned port, for 
 | `players = 4` | the keyboard and mouse | the first gamepad | the second | the third |
 | `players = 4` and `pads = A B C D` | the first gamepad, and the keyboard and mouse | the second gamepad | the third | the fourth |
 
-The screen is cut into four. With three players the last quarter has a picture with the game's name. The console draws such a match at 30 pictures a second and so does this. [Online](online.md#in-game-online-menu), a match for three or four is set up by its host with **PLAYERS**. There everybody sees [their own view](online.md#your-own-view) on main, after v0.6.0, and all four views before that.
+The screen is cut into four. With three players the last quarter has a picture with the game's name. The console draws such a match at 30 pictures a second, because every one is drawn in two halves, and two views one above the other as well. So do v0.6.0 and older. On main, after v0.6.0, there are 60. [Online](online.md#in-game-online-menu), a match for three or four is set up by its host with **PLAYERS**. There everybody sees [their own view](online.md#your-own-view) on main, after v0.6.0, and all four views before that.
 
 Builds up to v0.4.0 cannot do it: the game never asked for the fourth controller, and each picture showed one half of the screen only ([why](https://github.com/CodaLilitari/katana-recomp/blob/main/docs/maple.md#the-fourth-controller)).
 

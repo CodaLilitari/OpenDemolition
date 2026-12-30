@@ -6,6 +6,7 @@
 #include "swd_port.h"
 #include "controllers.h"
 #include "disc.h"
+#include "faster.h"
 #include "frame.h"
 #include "screen.h"
 #include "wide.h"
@@ -43,6 +44,11 @@ void swd_let_stay(kr_ctx *c, uint32_t blanks) {
     c->r[4] = blanks;
     CALL(0x8C0C1A68u);
 }
+
+/* Three or four views, or two one above the other, are two pictures, one for each half of the screen. The console gave itself two
+ * blanks for them, so there are 30 a second. A PC has them at every blank. A match goes on by ticks, one or two for a picture then,
+ * as it does where a picture took longer, so it is as fast. */
+uint32_t swd_blanks_in_match(int has_halves) { return has_halves && !swd_has_full_rate() ? 2 : 1; }
 
 void swd_draw_only(kr_ctx *c, int32_t left, int32_t top, int32_t right, int32_t bottom) {
     c->r[4] = (uint32_t)left;

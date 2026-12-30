@@ -90,8 +90,10 @@
 - [ ] Whether the vibration feels right on a real gamepad
 - [x] Offer 1× to 4× rendering, [antialiasing, final picture filtering and HD cinematics](play.md#optional-enhancements).
 - [x] [Widescreen](play.md#widescreen): more of an arena at both sides, the display at the edges, for windows of any shape, online each player their own (v0.6.0)
+- [x] [60 pictures a second in every match](play.md#faster-than-the-console). The console had 30 with three or four players, and with two views one above the other (30 December, on main)
+- [ ] More than 60 pictures a second, for displays that show more
 - [ ] Improve frame pacing on slower devices.
-- [ ] Shorter loading (the game is notorious for long loads on the console)
+- [x] [Shorter loading](play.md#faster-than-the-console): from the menus to an arena in 3 seconds instead of 8.5 to 11 (30 December, on main). The game is notorious for long loads on the console
 
 ## Phase 4: HD texture packs
 
@@ -117,7 +119,6 @@
 - [x] The same at full speed on a Windows PC, in a player that setup built there, frame for frame as on Linux; and [steadier pictures](online.md#what-has-been-tested) when both players steer (22 December)
 - [ ] A match between two PCs over the internet, with Andrei
 - [x] Online, each player sees only [their own view](online.md#your-own-view), on the whole screen, and hears what is around them. Players who share a computer [keep the split screen](#phase-3-quality-of-life), as Andrei wishes (30 December, on main)
-- [ ] More than 30 pictures a second with three and four players
 - [ ] A lobby and relay: OpenMKGold has the server and Katana the player's side of the relay; this game's menu has neither yet
 
 ## End state: a true port

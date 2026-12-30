@@ -25,6 +25,7 @@ struct picture_settings {                           /* for all pictures, from th
 _Static_assert(sizeof(struct picture_settings) == 504 && offsetof(struct picture_settings, pass) == 0x38, "a picture's settings");
 void swd_set_border(kr_ctx *c, uint32_t colour);    /* around the picture on a television */
 void swd_let_stay(kr_ctx *c, uint32_t blanks);       /* each picture for so many vertical blanks at least */
+uint32_t swd_blanks_in_match(int has_halves);       /* and that is how many in a match; `has_halves`: it is drawn as two pictures */
 #define DRAWN_PART 0x8C1B8774u                      /* int16_t[4]: x, y, width and height of what a picture changes */
 void swd_open_picture(kr_ctx *c);                   /* of the whole screen */
 void swd_close_picture(kr_ctx *c);                  /* and has it drawn */

@@ -10,6 +10,19 @@
 #ifndef SWD_FEATURES_H
 #define SWD_FEATURES_H
 
-enum { SWD_NEWEST_READING = 1 };     /* swd_pad.c, from v0.4.0 */
+#include <stdlib.h>
+#include <string.h>
+
+enum {
+    SWD_NEWEST_READING = 1,          /* swd_pad.c, from v0.4.0: SWD_FRESH_INPUT */
+    SWD_FULL_RATE = 2,               /* port/faster.h, both from v0.7.0. The variables have the same names. */
+    SWD_QUICK_LOADING = 4
+};
+
+/* 1 or 0 if an environment variable says so, -1 if it does not. */
+static inline int swd_asked(const char *variable) {
+    const char *set = getenv(variable);
+    return set ? strcmp(set, "0") != 0 : -1;
+}
 
 #endif

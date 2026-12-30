@@ -7,6 +7,7 @@
  * SPDX-License-Identifier: Apache-2.0 (with the project's AI Attribution Addendum)
  */
 #include "console.h"
+#include "faster.h"
 
 #include "kr/kr_files.h"
 
@@ -42,7 +43,8 @@ PORT(8c029a56) { kr_files_audio_resume(c); }
 /* 0x8C029DD4: once a frame. What has been read is only now said to be there. */
 PORT(8c029dd4) { kr_files_frame(c); }
 
-/* 0x8C02A116: so many files at a time, room for them, and the same for the names in a folder. 0x8C02987A: its end */
+/* 0x8C02A116: so many files at a time, room for them, and the same for the names in a folder. A read takes as long as the console's drive
+ * took for it, unless loading is quick. 0x8C02987A: its end */
 PORT(8c02a116) {
     uint32_t files = c->r[4], room = c->r[5], names = c->r[6], names_room = c->r[7], *blanks = EDIT(uint32_t, AT_BLANKS);
     if (!*blanks) *blanks = swd_on_event(c, EACH_BLANK, 0x8C029DD4u, FILES_COME, room);
@@ -50,6 +52,7 @@ PORT(8c02a116) {
     c->r[5] = room;
     c->r[6] = names;
     c->r[7] = names_room;
+    kr_files_instant(swd_has_quick_loading());
     kr_files_start(c);
 }
 PORT(8c02987a) {

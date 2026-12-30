@@ -143,6 +143,22 @@ The menus show more of Jabba's palace. Films, the title and the loading screens 
 
 One of the original's mistakes is put right in this picture. With several views the game puts what it cuts off near the camera in the wrong place, as if there were only one. In 4:3 that is as it was.
 
+## Faster than the console
+
+*On main, after v0.6.0.* A PC has time that the console did not have. In three places a player gets something of it:
+
+| | As the game had it | Now | The old way |
+| --- | --- | --- | --- |
+| Three or four players, or two views one above the other | 30 pictures a second | 60 | `SWD_FULL_RATE=0` |
+| From the menus to **Press A to start** | 8.5 to 11 seconds | 3 seconds | `SWD_QUICK_LOADING=0` |
+| The controls | up to seven frames old | [the newest reading](controls.md#the-game-acts-on-old-readings), since v0.4.0 | `SWD_FRESH_INPUT=0` |
+
+A match goes as fast as ever, since the game counts time and not pictures. The page with an arena's name and a tip still waits for **A**, so there is time to read it. Online everybody gets what all of them have, which their players settle as they connect.
+
+The old ways are environment variables. `--classic`, a line of its own in `options.txt`, is all three of them, and the original main menu without **Online** as well. The [recompiled game](#the-recompiled-game) has only the newest reading.
+
+The times are those of the test runner, for all eight arenas. The game's own seconds were with a disc drive that answers at once, so a real console took longer. What is left is mostly the last picture of the menus, which takes a second and a half to leave.
+
 ## The recompiled game
 
 OpenDemolition began as a recompilation: the Dreamcast program itself, turned into a PC program. [The port](native.md) has replaced that, routine by routine, and both can be played. Choose **Recompiled** under **Game** in the start window for the older way (since v0.6.0).
@@ -151,6 +167,7 @@ OpenDemolition began as a recompilation: the Dreamcast program itself, turned in
 | --- | --- | --- |
 | What plays | The game as C source, [`port/`](../port/) | The program on your disc, translated |
 | Widescreen | yes | no, the picture is 4:3 as on the console |
+| [60 pictures a second in every match, shorter loading](#faster-than-the-console) | yes, on main after v0.6.0 | no |
 | Online menu, newest reading of the controls, vibration, enhancements, saves | yes | yes |
 | F5 and F9 | `quick-native.state` | `quick.state` |
 | Online | with others who play the port | with others who play the recompiled one |

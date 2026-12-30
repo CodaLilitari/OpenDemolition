@@ -12,6 +12,7 @@
 #include "arenas.h"
 #include "camera.h"
 #include "disc.h"
+#include "faster.h"
 #include "files.h"
 #include "match.h"
 #include "screen.h"
@@ -526,10 +527,16 @@ static void draw_part(int16_t x, int16_t y, int16_t width, int16_t height) {
     memcpy(kr_port_edit(DRAWN_PART, 8), (int16_t[]){x, y, width, height}, 8);
 }
 
-/* How far it is. That goes back by one part in 256 at least with each chunk, and never beyond what is left. */
-static void show_progress(kr_ctx *c, uint32_t texture, int32_t all, int32_t left, int32_t *shown) {
+/* How far it is. Each time that is a picture, and an arena has two or three hundred chunks, so the bar takes longer than what it tells of.
+ * With quick loading there is one for every twelve of them, and the last. */
+enum { CHUNKS_FOR_PROGRESS = 12 };
+static int is_time_for_progress(int32_t left, int32_t chunks) {
+    return !left || chunks == (swd_has_quick_loading() ? CHUNKS_FOR_PROGRESS : 1);
+}
+/* What is left goes down by one part in 256 for each chunk, and never beyond what is true. */
+static void show_progress(kr_ctx *c, uint32_t texture, int32_t all, int32_t left, int32_t chunks, int32_t *shown) {
     if (left) {
-        int32_t next = *shown - all / 256;
+        int32_t next = *shown - all / 256 * chunks;
         *shown = next >= left ? next : left;
     } else {
         *shown = 0;
@@ -738,11 +745,14 @@ static void load_arena(kr_ctx *c, uint32_t path, uint32_t tip, uint32_t picture)
         swd_open(c, name);
         swd_read_chunk(c, chunk, left);
     }
-    int32_t all = (int32_t)VIEW(struct chunk, chunk)->size, shown = all, is_shown = 0;
+    int32_t all = (int32_t)VIEW(struct chunk, chunk)->size, shown = all, is_shown = 0, chunks = 0;
     *EDIT(int32_t, left) = all;
     while (*VIEW(int32_t, left)) {
         uint32_t data = swd_read_chunk(c, chunk, left);
-        if (is_shown) show_progress(c, *VIEW(uint32_t, progress), all, *VIEW(int32_t, left), &shown);
+        if (is_shown && is_time_for_progress(*VIEW(int32_t, left), ++chunks)) {
+            show_progress(c, *VIEW(uint32_t, progress), all, *VIEW(int32_t, left), chunks, &shown);
+            chunks = 0;
+        }
         uint32_t letters = LETTERS_OF(chunk), bytes = VIEW(struct chunk, chunk)->size;
         if (!data) {
             if (letters == FOUR('O', 'B', 'J', ' ')) read_object(c, bytes);

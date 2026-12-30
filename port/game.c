@@ -349,7 +349,7 @@ static void run_from(kr_ctx *c, uint32_t checkpoint) {
         swd_let_stay(c, 1);
         swd_note_texture_memory(c);
         prepare(c, *VIEW(uint32_t, ARENA_FILES + 4u * (uint32_t)*VIEW(int8_t, ARENA_NUMBER)));
-        swd_let_stay(c, MODE > 10 || *VIEW(uint32_t, VIEW_COUNT) == 1 ? 2 : 1);
+        swd_let_stay(c, swd_blanks_in_match(MODE > 10 || *VIEW(uint32_t, VIEW_COUNT) == 1));
         if (!*VIEW(uint32_t, RECORDED)) swd_play_song(c, (uint32_t)(*VIEW(int8_t, ARENA_NUMBER) + 1), *VIEW(int8_t, SONG_AFTER));
         swd_set_views(c, 0);
         swd_set_corner(c, 0, 0);
