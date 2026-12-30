@@ -39,7 +39,7 @@ The arrow goes away when it has not moved for three seconds.
 
 **It presses the controller's buttons for you**, one after the other. When you point at the fifth line it goes down four times, as you would with a pad. So the game itself does nothing that it did not do before, and it works online whatever the others play with. [`pointer.h`](../port/pointer.h) has the idea. Only the letters of a name do not go that way, but nobody is online when a profile is made. For a passcode online, use the arrow keys.
 
-**In v0.6.0 and in [the recompiled game](play.md#the-recompiled-game)** the mouse is held in the menus as well, and Esc quits from anywhere. A flick of the mouse of about 120 counts goes left or right there, because it moves the stick, which the menus take for the direction pad.
+**In v0.6.0 and in [the recompiled game](play.md#the-recompiled-game)** the mouse is held in the menus as well, and Esc quits from anywhere. Only the pages of [Online](online.md#in-game-online-menu) can be pointed at in both games. A flick of the mouse of about 120 counts goes left or right there, because it moves the stick, which the menus take for the direction pad.
 
 ## Changing them
 

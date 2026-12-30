@@ -21,6 +21,7 @@ Andrei, 30 December: online each player is to see only their own view, on the wh
 - **[`native/swd_online.c`](../native/swd_online.c)** puts ONLINE among the main menu's lines, so it says for all of them where they are. Its own pages take the mouse themselves.
 - **Esc** is `swd_escape_does` in the same file. In a window with a question it does nothing, since B says yes there to the answer that is lit.
 - **Letters** go into the game's memory past the controllers (`swd_take_letters`), so only offline.
+- **For the Android preview**, which is a branch of its own and has none of this yet: SDL takes a finger for a mouse unless it is told otherwise, so the menus could be tapped there as they are. That is a guess, and nobody has tried it.
 - `SPOTS=1` in the scripts that I had for this drew what can be clicked over the pictures. It is five lines, a `fprintf` of `seen` in `swd_spots_are_up`, and worth writing again for a new page.
 
 **[Faster than the console](play.md#faster-than-the-console).** Two things that change how the game goes, so unlike the views they are [features that players agree on](../native/swd_features.h) as they connect, as they do about the newest reading of the controls. [`faster.h`](../port/faster.h) has both. The test runner leaves them out and stays the original's, unless `SWD_FULL_RATE=1` or `SWD_QUICK_LOADING=1` says otherwise. `--classic` or a 0 leave them out for a player. In the recompiled game everything is as it was.
