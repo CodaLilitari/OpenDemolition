@@ -38,7 +38,7 @@ The [game-specific menu hooks](../native/swd_online.c) use the disc's own label 
 | --- | --- |
 | ![Host Game with a row for the number of players](screenshots/online-players.png) | ![Four views of a battle on Hoth](screenshots/four-players.jpg) |
 
-**Different versions.** If you see a message about another build, compare your versions, which the start window shows, and [update](play.md#updates). If you built the player yourself, check which player folder Setup is launching. The [native player](native.md#saves-and-online-play) has its own network identity.
+**Different versions.** If you see a message about another build, compare your versions, which the start window shows, and [update](play.md#updates). After v0.5.1 there are [two games](play.md#the-recompiled-game) in the start window, the native port and the recompiled one, and everybody has to play the same one. If you built the player yourself, check which player folder Setup is launching. The [native player](native.md#saves-and-online-play) has its own network identity.
 
 **Rollback.** Both pages start with **Rollback** on and two frames of input delay. [Rollback](#rollback) predicts remote inputs and corrects them once they arrive. Each player can turn it off. If the picture hesitates, the host can try three or four frames of input delay.
 

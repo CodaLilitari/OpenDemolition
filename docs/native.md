@@ -11,6 +11,8 @@ A fresh build of OpenDemolition starts in C. Follow [Build and run](play.md#buil
 | Offline quick save | `quick-native.state` | `quick.state` |
 | Purpose | Regular play, enhancements and compatible multiplayer | A separate local comparison with the game's original routines |
 
+The [recompiled game](play.md#the-recompiled-game) of the start window stands between the two: the original program as in the reference, translated when it starts instead of when it is built, with the Online menu and the controller reader of the default player.
+
 Both require your disc data. The two programs share host services, including the renderer and mixer. The reference is a recompiled PC build, so a difference from it calls for investigation. It cannot by itself establish what happened on a physical Dreamcast.
 
 ## What runs

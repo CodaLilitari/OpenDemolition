@@ -44,8 +44,20 @@
 #define MOTORS     0x8C1E94D0u       /* eight bytes for each player, and the first is that number */
 #define FIRST_PORT 0x8C0E5564u       /* which controller the first player has. The others have their own. */
 
-#ifndef KR_STANDALONE
-void f_8c04d820(kr_ctx *c);          /* the game's own reader */
+/* the game's own reader */
+#ifdef KR_TRANSLATES
+#include "kr_translate.h"
+static void own_reader(kr_ctx *c) { kr_translated(c, 0x8C04D820u); }
+#elif defined(KR_STANDALONE)
+/* Reads this slot, then moves on for the next pass unless the writer still owns that slot. This also holds across the 7 -> 0 wrap. */
+static void own_reader(kr_ctx *c) {
+    uint32_t slot = kr_read32(c, READ_AT) & 7u, next = (slot + 1u) & 7u;
+    if (next != kr_read32(c, WRITE_AT)) kr_write32(c, READ_AT, next);
+    c->r[0] = RING + slot * SNAPSHOT;
+}
+#else
+void f_8c04d820(kr_ctx *c);
+static void own_reader(kr_ctx *c) { f_8c04d820(c); }
 #endif
 
 /* 1 or 0 if SWD_FRESH_INPUT says so, -1 if it does not. */
@@ -80,15 +92,7 @@ void swd_pad_read(kr_ctx *c) {
     static int fresh = -1;
     if (fresh < 0) fresh = newest_wanted();
     if (!fresh) {
-#ifdef KR_STANDALONE
-        /* Read this slot, then advance for the next pass unless the writer
-         * still owns that slot. This also holds across the 7 -> 0 wrap. */
-        uint32_t slot = kr_read32(c, READ_AT) & 7u, next = (slot + 1u) & 7u;
-        if (next != kr_read32(c, WRITE_AT)) kr_write32(c, READ_AT, next);
-        c->r[0] = RING + slot * SNAPSHOT;
-#else
-        f_8c04d820(c);
-#endif
+        own_reader(c);
         return;
     }
     uint32_t last = kr_read32(c, READ_AT) & 7u, newest = (kr_read32(c, WRITE_AT) - 1u) & 7u;

@@ -76,8 +76,8 @@ def activate(home, folder, scale, fullscreen, sdl, cc, enhancements=None):
         pending.replace(home / "launcher.json")
 
 
-def upgrade(home, old, approved, sdl, cc, progress):
-    """Stage a complete player. The caller switches launchers only after success."""
+def upgrade(home, old, approved, sdl, cc, progress, both=False):
+    """Stage a complete player, or both of them. The caller switches launchers only after success."""
     if not installer.is_installed(old):
         raise ValueError("Complete setup and keep your disc image available before updating.")
     if releases.version(approved.tag) <= releases.version(current(old)):
@@ -103,7 +103,7 @@ def upgrade(home, old, approved, sdl, cc, progress):
             raise ValueError("The source version differs from the chosen release.")
         player = work / "player"
         try:
-            installer.install(image, player, sdl, cc, progress, source=source)
+            installer.install(image, player, sdl, cc, progress, source=source, both=both)
         except installer.InstallError as exc:
             log = player / "setup.log"
             if log.is_file():

@@ -20,7 +20,7 @@ def build_args(args, root):
     args = list(args)
     # Only complete the exact invocation the installers make.
     installer = ["--name", "OpenDemolition", "--disc-name", "Star Wars: Demolition (Dreamcast US V1.001)"]
-    if "--standalone" in args or not any(args[i:i + len(installer)] == installer for i in range(len(args))):
+    if {"--standalone", "--translate"} & set(args) or not any(args[i:i + len(installer)] == installer for i in range(len(args))):
         return args
     with (root / "native/player.csv").open(encoding="ascii", newline="") as listing:
         ours = [(flag, root / "native" / row[column]) for row in csv.DictReader(listing)

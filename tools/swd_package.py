@@ -1,4 +1,4 @@
-"""Make the download that needs neither Python nor a compiler: the native player, its start window and SDL3.
+"""Make the download that needs neither Python nor a compiler: the native player, the recompiled one, their start window and SDL3.
 
     python3 -B tools/swd_package.py --sdl SDL3_PREFIX --scratch ../dc-work/package --out ../dc-work/downloads
 
@@ -36,6 +36,7 @@ from play import gui_flags  # noqa: E402
 NAME = "OpenDemolition"
 FOLDER = NAME                                       # in the archive: the same in each version, so that one goes over another
 LAUNCHER = ("start.c", "paint.c", "disc.c")
+PLAYERS = ("-game", "-recompiled")
 OLDEST_MACOS = "11.0"
 MACS = ("arm64", "x86_64")
 # What stands in the download, besides the programs: where it is here, and there
@@ -140,16 +141,17 @@ def build_launcher(work, cc, system, tag, cflags, link, *, lenient=False):
     return program
 
 
-def build_player(work, cc, system, cflags, link, jobs):
-    """the game; the path of the program"""
+def build_player(work, cc, system, cflags, link, jobs, name):
+    """the port ("-game"), or the player that translates the program on the disc ("-recompiled"); the path of the program"""
     work.mkdir(parents=True, exist_ok=True)
+    program = swd_build.program_args(ROOT, recompiled=name == "-recompiled")
     with tempfile.TemporaryDirectory(dir=work, prefix="player-") as folder:
-        subprocess.run([sys.executable, "-B", KIT / "tools/play.py", *swd_build.program_args(ROOT), "--scratch", folder, "--cc", cc,
+        subprocess.run([sys.executable, "-B", KIT / "tools/play.py", *program, "--scratch", folder, "--cc", cc,
                         "-j", str(jobs), "--name", NAME, "--disc-name", swd_build.DISC, "--sdl-cflags=" + " ".join(map(quoted, cflags)),
                         "--sdl-libs=" + " ".join(map(quoted, link)), "--discard-intermediates", *["--gui"] * system.windows],
                        cwd=folder, check=True, timeout=2700)
         built, = Path(folder).glob("kr-headless-*/kr_play" + system.exe)
-        return Path(shutil.move(built, work / (NAME + "-game" + system.exe)))
+        return Path(shutil.move(built, work / (NAME + name + system.exe)))
 
 
 def quoted(flag):
@@ -178,10 +180,11 @@ def own_notice(path):
     return text[text.index(CHOICE):].replace("*/", "").rstrip("\n -=") + "\n"
 
 
-def stage(folder, tag, system, launcher, player, library, sdl_license):
-    """the folder as it is unpacked"""
+def stage(folder, tag, system, launcher, players, library, sdl_license):
+    """the folder as it is unpacked; `players` has the programs by the ends of their names"""
     folder.mkdir(parents=True)
-    for source, name in ((launcher, NAME), (launcher, NAME + "-Setup"), (player, NAME + "-game")):
+    programs = {NAME: launcher, NAME + "-Setup": launcher, **{NAME + name: path for name, path in players.items()}}
+    for name, source in programs.items():
         shutil.copyfile(source, folder / (name + system.exe))
         (folder / (name + system.exe)).chmod(0o755)
     shutil.copyfile(library, folder / library.name)
@@ -196,7 +199,7 @@ def stage(folder, tag, system, launcher, player, library, sdl_license):
         (notices / name).write_text(own_notice(ROOT / source), encoding="utf-8", newline="\n")
     shutil.copyfile(sdl_license, notices / "SDL3.txt")
     if system.mac:                                  # macOS starts nothing that is not signed, if only by itself.
-        for path in (library.name, NAME, NAME + "-Setup", NAME + "-game"):
+        for path in (library.name, *programs):
             subprocess.run(["codesign", "--force", "--sign", "-", "--timestamp=none", folder / path], check=True)
 
 
@@ -260,10 +263,10 @@ def main(argv=None):
             if args.only_launcher:
                 print(shutil.move(launcher, out / launcher.name))
                 return 0
-            player = build_player(work / "player", cc, system, cflags, link, args.jobs)
+            players = {name: build_player(work / "player", cc, system, cflags, link, args.jobs, name) for name in PLAYERS}
             archive = out / f"{NAME}-{tag}-{system.suffix(cc)}"
             archive.unlink(missing_ok=True)
-            stage(work / FOLDER, tag, system, launcher, player, library, sdl_license)
+            stage(work / FOLDER, tag, system, launcher, players, library, sdl_license)
             pack(work / FOLDER, archive)
         print(f"{archive}: {archive.stat().st_size:,} bytes")
         return 0

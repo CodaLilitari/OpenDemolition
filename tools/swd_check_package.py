@@ -44,6 +44,7 @@ SETTINGS = (
     ("", "--scale|2"),
     ("# a note\nscale = 3\nwidescreen = 1\nfullscreen = 1\nmsaa = 4\nhd-picture = 1\nhd-cinematics = 1080\nhd-audio = 1\nramp = 1\npreload-chd = 1\n",
      "--scale|3|--aspect|window|--fullscreen|--msaa|4|--hd-picture|--hd-cinematics|--hd-audio|--ramp|2|--preload-chd"),
+    ("recompiled = 1\nwidescreen = 1\nfullscreen = 1\n", "--scale|2|--fullscreen"),
     ("scale = 9\nmsaa = 3\nfullscreen = yes\nhd-cinematics = 2160\nnews = 1\nscale\n", "--scale|2|--4k-cinematics"),
     ("textures = 1\ntexture-pack = {folder}\n", "--scale|2|--textures|{folder}"),
     ("textures = 2\ntexture-pack = {folder}\n", "--scale|2|--textures|{folder}|--preload-textures"),
@@ -59,7 +60,7 @@ def require(is_so, message):
 def contents(system):
     """{name in the folder: whether it is a program}"""
     exe = ".exe" if system == "windows" else ""
-    programs = [swd_package.NAME + end + exe for end in ("", "-Setup", "-game")]
+    programs = [swd_package.NAME + end + exe for end in ("", "-Setup", *swd_package.PLAYERS)]
     texts = ["QUICKSTART.txt", "VERSION.txt", *(f"licenses/{name}" for name in
              (*swd_package.NOTICES.values(), *swd_package.AT_THE_END.values(), "SDL3.txt"))]
     return {**dict.fromkeys(programs, True), SDL3[system]: system == "macos", **dict.fromkeys(texts, False)}
@@ -124,11 +125,14 @@ def look(folder, system, local=False):
             for mac in macs:
                 oldest = re.search(r"minos ([\d.]+)", said("otool", "-arch", mac, "-l", path))
                 require(oldest and oldest[1] == swd_package.OLDEST_MACOS, f"{name} is for macOS {oldest and oldest[1]} on ({mac})")
-    # A routine that Katana translated would be called f_8C010000 or so. None of them can be in here.
-    game = (folder / (swd_package.NAME + "-game" + ".exe" * (system == "windows"))).read_bytes()
-    require(not re.search(rb"[\0_]f_8c0[0-9a-f]{5}\0", game), "there is translated code in the game")
-    for path in (ROOT, Path.home()):
-        require(os.fsencode(path) + b"/" not in game, f"the game names a folder of this computer, {path}")
+    # A routine that Katana translated would be called f_8C010000 or so. None of them can be in here. The recompiled player makes
+    # them on the player's own computer, and gives them no names.
+    for name in swd_package.PLAYERS:
+        name = swd_package.NAME + name + ".exe" * (system == "windows")
+        game = (folder / name).read_bytes()
+        require(not re.search(rb"[\0_]f_8c0[0-9a-f]{5}\0", game), f"there is translated code in {name}")
+        for path in (ROOT, Path.home()):
+            require(os.fsencode(path) + b"/" not in game, f"{name} names a folder of this computer, {path}")
 
 
 def run(folder, command, wanted=0, **more):
@@ -180,10 +184,25 @@ def together(folder, command, system):
             and not list(folder.glob("*.new")), "its files are not whole, or there is one too many")
 
 
+def start_the_chosen_one(folder, window):
+    """the game by its start window, which goes away: the port, and the one that translates the program on the disc"""
+    log = folder / "last-run.log"
+    for recompiled in (0, 1):
+        (folder / "settings.txt").write_text(f"recompiled = {recompiled}\n", encoding="utf-8")
+        log.unlink(missing_ok=True)
+        run(folder, [window, "--frames", "120", "--mute", "--unthrottled", "--scale", "1"], env=dict(os.environ, KR_PLAY_NO_BOXES="1"))
+        until, said = time.time() + 60, ""
+        while "render requests" not in said and time.time() < until:
+            time.sleep(0.2)
+            said = log.read_text(encoding="utf-8", errors="replace") if log.is_file() else ""
+        require("render requests" in said, f"the start window did not start the game:\n{said[-1500:]}")
+        require(("functions translated" in said) == bool(recompiled), "the start window started the other game")
+
+
 def start(folder, system, tag, disc=None):
     """its programs, without a disc; then with one"""
     exe = ".exe" if system == "windows" else ""
-    window, setup, game = (swd_package.NAME + end + exe for end in ("", "-Setup", "-game"))
+    window, setup, *games = (swd_package.NAME + end + exe for end in ("", "-Setup", *swd_package.PLAYERS))
     before = sorted(path.name for path in folder.iterdir())
     require(run(folder, [window, "--version"]).strip() == tag, "the start window has another version")
     fake = folder.parent / "no disc.chd"
@@ -195,7 +214,8 @@ def start(folder, system, tag, disc=None):
         run(folder, [window, "--picture", picture, *page])
         data = picture.read_bytes()
         require(data[:8] == b"\x89PNG\r\n\x1a\n" and struct.unpack(">II", data[16:24]) == (864, 658), "the window was not drawn")
-    require("start" in run(folder, [game, "--print-bindings"]), "the game does not say its controls")
+    for game in games:
+        require("start" in run(folder, [game, "--print-bindings"]), f"{game} does not say its controls")
     for settings, arguments in SETTINGS:
         (folder / "settings.txt").write_text(settings.format(folder=folder), encoding="utf-8")
         wanted = arguments.format(folder=folder).split("|")
@@ -213,9 +233,11 @@ def start(folder, system, tag, disc=None):
     require(still is None, f"the start window went away by itself ({still})")
     if disc:
         together(folder, [window, "--configure", disc], system)
-        run(folder, [game, "--frames", "240", "--mute", "--unthrottled", "--scale", "1"], env=dict(os.environ, KR_PLAY_NO_BOXES="1"))
-        log = (folder / "last-run.log").read_text(encoding="utf-8", errors="replace")
-        require("0 dropped, 0 unsupported" in log and (folder / "saves/A1.bin").is_file(), f"the game did not play:\n{log[-1500:]}")
+        for game in games:
+            run(folder, [game, "--frames", "240", "--mute", "--unthrottled", "--scale", "1"], env=dict(os.environ, KR_PLAY_NO_BOXES="1"))
+            log = (folder / "last-run.log").read_text(encoding="utf-8", errors="replace")
+            require("0 dropped, 0 unsupported" in log and (folder / "saves/A1.bin").is_file(), f"{game} did not play:\n{log[-1500:]}")
+        start_the_chosen_one(folder, window)
 
 
 def check(archive, runs=True, disc=None, local=False):

@@ -22,6 +22,7 @@ import swd_release as releases
 
 ROOT = Path(__file__).resolve().parents[1]
 WINDOWS = os.name == "nt"
+RECOMPILED = "OpenDemolition-recompiled"
 MARKER = ".opendemolition-setup"
 BASE = "v0.1.0"  # Version of the source baseline before the first GUI release.
 VERSION = ".opendemolition-version"
@@ -37,6 +38,11 @@ def player_path(folder: Path) -> Path:
     return Path(folder) / ("OpenDemolition.exe" if WINDOWS else "OpenDemolition")
 
 
+def recompiled_path(folder: Path) -> Path:
+    """The other player: the game's own program, which it translates from the disc as it starts, instead of the port"""
+    return Path(folder) / (RECOMPILED + (".exe" if WINDOWS else ""))
+
+
 def source_version(source: Path) -> str:
     path = source / "VERSION.txt"
     tag = path.read_text(encoding="ascii").strip() if path.is_file() else BASE
@@ -49,8 +55,8 @@ def _owned(folder: Path) -> bool:
     return mark.is_file() and not mark.is_symlink() and mark.read_bytes() == IDENTITY.encode()
 
 
-def _built(folder: Path) -> bool:
-    exe = player_path(folder)
+def _built(folder: Path, exe: Path | None = None) -> bool:
+    exe = exe or player_path(folder)
     return (exe.is_file() and exe.stat().st_size > 0 and os.access(exe, os.X_OK)
             and (not WINDOWS or (folder / "SDL3.dll").is_file()))
 
@@ -86,7 +92,7 @@ def _destination(folder: Path, source: Path | None = None) -> Path:
         with (target / MARKER).open("xb") as out:
             out.write(IDENTITY.encode())
     for name in (VERSION, "setup.log", "disc.txt", "options.txt", "controls.txt", "SDL3.dll",
-                 "saves", "states", player_path(target).name):
+                 "saves", "states", player_path(target).name, recompiled_path(target).name):
         child = target / name
         if child.is_symlink() or child.resolve() != child:
             raise InstallError(f"Use a setup folder without redirected entries such as {name}.")
@@ -157,12 +163,8 @@ def standalone(source: Path) -> bool:
     return True
 
 
-def _native(source):
-    """Arguments for our own code in the player: tables of the game's functions, and what stands in for them.
-
-    The list belongs to the source being built. A launcher that updates to a newer release
-    builds that release's list, whatever its own release had.
-    """
+def _listed(source):
+    """Arguments for what native/player.csv lists: tables of the game's functions, and our own code that stands in for them."""
     args = []
     try:
         with (source / "native/player.csv").open(encoding="ascii", newline="") as listing:
@@ -177,6 +179,16 @@ def _native(source):
             args.extend([flag, path])
     if not args:
         raise InstallError("native/player.csv is empty. Restore the complete OpenDemolition source bundle.")
+    return args
+
+
+def _native(source):
+    """Arguments for our own code in the player.
+
+    The list belongs to the source being built. A launcher that updates to a newer release
+    builds that release's list, whatever its own release had.
+    """
+    args = _listed(source)
     # The port: routines of the game that are in C (docs/port.md). It cannot be in the list, because the
     # installers up to v0.4.0's read that too when they update, and take only files that are directly in
     # native/. For them swd_bundle_play.py adds the port. A source from before v0.5.0 has none.
@@ -203,17 +215,27 @@ def _native(source):
     return args
 
 
-def _build(source, boot, work, log, sdl, cc):
-    native = _native(source)
+def recompiled(source):
+    """Arguments for a player without the port. There is nothing of the game in it, and so it needs no disc to be built."""
+    glue = source / "native/swd_recompiled.c"
+    if not glue.is_file() or not (source / "katana-recomp/tools/translate.py").is_file():
+        raise InstallError("Missing native/swd_recompiled.c or Katana's translator. Restore the complete source bundle.")
+    boot = json.loads((source / "data/known-files.json").read_text(encoding="utf-8"))["builds"][0]["boot_file"]
+    return ["--translate", "--boot-sha256", boot["sha256"], "--boot-bytes", str(boot["size"]), *_listed(source), "--native", glue]
+
+
+def _build(source, boot, work, log, sdl, cc, native=None):
+    native = native or _native(source)
     compiler, sdk = _toolchain(sdl, cc)
-    program = ["-j", "1"] if "--standalone" in native else [boot]
+    alone = "--standalone" in native or "--translate" in native     # without anything from the disc
+    program = ["-j", "1"] if alone else [boot]
     args = [source / "katana-recomp/tools/play.py", *program, "--scratch", work, "--cc", compiler,
             *native, "--name", "OpenDemolition",
             "--disc-name", "Star Wars: Demolition (Dreamcast US V1.001)",
             "--allow-warnings"]      # a warning from a compiler we have not tried is no reason to stop
     if sdk:
         args.extend(["--sdl", sdk])
-    if WINDOWS and ("--standalone" in native or "gcc" in compiler.stem.lower()):
+    if WINDOWS and (alone or "gcc" in compiler.stem.lower()):
         args.append("--gui")
     _run(args, work, log, 1800, "Build failed. Check the compiler, SDL3 development files and free space.")
     # new_build() makes one fresh directory under --scratch. Never run or
@@ -235,9 +257,10 @@ def _build(source, boot, work, log, sdl, cc):
 
 
 def install(image: Path, folder: Path, sdl: Path | None = None, cc: str | None = None,
-            progress: Callable[[str], None] = lambda message: None, *, source: Path | None = None) -> Path:
+            progress: Callable[[str], None] = lambda message: None, *, source: Path | None = None, both: bool = False) -> Path:
     """Verify the image and return an absolute player path. Call from a worker thread.
 
+    With `both`, the recompiled player is built as well, if it is not there yet.
     An updater may provide a verified source tree and a fresh staging folder.
     Existing players are reused, even when a different source is selected.
     """
@@ -273,12 +296,16 @@ def install(image: Path, folder: Path, sdl: Path | None = None, cc: str | None =
                     boot = work / "boot/1ST_READ.BIN"
                     if not boot.is_file() or hashlib.sha256(boot.read_bytes()).hexdigest() != expected:
                         raise InstallError("This image does not match Star Wars: Demolition, Dreamcast US V1.001.")
-                built = None
+                built = other = None
                 if not _built(folder):
                     (work / VERSION).write_text(source_version(source) + "\n", encoding="ascii")
                     progress("Building OpenDemolition from C sources." if boot is None else
                              "Compiling OpenDemolition locally. This may take several minutes.")
                     built = _build(source, boot, work, log, sdl, cc)
+                if both and not _built(folder, recompiled_path(folder)):
+                    progress("Building the recompiled version.")
+                    (work / RECOMPILED).mkdir()
+                    other = _build(source, None, work / RECOMPILED, log, sdl, cc, recompiled(source))
 
             progress("Preparing controls and local saves")
             for name in ("saves", "states"):
@@ -291,6 +318,10 @@ def install(image: Path, folder: Path, sdl: Path | None = None, cc: str | None =
                 (work / "options.txt").replace(folder / "options.txt")
             (work / "disc.txt").write_text(str(image) + "\n", encoding="utf-8")
             (work / "disc.txt").replace(folder / "disc.txt")
+            if other:
+                if WINDOWS and not built:
+                    other.with_name("SDL3.dll").replace(folder / "SDL3.dll")
+                other.replace(recompiled_path(folder))
             if built:
                 (work / VERSION).replace(folder / VERSION)
                 if WINDOWS:

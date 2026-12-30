@@ -95,7 +95,7 @@ To start from a terminal instead, run the commands below in the installed player
 
 ## Project status
 
-The [native build](docs/native.md) links the [game](port/), [library replacements](docs/libraries.md) and Katana’s native services. All **1,114 reachable game routines** and **179 game-facing library entries** have C implementations. The [verified Windows build](docs/native.md#verification) contains zero translated game functions. It reads constants, tables and other data from the original executable on your disc and never executes its instructions.
+The [native build](docs/native.md) links the [game](port/), [library replacements](docs/libraries.md) and Katana’s native services. All **1,114 reachable game routines** and **179 game-facing library entries** have C implementations. The [verified Windows build](docs/native.md#verification) of the native player contains zero translated game functions. It reads constants, tables and other data from the original executable on your disc and never executes its instructions.
 
 **What can I play?** The desktop player supports menus, all eight arenas, sound, [keyboard, mouse and gamepad input](docs/controls.md), split screen and [online play](docs/online.md). The [native test record](docs/native.md#verification) distinguishes scripted runs from manual play.
 
@@ -114,6 +114,7 @@ The [native build](docs/native.md) links the [game](port/), [library replacement
 
 - **The game plays in a window.** Katana's front end draws every frame on the GPU (OpenGL 3.3) at a target of 60 frames per second. The start window offers 1× to 4× the console's 640 × 480 resolution. In the 16 cases compared, 98.7% to 100% of its pixels are within 8/255 of the CPU preview ([play.md](docs/play.md#what-has-been-checked)).
 - **Widescreen.** On main, after v0.5.1, you see [more of the arena](docs/play.md#widescreen) at both sides of a wide window or screen, with one to four players. Nothing is stretched, and online everybody chooses for himself.
+- **The original, too.** On main, after v0.5.1, the start window also offers the [recompiled game](docs/play.md#the-recompiled-game): the program on your own disc, translated for your computer as it starts. Nothing of it is in the download.
 - **Sound.** The [mixer](docs/sound.md) combines effects, voices, film soundtracks and music from your own disc. Choose the original 44.1 kHz mix or the [optional 48 kHz mode](docs/sound.md#optional-hd-audio).
 - **Controls.** A keyboard and mouse layout made for this game, any gamepad, rebinding by file. The game always acts on the [newest reading](docs/controls.md#the-game-acts-on-old-readings); its own reader could be four frames behind. Typed keys and mouse movement reach the game exactly as a controller script does ([controls.md](docs/controls.md)). On main, after v0.5.1, a gamepad [shakes](docs/controls.md#vibration) when the game asks for it.
 - **The game** has 1,113 reachable routines in [C](port/) plus the [controller reader](native/swd_pad.c). `python -B tools/swd_port.py coverage` checks these against the game’s reachable routine map. See [port.md](docs/port.md) for the earlier comparisons against recompiled code.

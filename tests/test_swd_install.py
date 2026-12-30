@@ -142,6 +142,63 @@ for f in ("program-us-v1.001.csv", "swd_program.c", "port-us-v1.001.csv", "groun
         self.assertEqual(self.image.read_bytes(), b"expected boot")
         self.assertEqual(self.phases[0], "Checking the US V1.001 disc image")
 
+    def recompiled_tree(self):
+        """A source that also has what makes the player with the game's own program"""
+        self.native_tree()
+        (self.root / "native/swd_recompiled.c").touch()
+        (self.tools / "translate.py").touch()
+        known = json.loads((self.root / "data/known-files.json").read_text(encoding="utf-8"))
+        known["builds"][0]["boot_file"]["size"] = 13
+        (self.root / "data/known-files.json").write_text(json.dumps(known), encoding="utf-8")
+        self.play.write_text("""
+import sys
+if "--translate" in sys.argv:
+    args = sys.argv[1:]
+    assert "--standalone" not in args and args[args.index("--boot-bytes") + 1] == "13" and len(args[args.index("--boot-sha256") + 1]) == 64
+    native = [Path(args[i + 1]).name for i, a in enumerate(args) if a == "--native"]
+    assert native == ["swd_online.c", "swd_pad.c", "swd_recompiled.c"]
+    assert not any("port-us" in a or a.lower().endswith((".bin", ".chd", ".gdi")) for a in args)
+    assert Path.cwd().name == "OpenDemolition-recompiled"
+""".replace("import sys\n", "from pathlib import Path\nimport sys\n", 1).replace("    assert Path.cwd", """
+    out = Path("kr-headless-other")
+    out.mkdir()
+    player = out / ("kr_play.exe" if sys.platform == "win32" else "kr_play")
+    player.write_bytes(b"recompiled player")
+    player.chmod(0o755)
+    if sys.platform == "win32":
+        (out / "SDL3.dll").write_bytes(b"local SDL")
+    assert Path.cwd""") + "    sys.exit()\n" + self.play.read_text(encoding="utf-8"), encoding="utf-8")
+
+    def test_recompiled_player_is_built_when_it_is_wanted(self):
+        self.recompiled_tree()
+        other = setup.recompiled_path(self.folder)
+        self.install()
+        self.assertFalse(other.exists())
+        native = setup.player_path(self.folder)
+        native.write_bytes(b"kept")
+        both = lambda: setup.install(self.image, self.folder, self.sdk, sys.executable, self.phases.append, both=True)
+        self.assertEqual(both(), native)
+        self.assertEqual((native.read_bytes(), other.read_bytes()), (b"kept", b"recompiled player"))
+        self.assertIn("Building the recompiled version.", self.phases)
+        self.play.write_text("raise SystemExit('unexpected rebuild')", encoding="utf-8")
+        both()
+        self.assertFalse(list(self.folder.glob("swd-*")))
+
+    def test_both_players_at_once(self):
+        self.recompiled_tree()
+        setup.install(self.image, self.folder, self.sdk, sys.executable, both=True)
+        self.assertEqual(setup.player_path(self.folder).read_bytes(), b"local player")
+        self.assertEqual(setup.recompiled_path(self.folder).read_bytes(), b"recompiled player")
+        self.assertTrue(setup.is_installed(self.folder))
+
+    def test_a_source_without_the_recompiled_player_says_so(self):
+        self.recompiled_tree()
+        (self.root / "native/swd_recompiled.c").unlink()
+        with self.assertRaisesRegex(setup.InstallError, "swd_recompiled.c"):
+            setup.install(self.image, self.folder, self.sdk, sys.executable, both=True)
+        self.assertFalse(setup.player_path(self.folder).exists())       # both or none, so that it can be tried again
+        self.install()
+
     def test_mismatched_disc_cannot_start_native_build(self):
         self.native_tree()
         self.image.write_bytes(b"wrong game")

@@ -47,7 +47,7 @@ def enhancements(home):
     saved = updates.preferences(home).get("enhancements")
     if not isinstance(saved, dict):
         return {}
-    result = {name: True for name in ("wide", "picture", "audio", "ramp", "preload") if saved.get(name) is True}
+    result = {name: True for name in ("recompiled", "wide", "picture", "audio", "ramp", "preload") if saved.get(name) is True}
     if type(saved.get("msaa")) is int and saved["msaa"] in (2, 4, 8):
         result["msaa"] = saved["msaa"]
     if type(saved.get("cinematics")) is int and saved["cinematics"] in (1080, 2160):
@@ -62,8 +62,13 @@ def enhancements(home):
     return result
 
 
+def is_wide(options):
+    """The recompiled player shows what the console drew, so it is never wider."""
+    return bool(options.get("wide") and not options.get("recompiled"))
+
+
 def enhancement_args(options):
-    args = ["--aspect", "window"] if options.get("wide") else []
+    args = ["--aspect", "window"] if is_wide(options) else []
     pack = options.get("pack")
     if options.get("textures") and pack and Path(pack).is_dir():
         args.extend(["--textures", pack])
@@ -124,8 +129,13 @@ def check_player(player, options):
                 raise OSError("This player predates these options. Choose an empty player folder to rebuild.")
 
 
+def player_of(folder, options):
+    """The port, or the player that has the game's own program"""
+    return installer.recompiled_path(folder) if options and options.get("recompiled") else installer.player_path(folder)
+
+
 def launch(folder, scale, fullscreen, options=None):
-    args = [installer.player_path(folder), "--scale", str(scale)]
+    args = [player_of(folder, options), "--scale", str(scale)]
     if fullscreen:
         args.append("--fullscreen")
     if options:
@@ -185,10 +195,10 @@ class Setup:
         root.configure(bg=BG)
         root.resizable(False, False)
         self.width = min(864, max(640, root.winfo_screenwidth() - 40))
-        self.height = min(658, max(490, root.winfo_screenheight() - 90))
+        self.height = min(702, max(528, root.winfo_screenheight() - 90))
         self.pad = 40 if self.width >= 780 else 24
         self.right = self.width - self.pad
-        self.compact = self.height < 575
+        self.compact = self.height < 619
         self.canvas = tk.Canvas(root, width=self.width, height=self.height,
                                 bg=BG, bd=0, highlightthickness=0, takefocus=True)
         self.canvas.pack()
@@ -277,22 +287,25 @@ class Setup:
             self.target(name, dx, y, h, h, lambda d=step: self.adjust(d))
             a = dx + h//2
             self.line(a-3*step, mid-6, a+3*step, mid, a-3*step, mid+6, color=WHITE, width=2)
-        n, wide = self.scale, bool(self.options.get("wide"))
+        n, wide = self.scale, is_wide(self.options)
         size = 12 if self.compact else 14
         self.text(x+w//2, mid, f"{n}\u00d7  {480*n} lines" if wide else f"{n}\u00d7  {640*n} \u00d7 {480*n}",
                   size, WHITE, True, "center")
-        half = (w - 6)//2
-        for left, names, now, choose in ((x+w+gap, ("4:3", "Widescreen"), wide, self.shape),
-                                         (right-w, ("Windowed", "Fullscreen"), self.full, self.mode)):
-            for i, name in enumerate(names):
-                dx = left + i*(half+6)
-                selected = now == bool(i)
-                self.target(name, dx, y, half, h, lambda k=i, f=choose: f(k), selected=selected)
-                marked = selected and not self.compact
-                if marked:
-                    self.line(dx+9, mid, dx+13, mid+4, dx+20, mid-5, color=GOLD, width=2)
-                self.text(dx+half//2+(9 if marked else 0), mid, name, size, WHITE if selected else SOFT,
-                          selected, "center")
+        self.either(x+w+gap, y, w, h, ("4:3", "Widescreen"), wide, self.shape)
+        self.either(right-w, y, w, h, ("Windowed", "Fullscreen"), self.full, self.mode)
+
+    def either(self, x, y, w, h, names, now, choose):
+        """One of two, and which it is"""
+        half, mid = (w - 6)//2, y + h//2
+        for i, name in enumerate(names):
+            dx = x + i*(half+6)
+            selected = now == bool(i)
+            self.target(name, dx, y, half, h, lambda k=i: choose(k), selected=selected)
+            marked = selected and not self.compact
+            if marked:
+                self.line(dx+9, mid, dx+13, mid+4, dx+20, mid-5, color=GOLD, width=2)
+            self.text(dx+half//2+(9 if marked else 0), mid, name, 12 if self.compact else 14, WHITE if selected else SOFT,
+                      selected, "center")
 
     def enhancement_screen(self, first):
         x, right = self.pad, self.right
@@ -354,7 +367,7 @@ class Setup:
         self.draw()
 
     def defaults(self):
-        self.options = {k: v for k, v in self.options.items() if k in ("pack", "wide")}
+        self.options = {k: v for k, v in self.options.items() if k in ("pack", "wide", "recompiled")}
         self.draw()
 
     def show_enhancements(self):
@@ -386,7 +399,7 @@ class Setup:
                   "P L A Y E R   S E T U P" if self.installed else "O N E - T I M E   S E T U P",
                   14, "#e2e3ff", True)
         first = 154 if self.compact else 183
-        spacing = (bottom - first - (144 if self.compact else 180)) // 3
+        spacing = (bottom - first - (182 if self.compact else 224)) // 3
         self.line(x, first-24, right, first-24)
         self.line(x, first-24, x+68, first-24, width=2, color=GOLD)
         if self.enhancing:
@@ -428,21 +441,28 @@ class Setup:
             self.text(x, y+40, "Please keep this window open.", 14, MUTED)
             return
         note = "These tools are only needed to build a new player." if self.advanced else self.player_note
+        if not self.advanced and self.options.get("recompiled"):
+            note = ("This is the program from your disc, translated for this computer each time it starts. Its picture is 4:3."
+                    if self.ready() else "The program from your disc. Setup builds a player for it once.")
         if not self.advanced and self.needs_sdk():
             note = "Choose the SDL3 development folder in Build settings before first launch."
         self.text(x, (rule+y)//2, self.error or (self.notice if not self.advanced else "") or note, 14, "#ffb18e" if self.error else MUTED,
                   limit=right-x)
         if not self.advanced:
-            self.update_row(x, right, rule)
+            row = rule - (41 if self.compact else 54)
+            self.update_row(x, right, row)
+            row -= 38 if self.compact else 44
+            self.text(x, row+16, "Game", 17, WHITE, True)
+            self.either(x+84, row, 290, 32, ("Native port", "Recompiled"), bool(self.options.get("recompiled")), self.program)
         secondary = "Reset paths" if self.advanced else "Build settings"
         width = min(183, (right-x-269)//2)
         self.target("settings", x, y, width, h, self.reset if self.advanced else self.toggle)
         self.text(x+width//2, y+h//2, secondary, 16, SOFT, True, "center")
         if not self.advanced:
             self.target("enhancements", x+width+12, y, width, h, self.show_enhancements,
-                        selected=any(k not in ("pack", "wide") for k in self.options))
+                        selected=any(k not in ("pack", "wide", "recompiled") for k in self.options))
             self.text(x+width+12+width//2, y+h//2, "Enhancements", 16, SOFT, True, "center")
-        primary = "Done" if self.advanced else "Play" if self.installed else "Set up & play"
+        primary = "Done" if self.advanced else "Play" if self.ready() else "Set up & play"
         self.target("start", right-245, y, 245, h, self.toggle if self.advanced else self.start, primary=True)
         self.text(right-133, y+h//2, primary, 19, DARK, True, "center")
         self.line(right-32, y+h//2-6, right-25, y+h//2, right-32, y+h//2+6, color=DARK, width=3)
@@ -488,8 +508,7 @@ class Setup:
         self.focus = None
         self.draw()
 
-    def update_row(self, x, right, rule):
-        y = rule - (41 if self.compact else 54)
+    def update_row(self, x, right, y):
         self.target("auto", x, y, 69, 32, self.toggle_updates, selected=self.auto)
         self.text(x+35, y+16, "ON" if self.auto else "OFF", 14, GOLD if self.auto else SOFT, True, "center")
         self.text(x+84, y+16, "Automatic update checks", 16, WHITE, True)
@@ -558,6 +577,8 @@ class Setup:
             self.shape(key == "Right")
         elif key in ("Left", "Right") and self.focus in ("Windowed", "Fullscreen"):
             self.mode(key == "Right")
+        elif key in ("Left", "Right") and self.focus in ("Native port", "Recompiled"):
+            self.program(key == "Right")
         elif key in ("Tab", "ISO_Left_Tab", "Up", "Down", "Left", "Right"):
             back = key in ("Up", "Left", "ISO_Left_Tab") or (key == "Tab" and event.state & 1)
             i = names.index(self.focus) if self.focus in names else (0 if back else -1)
@@ -580,8 +601,12 @@ class Setup:
         self.error, self.focus, self.hover = "", None, ""
         self.draw()
 
+    def ready(self):
+        """Whether the chosen player is there already"""
+        return self.installed and player_of(self.folder, self.options).is_file()
+
     def needs_sdk(self):
-        return (os.name == "nt" and not self.installed and not self.sdl
+        return (os.name == "nt" and not self.ready() and not self.sdl
                 and not shutil.which("pkg-config"))
 
     def reset(self):
@@ -593,7 +618,19 @@ class Setup:
         self.scale = (self.scale - 1 + step) % 4 + 1
         self.draw()
 
+    def program(self, index):
+        self.options.pop("recompiled", None)
+        self.error, self.notice = "", ""
+        if index:
+            self.options["recompiled"] = True
+        self.focus = "Recompiled" if index else "Native port"
+        self.draw()
+
     def shape(self, index):
+        self.error = "Only the native port has widescreen." if index and self.options.get("recompiled") else ""
+        if self.error:
+            self.draw()
+            return
         self.options.pop("wide", None)
         if index:
             self.options["wide"] = True
@@ -654,7 +691,8 @@ class Setup:
             return
         if self.installed and not self.release:
             try:
-                check_player(installer.player_path(self.folder), self.options)
+                if self.ready():
+                    check_player(player_of(self.folder, self.options), self.options)
             except OSError as exc:
                 self.error = str(exc)
                 self.draw()
@@ -682,9 +720,10 @@ class Setup:
         try:
             folder = self.folder
             if self.release:
-                folder = updates.upgrade(self.home, folder, self.release, self.sdl, self.cc, progress)
+                folder = updates.upgrade(self.home, folder, self.release, self.sdl, self.cc, progress,
+                                         both=bool(self.options.get("recompiled")))
             else:
-                installer.install(self.image, folder, self.sdl, self.cc, progress)
+                installer.install(self.image, folder, self.sdl, self.cc, progress, both=bool(self.options.get("recompiled")))
                 updates.activate(self.home, folder, self.scale, self.full, self.sdl, self.cc, self.options)
         # Every worker exit must release the busy state on the Tk thread.
         except Exception as exc:

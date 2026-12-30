@@ -1,6 +1,6 @@
 # Play it in a window
 
-**[Download v0.5.1](../README.md#start-playing)** for Windows, Linux or macOS, or [build it yourself](#build-it-yourself). Both are the same [native C player](native.md).
+**[Download v0.5.1](../README.md#start-playing)** for Windows, Linux or macOS, or [build it yourself](#build-it-yourself). Both have the same [native C player](native.md).
 
 [Latest release](https://github.com/CodaLilitari/OpenDemolition/releases/latest) · [Controls](controls.md) · [Online play](../README.md#play-online) · [Saves](saves.md) · [Updates](#updates) · [Enhancements](#optional-enhancements)
 
@@ -24,6 +24,7 @@ Unpack the whole of it into a folder that you can write to. On Windows that mean
 - **Render scale** is the size of the picture that is drawn, from 1× to 4× the console's 640 × 480. A window has that size, and a full screen is filled from it.
 - **Picture**, after v0.5.1, is 4:3, as on the console, or [widescreen](#widescreen), which fills whatever window or screen it has.
 - **Enhancements** has the [HD options](#optional-enhancements), all of them off to begin with.
+- **Game**, after v0.5.1, is the [native port](native.md) or the [recompiled](#the-recompiled-game) one.
 - **Controls** opens `controls.txt`, the [layout of keys, mouse and gamepad](controls.md). Save it and start the game again.
 - **Game folder** opens the folder with the saves. **Look for updates** opens the release page in your browser. The program itself connects to nothing, except for [online play](online.md).
 
@@ -140,9 +141,35 @@ The menus show more of Jabba's palace. Films, the title and the loading screens 
 | `--aspect window` | the window's own shape. This is what the start window asks for. |
 | `--aspect 16:9`, `--aspect 64:27`, … | always that shape, whatever the window has |
 
-**How it works.** The game draws 640 by 480 pixels and leaves out whatever is not seen there. So for a wider window the port draws [each picture of a match twice](../port/wide.h): once as ever, and once with more at both sides, which only the window gets. Everything that the second time has changed in the game's memory [is undone](https://github.com/CodaLilitari/katana-recomp/blob/native/docs/state.md#aside). That is why the game, the comparisons with the original and the other players never notice. It takes about a millisecond a frame. The [recompiled reference](#recompiled-reference) cannot do this. There only the menus fill the window.
+**How it works.** The game draws 640 by 480 pixels and leaves out whatever is not seen there. So for a wider window the port draws [each picture of a match twice](../port/wide.h): once as ever, and once with more at both sides, which only the window gets. Everything that the second time has changed in the game's memory [is undone](https://github.com/CodaLilitari/katana-recomp/blob/native/docs/state.md#aside). That is why the game, the comparisons with the original and the other players never notice. It takes about a millisecond a frame. The [recompiled game](#the-recompiled-game) cannot do this. There only the menus fill the window.
 
 One of the original's mistakes is put right in this picture. With several views the game puts what it cuts off near the camera in the wrong place, as if there were only one. In 4:3 that is as it was.
+
+## The recompiled game
+
+This is on main and comes with the version after v0.5.1.
+
+OpenDemolition began as a recompilation: the Dreamcast program itself, turned into a PC program. [The port](native.md) has replaced that, routine by routine, and both can be played. Choose **Recompiled** under **Game** in the start window for the older way.
+
+| | Native port | Recompiled |
+| --- | --- | --- |
+| What plays | The game as C source, [`port/`](../port/) | The program on your disc, translated |
+| Widescreen | yes | no, the picture is 4:3 as on the console |
+| Online menu, newest reading of the controls, vibration, enhancements, saves | yes | yes |
+| F5 and F9 | `quick-native.state` | `quick.state` |
+| Online | with others who play the port | with others who play the recompiled one |
+
+Take the port to play. The other one is there for whoever wants the original, and to find out whose fault something is: if it goes wrong in the port and not there, it is ours. Please tell us then.
+
+**Nothing of the game is in the download**, so `OpenDemolition-recompiled` cannot have it translated already, as a program that somebody compiled at home would. It has [Katana's recompiler](https://github.com/CodaLilitari/katana-recomp/blob/native/docs/translate.md) instead. When it starts it reads the program from your disc image, turns all of its 4,480 routines into code for your processor and then plays. That takes a fraction of a second, needs no compiler, and leaves no files behind. Only [our menu](../native/swd_online.c) and [our reader of the controllers](../native/swd_pad.c) are C.
+
+`Setup.pyw` has the same choice, and builds the player for it when it is played for the first time. By hand:
+
+```sh
+python -B tools/swd_build.py --recompiled --scratch ../dc-work/recompiled --sdl PATH_TO_SDL3
+```
+
+That needs no disc. The [recompiled reference](#recompiled-reference) for developers does: it has nothing replaced, not even the menu.
 
 ## Optional enhancements
 

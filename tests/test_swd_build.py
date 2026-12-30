@@ -44,6 +44,37 @@ class Programs(unittest.TestCase):
                                  {ROOT / "native" / name for name in ("swd_program.c", "swd_online.c", "swd_pad.c")})
                 self.assertEqual(len(units), len(set(units)))
 
+    def test_recompiled_player_needs_no_disc_and_has_no_port(self):
+        boot = json.loads((ROOT / "data/known-files.json").read_text(encoding="utf-8"))["builds"][0]["boot_file"]
+        for option, tool in (([], "play.py"), (["--headless"], "headless.py")):
+            with self.subTest(tool=tool), tempfile.TemporaryDirectory() as tmp, patch.object(build.subprocess, "run") as run:
+                run.return_value.returncode = 0
+                self.assertEqual(build.main(["--scratch", tmp, "--recompiled", *option]), 0)
+                cmd = list(map(str, run.call_args.args[0]))
+                self.assertEqual((Path(cmd[2]).name, cmd[3]), (tool, "--translate"))
+                self.assertTrue({"--standalone", "--waits", "--define"}.isdisjoint(cmd))
+                self.assertFalse(any(x.lower().endswith((".chd", ".gdi", ".bin")) for x in cmd))
+                self.assertEqual([Path(cmd[i + 1]).name for i, s in enumerate(cmd) if s == "--native"],
+                                 ["swd_online.c", "swd_pad.c", "swd_recompiled.c"])
+                self.assertEqual([Path(cmd[i + 1]).name for i, s in enumerate(cmd) if s == "--overrides"],
+                                 ["online-us-v1.001.csv", "pad-us-v1.001.csv"])
+                if option:                                  # The runner is given an executable to translate.
+                    self.assertTrue({"--boot-sha256", "--boot-bytes"}.isdisjoint(cmd))
+                else:
+                    self.assertEqual([cmd[cmd.index(flag) + 1] for flag in ("--boot-sha256", "--boot-bytes")], [boot["sha256"], str(boot["size"])])
+                # In a source ZIP the wrapper of Katana's tool leaves it as it is.
+                self.assertEqual(wrapper.build_args(cmd[3:], ROOT), cmd[3:])
+        with redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+            build.main(["--scratch", "x", "--recompiled", "--reference", "x"])
+
+    def test_the_routines_that_the_menu_calls_are_all_there(self):
+        """swd_online.c calls the game's own by the names that they have in the port. In a recompiled player swd_recompiled.c has them."""
+        called = set(re.findall(r"^void (port_8c0[0-9a-f]{5})\(kr_ctx \*c\);", (ROOT / "native/swd_online.c").read_text(encoding="utf-8"), re.M))
+        there = dict(re.findall(r"^void (port_8c0[0-9a-f]{5})\(kr_ctx \*c\) \{ kr_translated\(c, 0x([0-9A-F]{8})u\); \}",
+                                (ROOT / "native/swd_recompiled.c").read_text(encoding="utf-8"), re.M))
+        self.assertEqual(called, set(there))
+        self.assertTrue(all(name == f"port_{address.lower()}" for name, address in there.items()))
+
     def test_reference_needs_exact_local_data_and_has_no_overrides(self):
         with tempfile.TemporaryDirectory() as tmp:
             source = Path(tmp)

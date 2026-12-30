@@ -52,13 +52,24 @@ SAVES
 When the game asks if it should make a VMU save, choose Yes. It is kept in the folder "saves".
 
 
+TWO VERSIONS OF THE GAME
+
+In {setup} you can choose which game you play:
+Native port   The game, written in C from the Dreamcast version. It has widescreen.
+Recompiled    The program from your disc. It is translated for your computer each time it starts, which
+              takes a moment. It is for whoever wants the original, or thinks that the port has a mistake.
+              Its picture is 4:3.
+Both use the same saves. A moment kept with F5 belongs to the one it was made in.
+
+
 SEVERAL PLAYERS
 
 On one screen: choose Controls in {setup} and remove the # before "players = 2" near the
 end. You have the keyboard then, and the gamepads play for the others. The lines there say how to do it
 with two gamepads, and with three or four players.
 Over a network: choose Online in the main menu. One player hosts, up to three join, and everybody needs
-OpenDemolition {version}. How to connect: https://github.com/CodaLilitari/OpenDemolition#play-online
+OpenDemolition {version} and the same of the two games.
+How to connect: https://github.com/CodaLilitari/OpenDemolition#play-online
 
 
 A NEWER VERSION

@@ -32,9 +32,11 @@
 
 #ifdef _WIN32
 #define GAME "OpenDemolition-game.exe"
+#define RECOMPILED "OpenDemolition-recompiled.exe"
 #define SETUP "OpenDemolition-Setup.exe"
 #else
 #define GAME "OpenDemolition-game"
+#define RECOMPILED "OpenDemolition-recompiled"
 #define SETUP "OpenDemolition-Setup"
 #endif
 #define TITLE "OpenDemolition"
@@ -94,11 +96,12 @@ static void read_disc(char *disc) {
 
 enum { STREAM = 1, PRELOAD };                       /* `textures` */
 static struct {
-    int scale, wide, fullscreen, textures, picture, cinematics, msaa, audio, ramp, preload;
+    int recompiled, scale, wide, fullscreen, textures, picture, cinematics, msaa, audio, ramp, preload;
     char pack[PATH];
 } chosen = {.scale = 2};
 
 static const struct { const char *name; int *value; int may_be[6]; } numbers[] = {
+    {"recompiled", &chosen.recompiled, {0, 1, -1}},
     {"scale", &chosen.scale, {1, 2, 3, 4, -1}},
     {"widescreen", &chosen.wide, {0, 1, -1}},
     {"fullscreen", &chosen.fullscreen, {0, 1, -1}},
@@ -137,6 +140,11 @@ static bool write_settings(void) {
     return write_text("settings.txt", text);
 }
 
+/* The port is the game in C. The other one is the program from the player's disc, which it translates as it starts. That draws what
+ * the console did, so it is never wider. */
+static const char *which_game(void) { return chosen.recompiled ? RECOMPILED : GAME; }
+static bool is_wide(void) { return chosen.wide && !chosen.recompiled; }
+
 /* The same as arguments for the game. A pack that is gone is left out, and so the game's own textures are seen. */
 enum { MOST = 24 };
 static int game_arguments(const char **args) {
@@ -146,7 +154,7 @@ static int game_arguments(const char **args) {
     SDL_snprintf(msaa, sizeof msaa, "%d", chosen.msaa);
     args[n++] = "--scale";
     args[n++] = scale;
-    if (chosen.wide) {
+    if (is_wide()) {
         args[n++] = "--aspect";                     /* of whatever window or screen it has */
         args[n++] = "window";
     }
@@ -268,7 +276,7 @@ static bool bring_over(const char *folder) {
 
 /* Returns only if it cannot be started. */
 static void start_game(int argc, char **argv) {
-    const char *args[MOST + 64] = {beside(GAME)};
+    const char *args[MOST + 64] = {beside(which_game())};
     int n = 1 + game_arguments(args + 1);
     for (int i = 1; i < argc && n + 1 < (int)SDL_arraysize(args); i++)
         if (strcmp(argv[i], "--setup")) args[n++] = argv[i];
@@ -359,7 +367,7 @@ static bool find_image(void) {
 enum { WIDTH = 864, HEIGHT = 658, LEFT = 40, RIGHT = WIDTH - LEFT, FIRST = 183 };
 enum { BACK = 0x13142B, FIELD = 0x0E1024, EDGE = 0x424A72, WHITE = 0xF1F1FF, SOFT = 0xC6CAEF, MUTED = 0xA4AAD4, BRIGHT = 0xB4BEFF,
        GOLD = 0xFFC786, DARK = 0x241B25, WARNS = 0xFFB18E };
-enum { NOTHING, IMAGE, SMALLER, LARGER, NARROW, WIDE, WINDOWED, FULLSCREEN, CHANGE, UPDATES, CONTROLS, FOLDER, PLAY,
+enum { NOTHING, IMAGE, SMALLER, LARGER, NARROW, WIDE, WINDOWED, FULLSCREEN, CHANGE, PORT, ORIGINAL, UPDATES, CONTROLS, FOLDER, PLAY,
        PACK, TEXTURES, PICTURE, CINEMATICS, EDGES, AUDIO, RAMP, KEEP_DISC, ALL_OFF, DONE,
        WITHOUT, COPY };
 enum page { FRONT, ENHANCEMENTS, EARLIER_SAVES };
@@ -477,10 +485,10 @@ static void draw_display(float y) {
         paint_line(a - 3 * step, mid - 6, a + 3 * step, mid, 2, WHITE);
         paint_line(a + 3 * step, mid, a - 3 * step, mid + 6, 2, WHITE);
     }
-    if (chosen.wide) SDL_snprintf(text, sizeof text, "%d\xC3\x97   %d lines", chosen.scale, 480 * chosen.scale);
+    if (is_wide()) SDL_snprintf(text, sizeof text, "%d\xC3\x97   %d lines", chosen.scale, 480 * chosen.scale);
     else SDL_snprintf(text, sizeof text, "%d\xC3\x97   %d \xC3\x97 %d", chosen.scale, 640 * chosen.scale, 480 * chosen.scale);
     paint_text(LEFT + w / 2, mid, text, 15, true, WHITE, PAINT_CENTRE);
-    draw_either(NARROW, LEFT + w + 20, y, w, h, (const char *const[]){"4:3", "Widescreen"}, chosen.wide);
+    draw_either(NARROW, LEFT + w + 20, y, w, h, (const char *const[]){"4:3", "Widescreen"}, is_wide());
     draw_either(WINDOWED, LEFT + 2 * (w + 20), y, w, h, (const char *const[]){"Windowed", "Fullscreen"}, chosen.fullscreen);
 }
 
@@ -519,7 +527,10 @@ static const char *note(uint32_t *colour) {
     switch (image_is) {
     case NO_IMAGE: return "Choose your own disc image, a .chd or a .gdi file, or drop it here. It stays on this computer.";
     case IS_CHECKED_NOW: return play_when_checked ? "Checking the disc. The game starts in a moment." : "Checking the disc.";
-    case IS_RIGHT: return was_set_up ? "Ready to play. Keep the disc image where it is."
+    case IS_RIGHT:
+        if (chosen.recompiled && (was_set_up || focus == ORIGINAL))
+            return "This is the program from your disc, translated for this computer each time it starts. Its picture is 4:3.";
+        return was_set_up ? "Ready to play. Keep the disc image where it is."
                                      : "That is the right disc. From now on the game starts at once. To come back here, open " SETUP ".";
     case IS_ANOTHER:
         *colour = WARNS;
@@ -532,15 +543,15 @@ static const char *note(uint32_t *colour) {
 }
 
 static void draw_main(void) {
-    char text[64];
     uint32_t colour;
     paint_text(LEFT + 2, 133, was_set_up ? "P L A Y E R   S E T U P" : "O N E - T I M E   S E T U P", 14, true, 0xE2E3FF, PAINT_LEFT);
     rule(FIRST - 24, 68, GOLD);
     picker(IMAGE, FIRST, "Disc image", "Dreamcast    /    US V1.001", A_DISC, file_name(image), "Choose your .chd or .gdi file", "Browse...");
     draw_display(FIRST + 98);
     picker(CHANGE, FIRST + 196, "Enhancements", "Picture, movies and sound", STARS, enhancements(), "Off: the original picture and sound", "Change...");
-    SDL_snprintf(text, sizeof text, TITLE " %s", swd_version);
-    paint_text(LEFT, 495, text, 15, false, SOFT, PAINT_LEFT);
+    heading(LEFT, 495, "Game");
+    draw_either(PORT, LEFT + 67, 479, 290, 32, (const char *const[]){"Native port", "Recompiled"}, chosen.recompiled);
+    paint_text(RIGHT - 178, 495, swd_version, 15, false, SOFT, PAINT_RIGHT);
     button(UPDATES, RIGHT - 162, 479, 162, 32, "Look for updates", 15, USUAL);
     rule(533, 44, BRIGHT);
     const char *say = note(&colour);
@@ -667,7 +678,7 @@ static void play(bool answered) {
         return;
     }
     start_game(game_argc, game_argv);
-    SDL_snprintf(problem, sizeof problem, "Cannot start %s. Unpack the whole download again.", GAME);
+    SDL_snprintf(problem, sizeof problem, "Cannot start %s. Unpack the whole download again.", which_game());
 }
 
 static int after(const int *steps, int now) {
@@ -684,7 +695,12 @@ static void act(int id) {
     case SMALLER: chosen.scale = chosen.scale > 1 ? chosen.scale - 1 : 4; break;
     case LARGER: chosen.scale = chosen.scale < 4 ? chosen.scale + 1 : 1; break;
     case NARROW: chosen.wide = 0; break;
-    case WIDE: chosen.wide = 1; break;
+    case WIDE:
+        if (chosen.recompiled) SDL_snprintf(problem, sizeof problem, "Only the native port has widescreen.");
+        else chosen.wide = 1;
+        break;
+    case PORT: chosen.recompiled = 0; break;
+    case ORIGINAL: chosen.recompiled = 1; break;
     case WINDOWED: chosen.fullscreen = 0; break;
     case FULLSCREEN: chosen.fullscreen = 1; break;
     case CHANGE: show_page(ENHANCEMENTS); break;
@@ -740,6 +756,7 @@ static void sideways(int step) {
     if (focus == SMALLER || focus == LARGER) act(step < 0 ? SMALLER : LARGER);
     else if (focus == NARROW || focus == WIDE) act(focus = step < 0 ? NARROW : WIDE);
     else if (focus == WINDOWED || focus == FULLSCREEN) act(focus = step < 0 ? WINDOWED : FULLSCREEN);
+    else if (focus == PORT || focus == ORIGINAL) act(focus = step < 0 ? PORT : ORIGINAL);
     else move_focus(step);
 }
 
@@ -988,7 +1005,8 @@ int main(int argc, char **argv) {
     game_argv = argv;
     if (!setup && image[0] && (is_there(image, SDL_PATHTYPE_FILE) || is_there(image, SDL_PATHTYPE_DIRECTORY)) && prepare(NULL)) {
         start_game(argc, argv);
-        SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, TITLE, "Cannot start " GAME ". Unpack the whole download again.", NULL);
+        SDL_snprintf(problem, sizeof problem, "Cannot start %s. Unpack the whole download again.", which_game());
+        SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, TITLE, problem, NULL);
         return 1;
     }
     return show_window();

@@ -138,8 +138,9 @@ class Update(unittest.TestCase):
         (source / "VERSION.txt").write_text(release.tag + "\n", encoding="ascii")
         return source
 
-    def build(self, image, folder, sdl, cc, progress, *, source):
+    def build(self, image, folder, sdl, cc, progress, *, source, both):
         self.assertEqual((image, sdl, cc), (self.image, self.sdk, "gcc"))
+        self.both = both
         self.assertEqual(source, folder.parent / self.release.name.removesuffix(".zip"))
         self.assertTrue((source / "OpenDemolition.pyw").is_file())
         self.assertFalse(self.dest.exists())
@@ -158,8 +159,8 @@ class Update(unittest.TestCase):
     def snapshot(self):
         return {p.relative_to(self.old): p.read_bytes() for p in self.old.rglob("*") if p.is_file()}
 
-    def upgrade(self):
-        return update.upgrade(self.home, self.old, self.release, self.sdk, "gcc", self.progress.append)
+    def upgrade(self, **more):
+        return update.upgrade(self.home, self.old, self.release, self.sdk, "gcc", self.progress.append, **more)
 
     def assert_preserved(self):
         self.assertEqual(self.snapshot(), self.before)
@@ -172,6 +173,7 @@ class Update(unittest.TestCase):
         self.existing_player()
         update.enable(self.home, True)
         player = self.upgrade()
+        self.assertFalse(self.both)
         self.fetch.assert_called_once()
         self.install.assert_called_once()
         self.assertIn("Synthetic build", self.progress)
@@ -188,6 +190,11 @@ class Update(unittest.TestCase):
         update.activate(self.home, player, 3, True, self.sdk, "gcc")
         self.assertEqual(update.preferences(self.home)["folder"], str(player))
         self.assertTrue(update.enabled(self.home))
+
+    def test_the_recompiled_player_is_updated_with_the_other(self):
+        self.existing_player()
+        self.upgrade(both=True)
+        self.assertTrue(self.both)
 
     def test_preflight_rejections_do_not_download(self):
         with self.assertRaises(ValueError):

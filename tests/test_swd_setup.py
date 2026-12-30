@@ -107,6 +107,25 @@ class Preferences(unittest.TestCase):
             gui.updates.activate(home, player, 3, False, None, None, {"pack": str(pack)})
             self.assertEqual(gui.enhancement_args(gui.enhancements(home)), [])
 
+    def test_the_recompiled_player_is_another_program_and_never_wide(self):
+        with tempfile.TemporaryDirectory() as folder:
+            home = Path(folder)
+            options = dict(recompiled=True, wide=True, ramp=True)
+            gui.updates.activate(home, home, 2, True, None, None, options)
+            self.assertEqual(gui.enhancements(home), options)
+            exe = gui.installer.recompiled_path(home)
+            self.assertNotEqual(exe, gui.installer.player_path(home))
+            gui.installer.player_path(home).write_bytes(b"the port\0--ramp\0")
+            with mock.patch.object(gui.subprocess, "Popen") as run:
+                with self.assertRaises(OSError):                # It is not there yet, and the port does not stand in for it.
+                    gui.launch(home, 2, True, options)
+                run.assert_not_called()
+                exe.write_bytes(b"recompiled\0--ramp\0")
+                gui.launch(home, 2, True, options)
+            self.assertEqual(run.call_args.args[0], [exe, "--scale", "2", "--fullscreen", "--ramp", "2"])
+            gui.updates.activate(home, home, 2, True, None, None, dict(options, recompiled="yes"))
+            self.assertEqual(gui.enhancements(home), dict(wide=True, ramp=True))
+
     def test_invalid_options_and_legacy_player(self):
         with tempfile.TemporaryDirectory() as folder:
             home = Path(folder)
@@ -214,15 +233,15 @@ class SetupWindow(unittest.TestCase):
         key("preload")
         self.assertEqual(view.options, dict(pack=str(self.home), textures=True, audio=True, picture=True, ramp=True,
                                             preload=True))
-        view.options["wide"] = True
+        view.options.update(wide=True, recompiled=True)
         key("defaults")
-        self.assertEqual(view.options, {"pack": str(self.home), "wide": True})
+        self.assertEqual(view.options, {"pack": str(self.home), "wide": True, "recompiled": True})
         key("start", "Escape")
         self.assertIn("enhancements", view.targets)
         self.assertFalse(view.enhancing)
 
     def test_compact_and_full_window(self):
-        for width, height in ((640, 490), (864, 620)):
+        for width, height in ((640, 528), (864, 620), (864, 702)):
             self.root.winfo_screenwidth = lambda: width + 40
             self.root.winfo_screenheight = lambda: height + 90
             view = gui.Setup(self.root, self.home)
@@ -241,6 +260,45 @@ class SetupWindow(unittest.TestCase):
                                 self.assertTrue(x >= c or x2 <= a or y >= d or y2 <= b)
                             boxes.append((x, y, x2, y2))
             view.canvas.destroy()
+
+    def test_which_game(self):
+        view = self.window
+        view.options["wide"] = True
+
+        def key(name, target):
+            view.focus = target
+            view.key(SimpleNamespace(keysym=name, state=0))
+
+        key("Right", "Native port")
+        self.assertEqual((view.options, view.focus), ({"wide": True, "recompiled": True}, "Recompiled"))
+        self.assertFalse(gui.is_wide(view.options))
+        key("Return", "4:3")                                        # It is 4:3 anyway.
+        view.options["wide"] = True
+        key("Return", "Widescreen")
+        self.assertIn("native port", view.error)
+        key("Left", "Recompiled")
+        self.assertEqual((view.options, view.focus, view.error), ({"wide": True}, "Native port", ""))
+        self.assertTrue(gui.is_wide(view.options))
+
+    def test_the_chosen_player_is_built_once(self):
+        view = self.window
+        folder = view.folder
+        folder.mkdir()
+        view.installed = True
+        gui.installer.player_path(folder).write_bytes(b"the port")
+        self.assertTrue(view.ready())
+        view.program(1)
+        self.assertFalse(view.ready())
+        with mock.patch.object(gui.installer, "install") as install:
+            view.build()
+            self.assertIs(install.call_args.kwargs["both"], True)
+            view.program(0)
+            view.build()
+            self.assertIs(install.call_args.kwargs["both"], False)
+        gui.installer.recompiled_path(folder).write_bytes(b"recompiled")
+        view.program(1)
+        self.assertTrue(view.ready())
+        self.assertTrue(gui.enhancements(self.home) == {})          # as the last of the two builds left it
 
     def test_manual_update_defaults_to_defer(self):
         v = self.window
