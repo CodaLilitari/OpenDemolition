@@ -88,7 +88,8 @@
 - [x] [Vibration](controls.md#vibration): the gamepad in a player's hands shakes when the game runs the motor in his controller, and every player can turn that off in the game (29 December, after v0.5.1)
 - [ ] Whether the vibration feels right on a real gamepad
 - [x] Offer 1× to 4× rendering, [antialiasing, final picture filtering and HD cinematics](play.md#optional-enhancements).
-- [ ] Place the HUD correctly in widescreen and improve frame pacing on slower devices.
+- [x] [Widescreen](play.md#widescreen): more of an arena at both sides, the display at the edges, for windows of any shape, each player his own (29 December, after v0.5.1)
+- [ ] Improve frame pacing on slower devices.
 - [ ] Shorter loading (the game is notorious for long loads on the console)
 
 ## Phase 4: HD texture packs

@@ -20,6 +20,8 @@
 uint64_t kr_cycles;
 uint8_t *kr_ram;
 uint8_t kr_ram_pages[4096];
+int kr_aside;
+void kr_keep_page(uint32_t page) { (void)page; }
 void kr_ram_written(uint32_t offset, size_t bytes) { (void)offset; (void)bytes; }
 void kr_write8_slow(kr_ctx *c, uint32_t a, uint8_t v) { (void)c; (void)a; (void)v; }
 void kr_mixer_cd(kr_mixer_cd_source source, void *user) { (void)source; (void)user; }

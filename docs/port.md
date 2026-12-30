@@ -11,6 +11,7 @@ The reachable part of Luxoflux’s game code covers 1,114 routines and 437,368 b
 | [`water.c`](../port/water.c) | Water and lava: near the camera a net with waves on it, further off a strip across the screen | 4 |
 | [`roads.c`](../port/roads.c) | Roads, which lie on the ground and are as light as it is there, and what stands where they meet | 13 |
 | [`sky.c`](../port/sky.c) | The sky behind everything, and the fog | 6 |
+| [`wide.c`](../port/wide.c) | [More of an arena](play.md#widescreen) at both sides, for a window that is wider than the console's picture | |
 | [`scene.c`](../port/scene.c) | Which things are in a view, how near they are, skins, shadows, the layers of a view | 20 |
 | [`models.c`](../port/models.c) | Drawing a model: its points, the light on them, plain, textured and shiny parts, and what comes too near the eye | 38 |
 | [`late.c`](../port/late.c) | The store for what can be seen through, sorted by nearness | 4 |

@@ -47,12 +47,19 @@ PORT(8c0b9780) { swd_choose_tree(c, c->r[4]); }
 
 static int16_t block_at(uint32_t address) { return (int16_t)((address - STORE) / 32u); }
 
-/* 0x8C0B9680: what has been written from one place in the store to another is one piece */
-void swd_keep(kr_ctx *c, uint32_t from, uint32_t to, float nearness) {
+/* The game never looks whether there is room for more, and in its own pictures there always is. One for a very wide window (wide.h)
+ * goes without what is too much. */
+#define ROOM_FOR_PIECES 1000u
+#define ROOM_FOR_BLOCKS 14000                       /* of 16,000, so that the piece that is too much still fits in */
+
+/* 0x8C0B9680: what has been written from one place in the store to another is one piece. Returns 0 if it is left out. Then the next
+ * one goes there. */
+int swd_keep(kr_ctx *c, uint32_t from, uint32_t to, float nearness) {
     ENTER(0x8c0b9680u);
     FRAME(8);
     to = (to & 0x00FFFFFFu) | (from & 0xFF000000u);
-    if (to == from) return;
+    if (to == from) return 1;
+    if (kr_aside && (*VIEW(uint32_t, PIECE_COUNT) == ROOM_FOR_PIECES || block_at(to) > ROOM_FOR_BLOCKS)) return 0;
     uint32_t link = *VIEW(uint32_t, TREE);
     for (uint32_t at = *VIEW(uint32_t, link); at;) {
         link = at + (nearness > VIEW(struct piece, at)->nearness ? offsetof(struct piece, nearer)
@@ -68,6 +75,7 @@ void swd_keep(kr_ctx *c, uint32_t from, uint32_t to, float nearness) {
     p->from = block_at(from);
     p->to = block_at(to);
     p->further = p->nearer = 0;
+    return 1;
 }
 PORT(8c0b9680) { swd_keep(c, c->r[4], c->r[5], kr_f(c, 4)); }
 

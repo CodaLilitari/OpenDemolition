@@ -12,6 +12,7 @@
 #include "screen.h"
 #include "sound.h"
 #include "text.h"
+#include "wide.h"
 
 /* PAUSED has the page: the pause itself, then whether one really wants to quit, then PAGE_RESULTS, the next bets, and with this one
  * the match is left. Each of them says what comes after it. */
@@ -66,7 +67,9 @@ static void bright(uint32_t font, int is) {
 static void darken(kr_ctx *c) {
     ENTER(0x8c0517e0u);
     FRAME(52);
-    swd_fill_late(c, &(struct picture){.width = 640, .height = 480, .depth = 5120.0f - *VIEW(float, NEXT_ON_TOP), .colour = 0xC0000000u});
+    float more = (float)swd_margin();
+    swd_fill_late(c, &(struct picture){.x = 0.0f - more, .width = 640 + 2 * more, .height = 480, .depth = 5120.0f - *VIEW(float, NEXT_ON_TOP),
+                                       .colour = 0xC0000000u});
 }
 PORT(8c0517e0) { darken(c); }
 

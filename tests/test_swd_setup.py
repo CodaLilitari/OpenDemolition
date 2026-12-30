@@ -84,8 +84,8 @@ class Preferences(unittest.TestCase):
             player.mkdir()
             pack.mkdir()
             exe = gui.installer.player_path(player)
-            exe.write_bytes(b"demo\0--hd-audio\0--hd-picture\0--msaa\0--textures\0--ramp\0--preload-chd\0")
-            options = dict(audio=True, picture=True, pack=str(pack), textures=True, msaa=4, ramp=True, preload=True)
+            exe.write_bytes(b"demo\0--aspect\0--hd-audio\0--hd-picture\0--msaa\0--textures\0--ramp\0--preload-chd\0")
+            options = dict(wide=True, audio=True, picture=True, pack=str(pack), textures=True, msaa=4, ramp=True, preload=True)
             gui.updates.activate(home, player, 3, False, None, None, options)
             self.assertEqual(gui.enhancements(home), options)
             resident = dict(options, resident=True)
@@ -98,12 +98,12 @@ class Preferences(unittest.TestCase):
             with (mock.patch.object(gui.installer, "is_installed", return_value=True),
                   mock.patch.object(gui.subprocess, "Popen") as run):
                 gui.main(["--data-dir", str(home)])
-            self.assertEqual(run.call_args.args[0], [exe, "--scale", "3", "--textures", str(pack),
+            self.assertEqual(run.call_args.args[0], [exe, "--scale", "3", "--aspect", "window", "--textures", str(pack),
                                                      "--msaa", "4", "--hd-picture", "--hd-audio", "--ramp", "2",
                                                      "--preload-chd"])
             pack.rmdir()
             self.assertEqual(gui.enhancement_args(gui.enhancements(home)),
-                             ["--msaa", "4", "--hd-picture", "--hd-audio", "--ramp", "2", "--preload-chd"])
+                             ["--aspect", "window", "--msaa", "4", "--hd-picture", "--hd-audio", "--ramp", "2", "--preload-chd"])
             gui.updates.activate(home, player, 3, False, None, None, {"pack": str(pack)})
             self.assertEqual(gui.enhancement_args(gui.enhancements(home)), [])
 
@@ -166,6 +166,11 @@ class SetupWindow(unittest.TestCase):
         self.assertEqual(view.scale, 1)
         key("Right")
         self.assertEqual(view.scale, 2)
+        view.focus = "4:3"
+        key("Right")
+        self.assertEqual((view.options, view.focus), ({"wide": True}, "Widescreen"))
+        key("Left")
+        self.assertFalse(view.options)
         view.focus = "Windowed"
         key("Right")
         self.assertTrue(view.full)
@@ -209,8 +214,9 @@ class SetupWindow(unittest.TestCase):
         key("preload")
         self.assertEqual(view.options, dict(pack=str(self.home), textures=True, audio=True, picture=True, ramp=True,
                                             preload=True))
+        view.options["wide"] = True
         key("defaults")
-        self.assertEqual(view.options, {"pack": str(self.home)})
+        self.assertEqual(view.options, {"pack": str(self.home), "wide": True})
         key("start", "Escape")
         self.assertIn("enhancements", view.targets)
         self.assertFalse(view.enhancing)

@@ -388,8 +388,7 @@ static void draw_text(kr_ctx *c, uint32_t font, uint32_t text, int32_t x, int32_
         }
         if ((byte = byte_at(text++)) != 0) SPEND(857);
     }
-    swd_keep(c, *VIEW(uint32_t, LATE), queue, *VIEW(float, NEXT_ON_TOP) + IN_FRONT);
-    swd_close_queue(LATE, queue);
+    if (swd_keep(c, *VIEW(uint32_t, LATE), queue, *VIEW(float, NEXT_ON_TOP) + IN_FRONT)) swd_close_queue(LATE, queue);
     *EDIT(float, NEXT_ON_TOP) += 0.1f;
 }
 PORT(8c056760) { draw_text(c, c->r[4], c->r[5], (int32_t)c->r[6], (int32_t)c->r[7]); }

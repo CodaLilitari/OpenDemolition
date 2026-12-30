@@ -38,14 +38,20 @@ FRAMES = 4900           # long enough for the latest request below in every aren
 SHOTS = (
     ("select-arena", "frames", 1600, "Choosing an arena"),
     ("choose-contestant", "frames", 2025, "Choosing a driver and vehicle"),
-    ("tatooine", "frames", 3560, "Tatooine: Boba Fett targeted"),
+    ("tatooine", "frames", 3602, "Tatooine: the Swoop targeted"),
     ("hoth", "hoth", 3200, "Hoth"),
     ("death-star", "deathstar", 3300, "The Death Star: a TIE fighter overhead"),
     ("naboo", "naboo", 3150, "Naboo"),
     ("yavin4", "yavin4", 3300, "Yavin 4"),
     ("cloud-city", "cloudcity", 3200, "Cloud City"),
     ("two-players", "two-players", 3872, "Two players: Boba Fett flies for player two while player one waits"),
-    ("four-players", "four-players", 3601, "Four players on Hoth"),
+    ("four-players", "four-players", 3622, "Four players on Hoth"),        # an even one: the lower views come second
+)
+# The same for a window of another shape (docs/play.md#widescreen), which the native player draws
+WIDE = (
+    ("tatooine-wide", "frames", 3602, "The same moment on Tatooine in 16:9"),
+    ("yavin4-wide", "yavin4", 3321, "Yavin 4 in 16:9"),
+    ("four-players-wide", "four-players", 3622, "Four players on Hoth in 16:9"),
 )
 
 # The two-player route, with a port letter on each of player two's changes (Katana 2af2a47
@@ -90,11 +96,11 @@ def script(case):
     return ",".join([base, *driving()])
 
 
-def run(play, boot, tracks, case, requests, out, scale, wrapper, timeout):
+def run(play, boot, tracks, case, wide, requests, scale, wrapper, timeout):
     env = {k: v for k, v in os.environ.items() if not k.upper().startswith("KR_")}
     env.update(KR_MAPLE_SCRIPT=script(case), SDL_AUDIODRIVER="dummy")
     command = [*wrapper, play, boot, "--disc", tracks, "--scale", str(scale), "--unthrottled", "--mute",
-               "--frames", str(FRAMES)]
+               "--frames", str(FRAMES), *(["--aspect", "16:9"] if wide else [])]
     for request, path in sorted(requests.items()):
         command += ["--shot", f"{request}={path}"]
     result = subprocess.run(command, env=env, capture_output=True, text=True, timeout=timeout)
@@ -124,31 +130,31 @@ def main(argv=None):
     if out == root or root in out.parents:
         parser.error("keep the pictures outside the checkout")
     out.mkdir(parents=True, exist_ok=True)
-    shots = [s for s in SHOTS if not args.only or s[0] in args.only]
+    shots = [(*s, wide) for wide, some in enumerate((SHOTS, WIDE)) for s in some if not args.only or s[0] in args.only]
     if args.only and len(shots) != len(set(args.only)):
-        parser.error("unknown shot name; the names are " + ", ".join(s[0] for s in SHOTS))
+        parser.error("unknown shot name; the names are " + ", ".join(s[0] for s in (*SHOTS, *WIDE)))
     try:
         wrapper = check_play.display_wrapper()
     except ValueError as exc:
         parser.error(str(exc))
     if wrapper and args.scale > 1:
-        wrapper[-1] = f"-screen 0 {660 * min(args.scale, 2) * 2}x{500 * min(args.scale, 2) * 2}x24"   # room for the window
-    for case in dict.fromkeys(s[1] for s in shots):
+        wrapper[-1] = f"-screen 0 {880 * min(args.scale, 2) * 2}x{500 * min(args.scale, 2) * 2}x24"   # room for the window
+    for case, wide in dict.fromkeys((s[1], s[4]) for s in shots):
         requests = {}
-        for name, shot_case, request, _ in shots:
-            if shot_case != case:
+        for name, shot_case, request, _, shot_wide in shots:
+            if (shot_case, shot_wide) != (case, wide):
                 continue
             requests[request] = out / f"{name}.ppm"
             for k in (-2, -1, 1, 2) if args.around else ():
                 requests.setdefault(request + k * args.around, out / f"{name}-{request + k * args.around}.ppm")
-        print(f"{case}: {len(requests)} pictures", flush=True)
-        run(args.play, args.boot, args.tracks, case, requests, out, args.scale, wrapper, args.timeout)
+        print(f"{case}{' in 16:9' if wide else ''}: {len(requests)} pictures", flush=True)
+        run(args.play, args.boot, args.tracks, case, wide, requests, args.scale, wrapper, args.timeout)
     try:
         from PIL import Image
     except ImportError:
         print("Pillow is not installed: the pictures are PPM only")
         return 0
-    for name, _, _, caption in shots:
+    for name, _, _, caption, _ in shots:
         Image.open(out / f"{name}.ppm").convert("RGB").save(out / f"{name}.jpg", quality=88, subsampling=0)
         print(f"{name}.jpg  {caption}")
     return 0

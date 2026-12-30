@@ -13,6 +13,9 @@
 #include "start.h"
 #include "text.h"
 #include "vehicles.h"
+#include "wide.h"
+
+#include "kr/kr_picture.h"
 
 /* ---- time ------------------------------------------------------------------------------------------------------------------------ */
 
@@ -149,8 +152,9 @@ static void draw_borders(kr_ctx *c) {
     ENTER(0x8c04ed00u);
     FRAME(28);
     uint32_t views = *VIEW(uint32_t, VIEW_COUNT);
-    if (views == 1 || views == 3) swd_fill_rectangle(c, PLAIN_MATERIAL, &(struct rectangle){0, 238, 640, 5}, 0xFF000000u);
-    if (views == 2 || views == 3) swd_fill_rectangle(c, PLAIN_MATERIAL, &(struct rectangle){318, 0, 4, 480}, 0xFF000000u);
+    float more = (float)swd_margin();
+    if (views == 1 || views == 3) swd_fill_rectangle(c, PLAIN_MATERIAL, &(struct rectangle){0, 238, 640 + 2 * more, 5}, 0xFF000000u);
+    if (views == 2 || views == 3) swd_fill_rectangle(c, PLAIN_MATERIAL, &(struct rectangle){318 + more, 0, 4, 480}, 0xFF000000u);
 }
 PORT(8c04ed00) { draw_borders(c); }
 
@@ -163,7 +167,7 @@ static void add_light(kr_ctx *c) {
     if (!*light) return;
     const uint8_t *part = VIEW(uint8_t, ADDED_LIGHT);
     uint32_t colour = (uint32_t)part[0] << 16 | (uint32_t)part[1] << 8 | part[2];
-    struct overlay all = {.width = 640.0f, .height = 480.0f, .depth = 1024.0f};
+    struct overlay all = {.width = 640.0f + 2.0f * (float)swd_margin(), .height = 480.0f, .depth = 1024.0f};
     swd_fill_overlay(c, PLAIN_LIGHT, &all, colour);
     *light = 0;
 }
@@ -234,7 +238,7 @@ static void show_time_left(kr_ctx *c, uint32_t room) {
     FRAME(12);
     struct font *f = EDIT(struct font, *VIEW(uint32_t, MAIN_FONT));
     f->set_red = f->set_green = f->set_blue = 128;
-    swd_draw_text_at(c, *VIEW(uint32_t, MAIN_FONT), room, 16, 416);
+    swd_draw_text_at(c, *VIEW(uint32_t, MAIN_FONT), room, swd_at_the_left(16), 416);
     if (!left) *EDIT(uint32_t, NEARLY_OVER) = 1;
 }
 
@@ -277,7 +281,7 @@ static void draw_one(kr_ctx *c) {
     look_out_of(c, vehicle, 0, !(VIEW(struct object, vehicle)->flags & A_TARGET));
     swd_copy_blocks(c, EDIT(matrix, VIEW_MATRICES + 192u), VIEW(matrix, VIEW_MATRICES), 4);
     swd_begin_pass(c);
-    swd_set_corner(c, 0, 0);
+    swd_go_to_view(c, 0, 0);
     swd_cut_to_window(c, 38);
     *EDIT(uint32_t, 0x8C0E4B20u) = 0;               /* Nobody looks at it. */
     swd_draw_scene(c);
@@ -310,7 +314,7 @@ static void draw_one(kr_ctx *c) {
     }
     swd_end_pass(c);
     swd_begin_pass(c);
-    swd_set_corner(c, 0, 0);
+    swd_go_to_view(c, 0, 0);
     swd_cut_to_window(c, 38);
     swd_send_tree(c, 0);
     change_lights(c, LIGHTS_FROM);
@@ -349,7 +353,7 @@ static void draw_two(kr_ctx *c, struct tiles *first, struct tiles *second) {
         swd_send_tree(c, 0);
         swd_end_pass(c);
         swd_draw_picture(c, 1);
-        swd_set_corner(c, 0, *VIEW(int32_t, VIEW_HEIGHT));
+        swd_go_to_view(c, 0, *VIEW(int32_t, VIEW_HEIGHT));
         *second = (struct tiles){0, 7, 19, 14};
         swd_draw_only(c, 0, 240, 639, 479);
         swd_begin_scene(c);
@@ -359,7 +363,7 @@ static void draw_two(kr_ctx *c, struct tiles *first, struct tiles *second) {
     swd_choose_tree(c, 1);
     views = *VIEW(uint32_t, VIEW_COUNT);
     if (views == 2 || views == 3) {
-        swd_set_corner(c, *VIEW(int32_t, VIEW_WIDTH), 0);
+        swd_go_to_view(c, *VIEW(int32_t, VIEW_WIDTH), 0);
         *second = (struct tiles){10, 0, 19, views == 2 ? 14 : 7};
     }
     swd_cut_lists(c, second, *VIEW(uint32_t, VIEW_COUNT) == 1 ? NOT_CUT : CUT, 9);
@@ -384,7 +388,7 @@ static void draw_lower_two(kr_ctx *c, struct tiles *first, struct tiles *second)
     swd_begin_scene(c);
     swd_choose_tree(c, 0);
     swd_begin_pass(c);
-    swd_set_corner(c, 0, *VIEW(int32_t, VIEW_HEIGHT));
+    swd_go_to_view(c, 0, *VIEW(int32_t, VIEW_HEIGHT));
     *first = (struct tiles){0, 7, 9, 14};
     swd_cut_lists(c, first, NOT_CUT, 9);
     draw_view(c, 2, WITH_THE_MARK);
@@ -393,7 +397,7 @@ static void draw_lower_two(kr_ctx *c, struct tiles *first, struct tiles *second)
     else if (show_message(c)) swd_show_note(c, 2, *VIEW(int32_t, TICKS));
     *EDIT(float, NEXT_ON_TOP) = 0.0f;
     swd_choose_tree(c, 1);
-    swd_set_corner(c, *VIEW(int32_t, VIEW_WIDTH), *VIEW(int32_t, VIEW_HEIGHT));
+    swd_go_to_view(c, *VIEW(int32_t, VIEW_WIDTH), *VIEW(int32_t, VIEW_HEIGHT));
     *second = (struct tiles){10, 7, 19, 14};
     swd_cut_lists(c, second, NOT_CUT, 9);
     draw_view(c, 3, WITH_THE_MARK);
@@ -409,7 +413,7 @@ static void draw_lower_two(kr_ctx *c, struct tiles *first, struct tiles *second)
 static uint32_t draw_several(kr_ctx *c) {
     struct tiles first = {0, 0, 0, 0}, second = {0, 0, 0, 0};
     *EDIT(float, NEXT_ON_TOP) = 0.0f;
-    swd_set_corner(c, 0, 0);
+    swd_go_to_view(c, 0, 0);
     swd_draw_only(c, 0, 0, 639, 479);
     swd_begin_scene(c);
     swd_choose_tree(c, 0);
@@ -444,12 +448,7 @@ static uint32_t draw_several(kr_ctx *c) {
 
 #define LAST_PICTURE 0x8C1B70B8u                    /* uint32_t: when it was ready, by swd_timer */
 
-/* 0x8C04EE40 */
-void swd_play_frame(kr_ctx *c) {
-    ENTER(0x8c04ee40u);
-    FRAME(228);
-    *EDIT(uint32_t, 0x8C1B876Cu) = 0;               /* Nobody looks at this either. */
-    do_what_players_want(c);
+static void draw_picture(kr_ctx *c) {
     *EDIT(float, NEXT_ON_TOP) = 0.0f;
     uint32_t began;
     if (*VIEW(uint32_t, VIEW_COUNT)) {
@@ -469,6 +468,22 @@ void swd_play_frame(kr_ctx *c) {
         change_lights(c, LIGHTS_TOO);
     }
     swd_draw_picture(c, 0);
+}
+/* and for a window that is wider than the game's picture (wide.h) */
+static void draw_wider(kr_ctx *c, void *user) {
+    (void)user;
+    swd_widen_views(c);
+    draw_picture(c);
+}
+
+/* 0x8C04EE40 */
+void swd_play_frame(kr_ctx *c) {
+    ENTER(0x8c04ee40u);
+    FRAME(228);
+    *EDIT(uint32_t, 0x8C1B876Cu) = 0;               /* Nobody looks at this either. */
+    do_what_players_want(c);
+    if (swd_window_is_wider()) kr_picture_aside(c, draw_wider, NULL);
+    draw_picture(c);
     uint32_t *last = EDIT(uint32_t, LAST_PICTURE), before = *last, now = swd_timer(c), took = swd_timer_between(c, before, now);
     *EDIT(uint32_t, 0x8C1B623Cu) = took;
     if (took > 14000) ++*EDIT(uint32_t, 0x8C0E4D78u);                               /* how often that was too long */

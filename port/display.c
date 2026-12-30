@@ -11,6 +11,7 @@
 #include "terrain.h"
 #include "text.h"
 #include "vehicles.h"
+#include "wide.h"
 
 #include <string.h>
 
@@ -140,12 +141,13 @@ void swd_show_display(kr_ctx *c, uint32_t vehicle, uint32_t place) {
 
     struct overlay o = overlay_of(A_FRAME);
     make_smaller(&o);
-    o.x = (float)(2 * at->frame[0]);
+    int32_t frame = swd_at_its_edge(2 * at->frame[0]), bars = swd_at_its_edge(2 * at->bars[0]);
+    o.x = (float)frame;
     o.y = (float)(2 * at->frame[1]);
     swd_show_overlay(c, WITH_ALPHA, texture_of(A_FRAME), &o, ALMOST);
     o = overlay_of(SOME_BARS);
     make_smaller(&o);
-    o.x = (float)(2 * at->bars[0]);
+    o.x = (float)bars;
     o.y = (float)(2 * at->bars[1]);
     *EDIT(int32_t, ITS_PALETTE) = 0;
     swd_show_overlay(c, IN_COLOURS, texture_of(SOME_BARS), &o, 0x80FFFFFFu);
@@ -163,7 +165,7 @@ void swd_show_display(kr_ctx *c, uint32_t vehicle, uint32_t place) {
     if (v->weapon) {
         o = overlay_of(WEAPON);
         make_smaller(&o);
-        o.x = (float)(2 * at->bars[0] + (four_views() ? 42 : 56));
+        o.x = (float)(bars + (four_views() ? 42 : 56));
         o.y = (float)(2 * at->bars[1] + (four_views() ? 40 : 54));
         o.from.y = (float)((int8_t)VIEW(struct object, v->weapon)->what - 1) * o.size.y;
         swd_show_overlay(c, WITH_ALPHA, texture_of(WEAPON), &o, ALMOST);
@@ -175,7 +177,7 @@ void swd_show_display(kr_ctx *c, uint32_t vehicle, uint32_t place) {
         o.width = 48.0f;
         o.height = 32.0f;
         make_smaller(&o);
-        o.x = (float)(2 * at->power[0]);
+        o.x = (float)swd_at_its_edge(2 * at->power[0]);
         o.y = (float)(2 * at->power[1]);
         swd_show_overlay(c, WITH_ALPHA, texture_of(which), &o, ALMOST);
     }
@@ -184,11 +186,11 @@ void swd_show_display(kr_ctx *c, uint32_t vehicle, uint32_t place) {
     if (FOR_MONEY && (MODE != 8 || v->is.number == -1)) {
         uint32_t money = *VIEW(uint32_t, MONEY + 4u * (uint32_t)player);
         swd_print(c, text, 0x8C0DE594u, 1, &money);
-        ON_STACK(8) swd_draw_text_at(c, *VIEW(uint32_t, FONT), text, whole(corner->x + 16.0f),
+        ON_STACK(8) swd_draw_text_at(c, *VIEW(uint32_t, FONT), text, whole(corner->x + (float)swd_at_its_edge(16)),
                                      whole(corner->y + (float)*VIEW(int32_t, SCREEN_HIGH) - 64.0f));
     } else if (MODE == 4 || MODE == 10) {           /* how many droids he has caught */
         uint32_t caught = v->final_blows;
-        o = (struct overlay){.x = (float)(*VIEW(int32_t, SCREEN) - 128), .y = (float)(*VIEW(int32_t, SCREEN_HIGH) - 64),
+        o = (struct overlay){.x = (float)swd_from_the_right(128), .y = (float)(*VIEW(int32_t, SCREEN_HIGH) - 64),
                              .width = 32.0f, .height = 48.0f, .size = {1.0f, 1.0f}};
         o.depth = *VIEW(float, NEXT_ON_TOP) + ONTO_SCREEN;
         swd_show_overlay(c, WITH_ALPHA, *VIEW(uint32_t, DROID), &o, ALMOST);
@@ -196,7 +198,7 @@ void swd_show_display(kr_ctx *c, uint32_t vehicle, uint32_t place) {
         ON_STACK(8) swd_draw_text_at(c, *VIEW(uint32_t, FONT), text, whole(corner->x + o.x + 52.0f), whole(corner->y + o.y));
     }
     int32_t middle = four_views() ? 39 : 52;
-    show_around(c, vehicle, 2 * at->frame[0] + middle, 2 * at->frame[1] + middle, four_views() ? 37 : 50);
+    show_around(c, vehicle, frame + middle, 2 * at->frame[1] + middle, four_views() ? 37 : 50);
 }
 PORT(8c07ef20) { swd_show_display(c, c->r[4], c->r[5]); }
 
@@ -222,7 +224,8 @@ static void show_mark(kr_ctx *c, const vector *place, uint32_t model, const matr
         v.y *= nearer;
         v.z *= nearer;
     }
-    if (!(v.z * 320.0f > (v.x - size) * 512.0f) || !((v.x + size) * 512.0f > -v.z * 320.0f)) return;
+    float half = 320.0f + (float)swd_margin();
+    if (!(v.z * half > (v.x - size) * 512.0f) || !((v.x + size) * 512.0f > -v.z * half)) return;
     if (!(v.z * 240.0f > (v.y - size) * 512.0f) || !((v.y + size) * 512.0f > -v.z * 240.0f)) return;
     uint32_t turn = (uint32_t)whole(aim * 128.0f + 32768.0f);
     float cos = kr_turn_sine(turn + 0x4000u) * size * 0.0625f, sin = kr_turn_sine(turn) * size * 0.0625f;
@@ -467,6 +470,7 @@ void swd_show_note(kr_ctx *c, uint32_t player, int32_t time) {
         struct font *f = EDIT(struct font, font);
         f->set_red = f->set_green = f->set_blue = (uint8_t)(128 - 2 * late);
     }
+    if (swd_margin()) n->x = (int16_t)(*VIEW(int32_t, SCREEN) / 2);     /* It was counted out for the console's picture. */
     swd_show_message(c, at, font, time);
     int32_t letter = n->typed / 4;
     if (!n->sound || !(n->typed & 8) || letter >= n->length || n->text[letter] == ' ') return;

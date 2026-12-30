@@ -172,7 +172,7 @@ def staged(script, port):
 class Test:
     """Players of this build that play by themselves, in a folder of their own. The numbers are all that can be chosen."""
     SECONDS = 600                               # and no longer, whatever happens
-    LOOKS = ("--scale", "--msaa", "--wide", "--fullscreen", "--no-vsync", "--textures", "--no-port")
+    LOOKS = ("--scale", "--msaa", "--aspect", "--wide", "--fullscreen", "--no-vsync", "--textures", "--no-port")
 
     def __init__(self, game, disc, kind, numbers):
         import port_runs

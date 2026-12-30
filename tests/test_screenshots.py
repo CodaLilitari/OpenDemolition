@@ -19,7 +19,7 @@ ELSEWHERE = {"online-windows"}       # the host's window in the Windows online c
 
 class Screenshots(unittest.TestCase):
     def test_every_picture_is_made_by_the_tool_and_described(self):
-        names = {name for name, _, _, _ in screenshots.SHOTS}
+        names = {name for name, _, _, _ in screenshots.SHOTS + screenshots.WIDE}
         self.assertEqual({p.stem for p in FOLDER.glob("*.jpg")}, names | ELSEWHERE)
         self.assertEqual(set(p.suffix for p in FOLDER.iterdir()), {".jpg", ".md", ".png"})
         setup = {"setup.png", "setup-build.png", "setup-player.png"}
@@ -40,7 +40,7 @@ class Screenshots(unittest.TestCase):
         notes = (FOLDER / "README.md").read_text(encoding="utf-8")
         for name in ELSEWHERE:
             self.assertIn(f"| [{name}.jpg]({name}.jpg) | ", notes, name)
-        for name, case, request, _ in screenshots.SHOTS:
+        for name, case, request, _ in screenshots.SHOTS + screenshots.WIDE:
             row = re.search(rf"^\| \[{re.escape(name)}\.jpg\]\({re.escape(name)}\.jpg\) \| [^|]+ \| `([\w-]+)` \| ([\d,]+) \|$",
                             notes, re.M)
             self.assertIsNotNone(row, name)
@@ -51,6 +51,9 @@ class Screenshots(unittest.TestCase):
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
         for name, _, _, _ in screenshots.SHOTS:
             self.assertIn(f"](docs/screenshots/{name}.jpg)](docs/screenshots/{name}.jpg)", readme)
+        guide = (ROOT / "docs/play.md").read_text(encoding="utf-8")
+        for name, _, _, _ in screenshots.WIDE:
+            self.assertIn(f"](screenshots/{name}.jpg)](screenshots/{name}.jpg)", guide)
 
     def test_a_script_is_the_case_then_driving(self):
         for case in arena_checks.ARENAS:

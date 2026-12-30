@@ -94,12 +94,13 @@ static void read_disc(char *disc) {
 
 enum { STREAM = 1, PRELOAD };                       /* `textures` */
 static struct {
-    int scale, fullscreen, textures, picture, cinematics, msaa, audio, ramp, preload;
+    int scale, wide, fullscreen, textures, picture, cinematics, msaa, audio, ramp, preload;
     char pack[PATH];
 } chosen = {.scale = 2};
 
 static const struct { const char *name; int *value; int may_be[6]; } numbers[] = {
     {"scale", &chosen.scale, {1, 2, 3, 4, -1}},
+    {"widescreen", &chosen.wide, {0, 1, -1}},
     {"fullscreen", &chosen.fullscreen, {0, 1, -1}},
     {"textures", &chosen.textures, {0, STREAM, PRELOAD, -1}},
     {"hd-picture", &chosen.picture, {0, 1, -1}},
@@ -145,6 +146,10 @@ static int game_arguments(const char **args) {
     SDL_snprintf(msaa, sizeof msaa, "%d", chosen.msaa);
     args[n++] = "--scale";
     args[n++] = scale;
+    if (chosen.wide) {
+        args[n++] = "--aspect";                     /* of whatever window or screen it has */
+        args[n++] = "window";
+    }
     if (chosen.fullscreen) args[n++] = "--fullscreen";
     if (chosen.textures && chosen.pack[0] && is_there(chosen.pack, SDL_PATHTYPE_DIRECTORY)) {
         args[n++] = "--textures";
@@ -354,7 +359,7 @@ static bool find_image(void) {
 enum { WIDTH = 864, HEIGHT = 658, LEFT = 40, RIGHT = WIDTH - LEFT, FIRST = 183 };
 enum { BACK = 0x13142B, FIELD = 0x0E1024, EDGE = 0x424A72, WHITE = 0xF1F1FF, SOFT = 0xC6CAEF, MUTED = 0xA4AAD4, BRIGHT = 0xB4BEFF,
        GOLD = 0xFFC786, DARK = 0x241B25, WARNS = 0xFFB18E };
-enum { NOTHING, IMAGE, SMALLER, LARGER, WINDOWED, FULLSCREEN, CHANGE, UPDATES, CONTROLS, FOLDER, PLAY,
+enum { NOTHING, IMAGE, SMALLER, LARGER, NARROW, WIDE, WINDOWED, FULLSCREEN, CHANGE, UPDATES, CONTROLS, FOLDER, PLAY,
        PACK, TEXTURES, PICTURE, CINEMATICS, EDGES, AUDIO, RAMP, KEEP_DISC, ALL_OFF, DONE,
        WITHOUT, COPY };
 enum page { FRONT, ENHANCEMENTS, EARLIER_SAVES };
@@ -444,11 +449,25 @@ static void picker(int id, float y, const char *label, const char *hint, enum ic
     paint_text_within(x + 46, mid, *value ? value : empty, 15, false, *value ? WHITE : MUTED, RIGHT - LEFT - 184);
 }
 
+/* One of two, and which it is */
+static void draw_either(int first, float x, float y, float w, float h, const char *const names[2], int is) {
+    float half = (w - 6) / 2, mid = y + h / 2;
+    for (int i = 0; i < 2; i++, x += half + 6) {
+        target(first + i, x, y, half, h, is == i ? SELECTED : USUAL);
+        if (is == i) {
+            paint_line(x + 9, mid, x + 13, mid + 4, 2, GOLD);
+            paint_line(x + 13, mid + 4, x + 20, mid - 5, 2, GOLD);
+        }
+        paint_text(x + half / 2 + (is == i ? 9 : 0), mid, names[i], 15, is == i, is == i ? WHITE : SOFT, PAINT_CENTRE);
+    }
+}
+
 static void draw_display(float y) {
-    const float w = (RIGHT - LEFT - 28) / 2, right = RIGHT - w, h = 46;
+    const float w = (RIGHT - LEFT - 40) / 3, h = 46;
     char text[64];
     heading(LEFT, y, "Render scale");
-    heading(right, y, "Display mode");
+    heading(LEFT + w + 20, y, "Picture");
+    heading(LEFT + 2 * (w + 20), y, "Display mode");
     y += 19;
     float mid = y + h / 2;
     panel(LEFT, y, w, h, FIELD, EDGE, 7);
@@ -458,19 +477,11 @@ static void draw_display(float y) {
         paint_line(a - 3 * step, mid - 6, a + 3 * step, mid, 2, WHITE);
         paint_line(a + 3 * step, mid, a - 3 * step, mid + 6, 2, WHITE);
     }
-    SDL_snprintf(text, sizeof text, "%d\xC3\x97    %d \xC3\x97 %d", chosen.scale, 640 * chosen.scale, 480 * chosen.scale);
-    paint_text(LEFT + w / 2, mid, text, 16, true, WHITE, PAINT_CENTRE);
-    float half = (w - 6) / 2;
-    for (int i = 0; i < 2; i++) {
-        float x = right + (half + 6) * (float)i;
-        bool is = chosen.fullscreen == i;
-        target(i ? FULLSCREEN : WINDOWED, x, y, half, h, is ? SELECTED : USUAL);
-        if (is) {
-            paint_line(x + 14, mid, x + 18, mid + 4, 2, GOLD);
-            paint_line(x + 18, mid + 4, x + 25, mid - 5, 2, GOLD);
-        }
-        paint_text(x + half / 2 + (is ? 6 : 0), mid, i ? "Fullscreen" : "Windowed", 15, is, is ? WHITE : SOFT, PAINT_CENTRE);
-    }
+    if (chosen.wide) SDL_snprintf(text, sizeof text, "%d\xC3\x97   %d lines", chosen.scale, 480 * chosen.scale);
+    else SDL_snprintf(text, sizeof text, "%d\xC3\x97   %d \xC3\x97 %d", chosen.scale, 640 * chosen.scale, 480 * chosen.scale);
+    paint_text(LEFT + w / 2, mid, text, 15, true, WHITE, PAINT_CENTRE);
+    draw_either(NARROW, LEFT + w + 20, y, w, h, (const char *const[]){"4:3", "Widescreen"}, chosen.wide);
+    draw_either(WINDOWED, LEFT + 2 * (w + 20), y, w, h, (const char *const[]){"Windowed", "Fullscreen"}, chosen.fullscreen);
 }
 
 static const char *file_name(const char *path) {
@@ -672,6 +683,8 @@ static void act(int id) {
     case IMAGE: SDL_ShowOpenFileDialog(on_image, NULL, window, images, 2, image[0] ? image : NULL, false); break;
     case SMALLER: chosen.scale = chosen.scale > 1 ? chosen.scale - 1 : 4; break;
     case LARGER: chosen.scale = chosen.scale < 4 ? chosen.scale + 1 : 1; break;
+    case NARROW: chosen.wide = 0; break;
+    case WIDE: chosen.wide = 1; break;
     case WINDOWED: chosen.fullscreen = 0; break;
     case FULLSCREEN: chosen.fullscreen = 1; break;
     case CHANGE: show_page(ENHANCEMENTS); break;
@@ -725,6 +738,7 @@ static void move_focus(int step) {
 /* Left and right change what has two sides, and go on to the next thing otherwise. */
 static void sideways(int step) {
     if (focus == SMALLER || focus == LARGER) act(step < 0 ? SMALLER : LARGER);
+    else if (focus == NARROW || focus == WIDE) act(focus = step < 0 ? NARROW : WIDE);
     else if (focus == WINDOWED || focus == FULLSCREEN) act(focus = step < 0 ? WINDOWED : FULLSCREEN);
     else move_focus(step);
 }

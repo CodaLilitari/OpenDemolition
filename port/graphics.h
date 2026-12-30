@@ -255,7 +255,7 @@ void swd_forget_glares(kr_ctx *c);
 
 /* This is not sent at once but kept in main memory with how near it is, and sent from far to near. */
 #define LATE 0x8C0EB2A0u                            /* where the next of it goes, like a list's place */
-void swd_keep(kr_ctx *c, uint32_t from, uint32_t to, float nearness);   /* a distance below zero */
+int swd_keep(kr_ctx *c, uint32_t from, uint32_t to, float nearness);    /* a distance below zero */
 /* There are two trees of it, one for each view of a picture, or for half of four. */
 void swd_empty_trees(kr_ctx *c);
 void swd_choose_tree(kr_ctx *c, uint32_t tree);

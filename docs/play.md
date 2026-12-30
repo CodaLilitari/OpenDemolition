@@ -22,6 +22,7 @@ Unpack the whole of it into a folder that you can write to. On Windows that mean
 
 - **Disc image.** Choose Browse, or drop the file onto the window. It is looked at with [the game's own reader](../launcher/disc.c), so what is right here is right there. For another disc it says which one that is.
 - **Render scale** is the size of the picture that is drawn, from 1× to 4× the console's 640 × 480. A window has that size, and a full screen is filled from it.
+- **Picture**, after v0.5.1, is 4:3, as on the console, or [widescreen](#widescreen), which fills whatever window or screen it has.
 - **Enhancements** has the [HD options](#optional-enhancements), all of them off to begin with.
 - **Controls** opens `controls.txt`, the [layout of keys, mouse and gamepad](controls.md). Save it and start the game again.
 - **Game folder** opens the folder with the saves. **Look for updates** opens the release page in your browser. The program itself connects to nothing, except for [online play](online.md).
@@ -116,6 +117,32 @@ Open `OpenDemolition.pyw` to play directly. Keep the disc image in place. If you
 Select **Play** to save your choices and launch the selected player. The **Automatic update checks** switch takes effect immediately. For launch diagnostics, see `last-run.log` in the selected player folder.
 
 The default data folder is `%LOCALAPPDATA%\OpenDemolition` on Windows or `$XDG_DATA_HOME/OpenDemolition` on Linux (usually `~/.local/share/OpenDemolition`). It holds `launcher.json` and the default `player` folder. The player folder contains `controls.txt`, `options.txt`, `disc.txt`, `saves` for [VMU saves](saves.md) and `states` for quick states. Older standalone builds can keep their own separate folders.
+
+## Widescreen
+
+This is on main and comes with the version after v0.5.1.
+
+| 4:3 | The same moment in 16:9 |
+| --- | --- |
+| [![Tatooine in 4:3](screenshots/tatooine.jpg)](screenshots/tatooine.jpg) | [![The same on a wider picture: the Sarlacc at the left and a shot at the right are in sight](screenshots/tatooine-wide.jpg)](screenshots/tatooine-wide.jpg) |
+
+Choose **Widescreen** under **Picture** in the start window. In a match you see more of the arena at the left and at the right, as if the console's picture went on there. Nothing is stretched or cut off at the top. The picture takes the shape of your window or screen, up to four times as wide as high, and follows when you change that. What lies over the arena, the radar and the weapon, moves out with the edges as far as on a 16:9 screen, so that it stays in sight on a wider one.
+
+With two to four players on one screen each view gets wider. Online every player can choose for himself: a match is the same with 4:3 on one PC and 16:9 on the other. F5 and F9 work across both, too.
+
+| [![Yavin 4 in 16:9](screenshots/yavin4-wide.jpg)](screenshots/yavin4-wide.jpg) | [![Four players on Hoth in 16:9](screenshots/four-players-wide.jpg)](screenshots/four-players-wide.jpg) |
+| --- | --- |
+
+The menus show more of Jabba's palace. Films, the title and the loading screens stay 4:3, with black at both sides.
+
+| Command line | |
+| --- | --- |
+| `--aspect window` | the window's own shape. This is what the start window asks for. |
+| `--aspect 16:9`, `--aspect 64:27`, … | always that shape, whatever the window has |
+
+**How it works.** The game draws 640 by 480 pixels and leaves out whatever is not seen there. So for a wider window the port draws [each picture of a match twice](../port/wide.h): once as ever, and once with more at both sides, which only the window gets. Everything that the second time has changed in the game's memory [is undone](https://github.com/CodaLilitari/katana-recomp/blob/native/docs/state.md#aside). That is why the game, the comparisons with the original and the other players never notice. It takes about a millisecond a frame. The [recompiled reference](#recompiled-reference) cannot do this. There only the menus fill the window.
+
+One of the original's mistakes is put right in this picture. With several views the game puts what it cuts off near the camera in the wrong place, as if there were only one. In 4:3 that is as it was.
 
 ## Optional enhancements
 
@@ -381,7 +408,7 @@ On 14 December 2026, with Katana [37f8f3a](https://github.com/CodaLilitari/katan
 - **Long-term progress.** One complete [Droid Hunt and reload](saves.md#saving-after-a-match) verified the hunt counter. A full tournament and unlocks still need play testing.
 - **Long Windows sessions.** Earlier [Windows checks](agent.md#verified-behavior) reached all eight arenas. Multi-hour play and reconnecting physical controllers still need testing.
 - **Per-pixel sorting of translucent polygons**, modifier volumes and the other [renderer differences](https://github.com/CodaLilitari/katana-recomp/blob/main/docs/play.md#the-gpu-renderer).
-- **Widescreen.** The game is shown at 4:3.
+- **Widescreen** has been [looked at in all eight arenas](#widescreen), with one to four views and in shapes from 16:10 to 32:9, but nobody has played with it.
 - **People.** [Two](controls.md#two-players) to [four players](controls.md#three-and-four-players) are in, and so is [vibration](controls.md#vibration) after v0.5.1. Only scripts have played with them so far.
 - **Hands on the controls.** [Keyboard, mouse and gamepad](controls.md) reach the game as tested above, but nobody has played with them, and no real gamepad has been connected to any build.
 - **Hands-on matches.** The [scripted tests](native.md#verification) cover more than the opening of a match. Extended play by people on separate PCs still needs checking.

@@ -256,13 +256,13 @@ class Agent(unittest.TestCase):
         self.assertIn("--unthrottled", args)
 
     def test_speed(self):
-        (self.home / "options.txt").write_text("--bindings mine.txt\n--scale 3\n--wide\n--textures packs/one\n--memory saves\n", encoding="utf-8")
+        (self.home / "options.txt").write_text("--bindings mine.txt\n--scale 3\n--aspect window\n--textures packs/one\n--memory saves\n", encoding="utf-8")
         _, _, outcome = self.begin(kind="speed", back=4)
         told = outcome()
         self.assertNotIn("the_same_game", told)
         self.assertIn("held to 60", told["said"]["A"][-1])
         args, env = self.started_with("A")
-        self.assertEqual(args[3:], ["--scale", "3", "--wide", "--textures", str(self.home / "packs/one"), "--rollback-check", "4"])
+        self.assertEqual(args[3:], ["--scale", "3", "--aspect", "window", "--textures", str(self.home / "packs/one"), "--rollback-check", "4"])
         keys = env["KR_PLAY_INPUT"].split(",")
         self.assertEqual(keys[0], "1:+Tab")
         self.assertIn("4800:-Tab", keys)

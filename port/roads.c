@@ -10,6 +10,7 @@
 #include "curves.h"
 #include "roads.h"
 #include "terrain.h"
+#include "wide.h"
 
 #include <math.h>
 
@@ -73,16 +74,17 @@ static uint32_t send_point(kr_ctx *c, uint32_t queue, uint32_t shown, uint32_t s
 PORT(8c090a40) { c->r[0] = send_point(c, c->r[4], c->r[5], c->r[6], (int32_t)c->r[7], kr_f(c, 4), kr_f(c, 5)); }
 
 /* 0x8C090860: where the line from one point to another becomes too near. It takes the middle of the whole screen for
- * the middle of the picture, even if that has only a part of the screen. */
+ * the middle of the picture, even if that has only a part of the screen (wide.h). */
 static uint32_t send_cut(kr_ctx *c, uint32_t queue, const struct place_on_road *p, int32_t from, int32_t to) {
     ENTER(0x8c090860u);
     uint32_t end = (uint32_t)(to < 0 ? -to : to), start = (uint32_t)from;
     const struct seen *a = CACHE(struct seen, p->seen + 16u * start), *b = CACHE(struct seen, p->seen + 16u * end);
     float part = (TOO_NEAR - a->distance) / (b->distance - a->distance), scale = *VIEW(float, SCALE_AT_CUT);
+    spot middle = swd_middle_at_cut();
     struct vertex *v = QUEUE(struct vertex, queue);
     v->control = to < 0 ? LAST_VERTEX : VERTEX;
-    v->x = (part * (b->x - a->x) + a->x) * scale + 320.0f;
-    v->y = (part * (b->y - a->y) + a->y) * scale + 240.0f;
+    v->x = (part * (b->x - a->x) + a->x) * scale + middle.x;
+    v->y = (part * (b->y - a->y) + a->y) * scale + middle.y;
     v->depth = scale * 1.05f;
     uint32_t at_start = shade_of(p, start), at_end = shade_of(p, end);
     v->colour = 0;

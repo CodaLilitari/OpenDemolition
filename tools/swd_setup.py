@@ -47,7 +47,7 @@ def enhancements(home):
     saved = updates.preferences(home).get("enhancements")
     if not isinstance(saved, dict):
         return {}
-    result = {name: True for name in ("picture", "audio", "ramp", "preload") if saved.get(name) is True}
+    result = {name: True for name in ("wide", "picture", "audio", "ramp", "preload") if saved.get(name) is True}
     if type(saved.get("msaa")) is int and saved["msaa"] in (2, 4, 8):
         result["msaa"] = saved["msaa"]
     if type(saved.get("cinematics")) is int and saved["cinematics"] in (1080, 2160):
@@ -63,7 +63,7 @@ def enhancements(home):
 
 
 def enhancement_args(options):
-    args = []
+    args = ["--aspect", "window"] if options.get("wide") else []
     pack = options.get("pack")
     if options.get("textures") and pack and Path(pack).is_dir():
         args.extend(["--textures", pack])
@@ -112,7 +112,7 @@ def player_note(folder, installed):
 def check_player(player, options):
     """Existing players are reused by setup. Some share a version with newer builds."""
     flags = [arg.encode("ascii") + b"\0" for arg in enhancement_args(options)
-             if arg in ("--hd-audio", "--hd-picture", "--msaa", "--textures", "--ramp", "--preload-chd",
+             if arg in ("--aspect", "--hd-audio", "--hd-picture", "--msaa", "--textures", "--ramp", "--preload-chd",
                         "--preload-textures", "--hd-cinematics", "--4k-cinematics")]
     if not flags:
         return
@@ -264,10 +264,11 @@ class Setup:
 
     def display(self, y):
         x, right = self.pad, self.right
-        gap = 28
-        w = (right - x - gap) // 2
+        gap = 20
+        w = (right - x - 2*gap) // 3
         h = 40 if self.compact else 46
         self.text(x, y, "Render scale", 17, WHITE, True)
+        self.text(x+w+gap, y, "Picture", 17, WHITE, True)
         self.text(right-w, y, "Display mode", 17, WHITE, True)
         y += 15 if self.compact else 19
         mid = y + h // 2
@@ -276,17 +277,22 @@ class Setup:
             self.target(name, dx, y, h, h, lambda d=step: self.adjust(d))
             a = dx + h//2
             self.line(a-3*step, mid-6, a+3*step, mid, a-3*step, mid+6, color=WHITE, width=2)
-        n = self.scale
-        self.text(x+w//2, mid, f"{n}\u00d7    {640*n} \u00d7 {480*n}", 16, WHITE, True, "center")
+        n, wide = self.scale, bool(self.options.get("wide"))
+        size = 12 if self.compact else 14
+        self.text(x+w//2, mid, f"{n}\u00d7  {480*n} lines" if wide else f"{n}\u00d7  {640*n} \u00d7 {480*n}",
+                  size, WHITE, True, "center")
         half = (w - 6)//2
-        for i, name in enumerate(("Windowed", "Fullscreen")):
-            dx = right - w + i*(half+6)
-            selected = self.full == bool(i)
-            self.target(name, dx, y, half, h, lambda k=i: self.mode(k), selected=selected)
-            if selected:
-                self.line(dx+14, mid, dx+18, mid+4, dx+25, mid-5, color=GOLD, width=2)
-            self.text(dx+half//2+(6 if selected else 0), mid, name, 15, WHITE if selected else SOFT,
-                      selected, "center")
+        for left, names, now, choose in ((x+w+gap, ("4:3", "Widescreen"), wide, self.shape),
+                                         (right-w, ("Windowed", "Fullscreen"), self.full, self.mode)):
+            for i, name in enumerate(names):
+                dx = left + i*(half+6)
+                selected = now == bool(i)
+                self.target(name, dx, y, half, h, lambda k=i, f=choose: f(k), selected=selected)
+                marked = selected and not self.compact
+                if marked:
+                    self.line(dx+9, mid, dx+13, mid+4, dx+20, mid-5, color=GOLD, width=2)
+                self.text(dx+half//2+(9 if marked else 0), mid, name, size, WHITE if selected else SOFT,
+                          selected, "center")
 
     def enhancement_screen(self, first):
         x, right = self.pad, self.right
@@ -348,7 +354,7 @@ class Setup:
         self.draw()
 
     def defaults(self):
-        self.options = {k: v for k, v in self.options.items() if k == "pack"}
+        self.options = {k: v for k, v in self.options.items() if k in ("pack", "wide")}
         self.draw()
 
     def show_enhancements(self):
@@ -434,7 +440,7 @@ class Setup:
         self.text(x+width//2, y+h//2, secondary, 16, SOFT, True, "center")
         if not self.advanced:
             self.target("enhancements", x+width+12, y, width, h, self.show_enhancements,
-                        selected=any(k != "pack" for k in self.options))
+                        selected=any(k not in ("pack", "wide") for k in self.options))
             self.text(x+width+12+width//2, y+h//2, "Enhancements", 16, SOFT, True, "center")
         primary = "Done" if self.advanced else "Play" if self.installed else "Set up & play"
         self.target("start", right-245, y, 245, h, self.toggle if self.advanced else self.start, primary=True)
@@ -548,6 +554,8 @@ class Setup:
             self.targets[name][-1]()
         elif key in ("Left", "Right") and self.focus in ("smaller", "larger"):
             self.adjust(-1 if key == "Left" else 1)
+        elif key in ("Left", "Right") and self.focus in ("4:3", "Widescreen"):
+            self.shape(key == "Right")
         elif key in ("Left", "Right") and self.focus in ("Windowed", "Fullscreen"):
             self.mode(key == "Right")
         elif key in ("Tab", "ISO_Left_Tab", "Up", "Down", "Left", "Right"):
@@ -583,6 +591,13 @@ class Setup:
 
     def adjust(self, step):
         self.scale = (self.scale - 1 + step) % 4 + 1
+        self.draw()
+
+    def shape(self, index):
+        self.options.pop("wide", None)
+        if index:
+            self.options["wide"] = True
+        self.focus = "Widescreen" if index else "4:3"
         self.draw()
 
     def mode(self, index):

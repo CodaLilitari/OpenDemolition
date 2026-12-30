@@ -2,14 +2,16 @@
  *
  * The sky is a picture that stands upright before the camera and never comes nearer. It moves by as
  * much as the camera turns and tilts, and leans when the camera leans. It is drawn twice, side by
- * side, so that there is always enough of it. What it leaves free above and below is filled with two
- * triangles as wide as the screen, one in the colour of the sky's upper edge and one in the fog's.
+ * side, so that there is always enough of it, and once more on either side for a wider picture than
+ * the console's. What it leaves free above and below is filled with two triangles as wide as the
+ * screen, one in the colour of the sky's upper edge and one in the fog's.
  *
  * SPDX-License-Identifier: Apache-2.0 (with the project's AI Attribution Addendum)
  */
 #include "swd_port.h"
 #include "files.h"
 #include "loading.h"
+#include "wide.h"
 
 #include <math.h>
 #include <string.h>
@@ -114,13 +116,19 @@ void swd_draw_sky(kr_ctx *c) {
 
     uint32_t queue = send_header(c, swd_open_queue(c, places), PICTURE_HEADER);
     lens l;
-    swd_make_lens(&seen, &l);
-    show(c, &l, PICTURE_CORNERS, PICTURE_CORNERS + 48u, SHOWN, &w->middle);
-    queue = send_picture(c, queue, 1, 68);
-    seen = after(&seen, VIEW(matrix, SECOND_PICTURE));
-    swd_make_lens(&seen, &l);
-    show(c, &l, PICTURE_CORNERS, PICTURE_CORNERS + 48u, SHOWN, &w->middle);
-    queue = send_picture(c, queue, 0, 53);
+    int times = 2;
+    if (swd_margin()) {
+        matrix back = *VIEW(matrix, SECOND_PICTURE);
+        back.m[12] = -back.m[12];
+        seen = after(&seen, &back);
+        times = 4;
+    }
+    for (int i = 0; i < times; i++) {
+        if (i) seen = after(&seen, VIEW(matrix, SECOND_PICTURE));
+        swd_make_lens(&seen, &l);
+        show(c, &l, PICTURE_CORNERS, PICTURE_CORNERS + 48u, SHOWN, &w->middle);
+        queue = send_picture(c, queue, !i, i ? 53 : 68);
+    }
 
     /* Above and below it, a little nearer than the end of the world */
     float wide = w->width * 64.0f / w->distance;

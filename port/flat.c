@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0 (with the project's AI Attribution Addendum)
  */
 #include "swd_port.h"
+#include "wide.h"
 
 /* A rectangle as four vertices of one strip, with a part of a texture on it if `from` and `to` are given */
 struct edges { float left, top, right, bottom; };
@@ -24,8 +25,7 @@ static uint32_t send_edges(kr_ctx *c, uint32_t queue, const struct edges *e, flo
 
 /* What has been sent to the store of things that can be seen through becomes a piece there. */
 static void keep_late(kr_ctx *c, uint32_t queue, float nearness) {
-    swd_keep(c, *VIEW(uint32_t, LATE), queue, nearness);
-    swd_close_queue(LATE, queue);
+    if (swd_keep(c, *VIEW(uint32_t, LATE), queue, nearness)) swd_close_queue(LATE, queue);
 }
 
 /* Things on top of everything else are given places in a row before the eye, each a little nearer than the last. */
@@ -101,7 +101,8 @@ void swd_spare_the_screen(kr_ctx *c) {
     FRAME(44);
     float *next = EDIT(float, NEXT_ON_TOP);
     *next += 0.4f;
-    swd_fill_late(c, &(struct picture){.width = 640, .height = 480, .depth = *next + 5120.0f, .colour = 0xC0000000u});
+    float more = (float)swd_margin();
+    swd_fill_late(c, &(struct picture){.x = 0.0f - more, .width = 640 + 2 * more, .height = 480, .depth = *next + 5120.0f, .colour = 0xC0000000u});
 }
 PORT(8c051780) { swd_spare_the_screen(c); }
 

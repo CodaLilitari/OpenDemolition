@@ -42,8 +42,8 @@ SYSTEMS_OWN = {
 # What the start window keeps, and what the game gets for it. What it does not know, or cannot be, does not count.
 SETTINGS = (
     ("", "--scale|2"),
-    ("# a note\nscale = 3\nfullscreen = 1\nmsaa = 4\nhd-picture = 1\nhd-cinematics = 1080\nhd-audio = 1\nramp = 1\npreload-chd = 1\n",
-     "--scale|3|--fullscreen|--msaa|4|--hd-picture|--hd-cinematics|--hd-audio|--ramp|2|--preload-chd"),
+    ("# a note\nscale = 3\nwidescreen = 1\nfullscreen = 1\nmsaa = 4\nhd-picture = 1\nhd-cinematics = 1080\nhd-audio = 1\nramp = 1\npreload-chd = 1\n",
+     "--scale|3|--aspect|window|--fullscreen|--msaa|4|--hd-picture|--hd-cinematics|--hd-audio|--ramp|2|--preload-chd"),
     ("scale = 9\nmsaa = 3\nfullscreen = yes\nhd-cinematics = 2160\nnews = 1\nscale\n", "--scale|2|--4k-cinematics"),
     ("textures = 1\ntexture-pack = {folder}\n", "--scale|2|--textures|{folder}"),
     ("textures = 2\ntexture-pack = {folder}\n", "--scale|2|--textures|{folder}|--preload-textures"),

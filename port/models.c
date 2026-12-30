@@ -12,6 +12,7 @@
  */
 #include "swd_port.h"
 #include "models.h"
+#include "wide.h"
 
 #include <math.h>
 
@@ -472,10 +473,11 @@ static uint32_t send_cut(kr_ctx *c, uint32_t queue, const struct cut *k, int tex
     const struct unseen *a = VIEW(struct unseen, k->unseen + corner(k, i) * sizeof *a);
     const struct unseen *b = VIEW(struct unseen, k->unseen + corner(k, j) * sizeof *b);
     float part = (NEAREST - a->distance) / (b->distance - a->distance), scale = *VIEW(float, SCREEN_DISTANCE);
+    spot middle = swd_middle_at_cut();
     struct vertex *v = QUEUE(struct vertex, queue);
     v->control = last ? LAST_VERTEX : VERTEX;
-    v->x = (part * (b->x - a->x) + a->x) * scale + 320.0f;
-    v->y = (part * (b->y - a->y) + a->y) * scale + 240.0f;
+    v->x = (part * (b->x - a->x) + a->x) * scale + middle.x;
+    v->y = (part * (b->y - a->y) + a->y) * scale + middle.y;
     v->depth = scale;
     uint32_t from = k->colours[i], to = k->colours[j];
     v->colour = mixed_byte(from, to, 16, part) << 16 | mixed_byte(from, to, 8, part) << 8 | mixed_byte(from, to, 0, part);
@@ -815,8 +817,7 @@ static void draw_model(kr_ctx *c, const struct model *model, matrix *m) {
 
     float nearness = model->flags & LAST_OF_ALL ? -0.0001f : -m->m[14];
     if (nearness > -0.0001f) nearness = -0.0001f;
-    swd_keep(c, late, *VIEW(uint32_t, place), nearness);
-    *EDIT(uint32_t, LATE) = *VIEW(uint32_t, place);
+    if (swd_keep(c, late, *VIEW(uint32_t, place), nearness)) *EDIT(uint32_t, LATE) = *VIEW(uint32_t, place);
     *EDIT(uint32_t, place) = before;
 }
 PORT(8c0bb920) { draw_model(c, VIEW(struct model, c->r[4]), EDIT(matrix, c->r[5])); }

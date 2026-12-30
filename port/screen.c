@@ -8,6 +8,9 @@
 #include "disc.h"
 #include "frame.h"
 #include "screen.h"
+#include "wide.h"
+
+#include "kr/kr_picture.h"
 
 /* ---- what Kamui is told ------------------------------------------------------------------------------------------------------ */
 
@@ -65,6 +68,7 @@ void swd_cut_to_window(kr_ctx *c, unsigned cycles) {
     const struct window *w = VIEW(struct window, WINDOW);
     struct tiles t = {whole(w->corner.x) >> 5, whole(w->corner.y) >> 5,
                       whole(w->corner.x + w->width - 32.0f) >> 5, whole(w->corner.y + w->height - 32.0f) >> 5};
+    if (swd_margin()) t.left = 0, t.right = 19;     /* Those at the edges go on beside the console's picture. */
     swd_cut_lists(c, &t, NOT_CUT, cycles);
 }
 
@@ -163,6 +167,7 @@ static void copy_picture(kr_ctx *c, uint32_t left, uint32_t right, int is_shown)
     uint32_t memory = swd_allocate(c, words << 11), more_memory = swd_allocate(c, more_words << 11);
     uint32_t *to = kr_port_edit(memory, 480u * 4u * words), *more_to = kr_port_edit(more_memory, 480u * 4u * more_words);
     uint32_t at = *VIEW(uint32_t, from);
+    if (is_shown) kr_picture_keep(at);
     for (uint32_t row = 0; row < 480; row++) {
         if (row) SPEND(30);
         for (uint32_t i = 0; i < words; i++, at += 4) {
@@ -245,6 +250,15 @@ enum { NOT_AT_ALL, GOES, GONE };                    /* state */
 #define CORNER_OF     0x8C0EBB7Cu                   /* uint32_t[8]: which of them each vertex is */
 #define PLACES_ON_IT  0x8C0EBB5Cu                   /* spot[4] */
 
+/* The window has it all the way to its edges (wide.h), and as sharp as it was. So it leaves there like that, in one part. */
+static const uint8_t outer_corners[4] = {0, 4, 2, 5};
+static float farther_out(float x) { return x < -319.0f ? x - (float)swd_margin() : x > 319.0f ? x + (float)swd_margin() : x; }
+static void go_on_leaving(kr_ctx *c);
+static void leave_as_it_was(kr_ctx *c, void *user) {
+    (void)user;
+    go_on_leaving(c);
+}
+
 /* 0x8C0BFD20: once a frame, however often it is called */
 #define STEP_ROUTINE 0x8C0BFD20u
 static void go_on_leaving(kr_ctx *c) {
@@ -255,6 +269,7 @@ static void go_on_leaving(kr_ctx *c) {
     float light = 4095.0f - l->far;
     uint32_t grey = (uint32_t)whole(0.0625f * (light > 0.0f ? light : 0.0f)) & 255u, blanks = *VIEW(uint32_t, BLANKS);
     if (l->drawn == blanks) return;
+    if (kr_picture_is_kept()) kr_picture_aside(c, leave_as_it_was, NULL);
     l->drawn = blanks;
     matrix m;
     swd_no_turn(c, &m);
@@ -290,7 +305,8 @@ static void go_on_leaving(kr_ctx *c) {
     for (uint32_t i = 0; i < 6; i++) {
         if (i) SPEND(72);
         const vector *v = VIEW(vector, CORNERS + 12u * i);
-        float x = turned(c, 0, v->x, v->y, v->z), y = turned(c, 1, v->x, v->y, v->z), z = turned(c, 2, v->x, v->y, v->z);
+        float across = farther_out(v->x);
+        float x = turned(c, 0, across, v->y, v->z), y = turned(c, 1, across, v->y, v->z), z = turned(c, 2, across, v->y, v->z);
         if (0.001f > z) z = 0.001f;
         float root = 1.0f / sqrtf(z), scale = root * root * w->distance;
         seen[i].x = x * scale + w->middle.x;
@@ -307,26 +323,29 @@ static void go_on_leaving(kr_ctx *c) {
     d->blend_target = 11;
     d->list = SOLID;
     uint32_t queue = 0;
-    for (uint32_t i = 0; i < 8; i++) {
+    for (uint32_t i = 0; i < (kr_aside ? 4u : 8u); i++) {
         if (i) SPEND(158);
         if ((i & 3u) == 0) {                        /* the left part, and then the right one */
             if (i) swd_close_strip(c, STRIPS, queue);
             d->texture = i ? RIGHT_PART : LEFT_PART;
             swd_describe(c, ROAD);
+            if (kr_aside) d->header.words[3] = KR_PICTURE_KEPT;
             swd_make_header(c, STRIPS, ROAD);
             swd_send_made_header(c, STRIPS);
             queue = i ? swd_send_strip_header(c, STRIPS, queue) : swd_open_strip(c, STRIPS);
         }
-        uint32_t corner = *VIEW(uint32_t, CORNER_OF + 4u * i);
+        uint32_t corner = kr_aside ? outer_corners[i] : *VIEW(uint32_t, CORNER_OF + 4u * i);
+        spot place = *VIEW(spot, PLACES_ON_IT + 8u * (i & 3u));
+        if (kr_aside && place.y > 0.0f) place.y = 1.0f;                             /* not only as far as 480 rows of 512 */
         struct vertex *v = QUEUE(struct vertex, queue);
         *v = (struct vertex){(i & 3u) == 3 ? LAST_VERTEX : VERTEX, seen[corner].x, seen[corner].y, seen[corner].depth,
-                             {.at = *VIEW(spot, PLACES_ON_IT + 8u * (i & 3u))}, 0xFF000000u | grey * 0x010101u, 0};
+                             {.at = place}, 0xFF000000u | grey * 0x010101u, 0};
         SEND(queue);
         queue += 32u;
     }
     swd_close_strip(c, STRIPS, queue);
     swd_close_picture(c);
-    swd_look_at_controllers(c);
+    if (!kr_aside) swd_look_at_controllers(c);
 }
 PORT(8c0bfd20) { go_on_leaving(c); }
 

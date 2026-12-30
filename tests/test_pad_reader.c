@@ -34,6 +34,10 @@ uint32_t kr_read32_slow(kr_ctx *c, uint32_t a) { (void)c; (void)a; abort(); }
 uint16_t kr_read16_slow(kr_ctx *c, uint32_t a) { (void)c; (void)a; abort(); }
 void kr_write32_slow(kr_ctx *c, uint32_t a, uint32_t v) { (void)c; (void)a; (void)v; abort(); }
 void kr_write16_slow(kr_ctx *c, uint32_t a, uint16_t v) { (void)c; (void)a; (void)v; abort(); }
+#ifdef KR_STANDALONE
+int kr_aside;                       /* Nothing is done aside here. */
+void kr_keep_page(uint32_t page) { (void)page; abort(); }
+#endif
 
 static kr_ctx cpu;
 

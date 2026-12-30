@@ -9,6 +9,7 @@
 #include "swd_port.h"
 #include "loading.h"
 #include "terrain.h"
+#include "wide.h"
 
 #include <math.h>
 
@@ -70,10 +71,32 @@ static float phase(int32_t ticks_round) {
 }
 static float at_turn(float turn) { return kr_turn_sine((uint32_t)whole(turn)); }
 
-static void send_corner(kr_ctx *c, uint32_t queue, uint32_t control, float x, float z, uint32_t at) {
+/* The waves: one of 4.7 units in 240 ticks, and on it a smaller one of 2.8 in 420 */
+static const struct { float turn, height; int32_t ticks; } kinds[2] = {{13981.014f, 0.15625f, 240}, {23301.69f, 0.03125f, 420}};
+
+/* A picture that is wider (wide.h) can have more of the net than the game has memory for. What the waves do there is a product of
+ * two numbers, one for the column and one for the row. So these are kept, from one before the first corner to one after the last. */
+enum { MOST_ASIDE = 96 };
+static struct { float column[2][MOST_ASIDE + 2], row[2][MOST_ASIDE + 2]; } aside;
+static void make_waves_aside(float from_x, float from_z) {
+    for (int kind = 0; kind < 2; kind++) {
+        for (int i = 0; i < MOST_ASIDE + 2; i++) {
+            aside.column[kind][i] = at_turn(phase(kinds[kind].ticks) + (from_x + (float)(i - 1)) * kinds[kind].turn) * kinds[kind].height;
+            aside.row[kind][i] = at_turn(phase(kinds[kind].ticks) + (from_z + (float)(i - 1)) * kinds[kind].turn);
+        }
+    }
+}
+
+/* How far down they push a corner */
+static float wave_at(int32_t column, int32_t row) {
+    if (!kr_aside) return *VIEW(float, WAVES + 4u * (uint32_t)(row * MOST + column));
+    return aside.column[0][column + 1] * aside.row[0][row + 1] + aside.column[1][column + 1] * aside.row[1][row + 1];
+}
+
+static void send_corner(kr_ctx *c, uint32_t queue, uint32_t control, float from_x, float from_z, int32_t column, int32_t row) {
     const matrix *view = VIEW(matrix, VIEW_MATRIX);
     const struct window *w = VIEW(struct window, WINDOW);
-    float y = *VIEW(float, LIQUID) + *VIEW(float, at), seen[3];
+    float x = (float)column + from_x, y = *VIEW(float, LIQUID) + wave_at(column, row), z = (float)row + from_z, seen[3];
     for (int i = 0; i < 3; i++) seen[i] = view->m[i] * x + view->m[4 + i] * y + view->m[8 + i] * z + view->m[12 + i];
     float shrink = 1.0f / sqrtf(0.001f > seen[2] ? 0.001f : seen[2]), scale = shrink * shrink * w->distance;
     struct vertex *v = QUEUE(struct vertex, queue);
@@ -81,10 +104,45 @@ static void send_corner(kr_ctx *c, uint32_t queue, uint32_t control, float x, fl
     v->x = seen[0] * scale + w->middle.x;
     v->y = seen[1] * scale + w->middle.y;
     v->depth = scale * 0.9f;
-    v->texture.at.x = fabsf(*VIEW(float, at + 4u) - *VIEW(float, at - 4u)) * 2.6666667f;
-    v->texture.at.y = fabsf(*VIEW(float, at + 4u * MOST) - *VIEW(float, at - 4u * MOST)) * 2.6666667f;
+    v->texture.at.x = fabsf(wave_at(column + 1, row) - wave_at(column - 1, row)) * 2.6666667f;
+    v->texture.at.y = fabsf(wave_at(column, row + 1) - wave_at(column, row - 1)) * 2.6666667f;
     v->colour = 0x80FFFFFFu;
     SEND(queue);
+}
+
+/* All corners of the net, at most MOST by MOST */
+static void make_waves(kr_ctx *c, float from_x, float from_z, float to_x, float to_z) {
+    float width = to_x - from_x, length = to_z - from_z;
+    /* Where the ground is higher. Nothing comes of this: the game draws all squares. */
+    float level = *VIEW(float, LIQUID) * A_CELL_WIDTH;
+    for (int32_t row = 0; row <= whole(to_z) - whole(from_z); row++) {
+        if (row) SPEND(107);
+        for (int32_t column = 0; column ? !((float)column > width) : !(0.0f > width); column++) {
+            if (column) SPEND(83);
+            uint32_t cell = *VIEW(uint32_t, cell_at(whole((float)column + from_x), whole((float)row + from_z)));
+            *EDIT(uint8_t, COVERED + (uint32_t)(row * MOST + column)) = level > (float)(cell & HEIGHT);
+        }
+    }
+
+    for (int kind = 0; kind < 2; kind++) {
+        float turn = kinds[kind].turn, turn_z = from_z * turn + phase(kinds[kind].ticks);
+        for (int32_t row = 0; row ? !((float)row > length) : !(0.0f > length); row++, turn_z += turn) {
+            if (row) SPEND(kind ? 62 : 80);
+            float turn_x = phase(kinds[kind].ticks) + from_x * turn;
+            for (int32_t column = 0; column ? !((float)column > width) : !(0.0f > width); column++, turn_x += turn) {
+                if (column) SPEND(kind ? 24 : 39);
+                uint32_t corner = (uint32_t)(row * MOST + column);
+                float wave = at_turn(turn_x) * at_turn(turn_z) * kinds[kind].height;
+                if (kind) {
+                    *EDIT(float, WAVES + 4u * corner) += wave;
+                    continue;
+                }
+                const uint8_t *covered = kr_port_view(COVERED + corner, MOST + 2);
+                if (covered[MOST + 1] & covered[0] & covered[1] & covered[MOST]) *EDIT(uint8_t, COVERED + corner) |= 0x80;
+                *EDIT(float, WAVES + 4u * corner) = wave;
+            }
+        }
+    }
 }
 
 /* 0x8C054C80: the near part: at most 31 by 31 squares, those around what the camera sees of it. The slopes at the
@@ -131,54 +189,21 @@ static void near_water(kr_ctx *c, const vector *down, float under) {
         to_z = end;
         if (!(end > from_z)) return;
     }
-    if (whole(to_x - from_x) > MOST - 1) to_x = (float)MOST + from_x - 1.0f;
-    if (whole(to_z - from_z) > MOST - 1) to_z = (float)MOST + from_z - 1.0f;
-    float width = to_x - from_x, length = to_z - from_z;
+    int32_t most = kr_aside ? MOST_ASIDE : MOST;
+    if (whole(to_x - from_x) > most - 1) to_x = (float)most + from_x - 1.0f;
+    if (whole(to_z - from_z) > most - 1) to_z = (float)most + from_z - 1.0f;
     int32_t rows = whole(to_z) - whole(from_z), columns = whole(to_x) - whole(from_x);
 
-    /* Where the ground is higher. Nothing comes of this: the game draws all squares. */
-    float level = *VIEW(float, LIQUID) * A_CELL_WIDTH;
-    for (int32_t row = 0; row <= rows; row++) {
-        if (row) SPEND(107);
-        for (int32_t column = 0; column ? !((float)column > width) : !(0.0f > width); column++) {
-            if (column) SPEND(83);
-            uint32_t cell = *VIEW(uint32_t, cell_at(whole((float)column + from_x), whole((float)row + from_z)));
-            *EDIT(uint8_t, COVERED + (uint32_t)(row * MOST + column)) = level > (float)(cell & HEIGHT);
-        }
-    }
-
-    /* The waves: one of 4.7 units in 240 ticks, and on it a smaller one of 2.8 in 420 */
-    static const struct { float turn, height; int32_t ticks; } kinds[2] = {{13981.014f, 0.15625f, 240}, {23301.69f, 0.03125f, 420}};
-    for (int kind = 0; kind < 2; kind++) {
-        float turn = kinds[kind].turn, turn_z = from_z * turn + phase(kinds[kind].ticks);
-        for (int32_t row = 0; row ? !((float)row > length) : !(0.0f > length); row++, turn_z += turn) {
-            if (row) SPEND(kind ? 62 : 80);
-            float turn_x = phase(kinds[kind].ticks) + from_x * turn;
-            for (int32_t column = 0; column ? !((float)column > width) : !(0.0f > width); column++, turn_x += turn) {
-                if (column) SPEND(kind ? 24 : 39);
-                uint32_t corner = (uint32_t)(row * MOST + column);
-                float wave = at_turn(turn_x) * at_turn(turn_z) * kinds[kind].height;
-                if (kind) {
-                    *EDIT(float, WAVES + 4u * corner) += wave;
-                    continue;
-                }
-                const uint8_t *covered = kr_port_view(COVERED + corner, MOST + 2);
-                if (covered[MOST + 1] & covered[0] & covered[1] & covered[MOST]) *EDIT(uint8_t, COVERED + corner) |= 0x80;
-                *EDIT(float, WAVES + 4u * corner) = wave;
-            }
-        }
-    }
-
+    if (kr_aside) make_waves_aside(from_x, from_z);
+    else make_waves(c, from_x, from_z, to_x, to_z);
     swd_make_header(c, STRIPS, NEAR_WATER);
     uint32_t queue = swd_open_strip(c, STRIPS);
     for (int32_t row = 0; row < rows; row++) {
         if (row) SPEND(371);
         for (int32_t column = 0; column <= columns; column++, queue += 64u) {
             if (column) SPEND(327);
-            float x = (float)column + from_x, z = (float)row + from_z;
-            uint32_t at = WAVES + 4u * (uint32_t)(row * MOST + column);
-            send_corner(c, queue, VERTEX, x, z, at);
-            send_corner(c, queue + 32u, column == columns ? LAST_VERTEX : VERTEX, x, z + 1.0f, at + 4u * MOST);
+            send_corner(c, queue, VERTEX, from_x, from_z, column, row);
+            send_corner(c, queue + 32u, column == columns ? LAST_VERTEX : VERTEX, from_x, from_z, column, row + 1);
         }
     }
     swd_close_strip(c, STRIPS, queue);

@@ -13,7 +13,7 @@ windows|    Not into Program Files: the game keeps its saves in this folder.
 4. Choose Play.
 
 After that {program} starts the game at once. To choose another disc or to change the
-picture and the sound, open {setup}.
+picture and the sound, open {setup}. Widescreen is there too: you see more of the arena then.
 
 windows| If Windows says that it does not know this program, that is because nobody has paid for a
 windows| certificate. Compare the download with SHA256SUMS.txt on the release page if you like. Then
