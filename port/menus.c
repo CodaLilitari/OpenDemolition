@@ -11,6 +11,7 @@
 #include "menus.h"
 #include "movies.h"
 #include "objects.h"
+#include "pointer.h"
 #include "progress.h"
 #include "saves.h"
 #include "screen.h"
@@ -139,6 +140,11 @@ PORT(8c061a00) { swd_no_hints(c); }
 
 /* 0x8C061A20: in one line, with the same space between them. A 7 and a byte have the font go on at that place (text.c). */
 enum { WHERE = 7, LINE_WIDTH = 304, BESIDE_IT = 8, FROM_TOP = 210 };            /* pairs of pixels */
+/* Each begins with the picture of its button: a sign of the font from 128 on. Two more are directions. */
+static uint32_t button_of(uint8_t sign) {
+    static const uint16_t buttons[] = {BUTTON_A, BUTTON_B, BUTTON_X, BUTTON_Y};
+    return sign >= 128 && sign < 132 ? buttons[sign - 128] : 0;
+}
 static void draw_hints(kr_ctx *c, uint32_t texts) {
     ENTER(0x8c061a20u);
     FRAME(296);
@@ -164,7 +170,11 @@ static void draw_hints(kr_ctx *c, uint32_t texts) {
         where[0] = WHERE;
         where[1] = (uint8_t)at;
         swd_copy(c, to + 2u, texts, length + 1u);
-        at += swd_width_ahead(c, f, texts) + (uint32_t)gap;
+        uint32_t width_of_it = swd_width_ahead(c, f, texts), button = button_of(*VIEW(uint8_t, texts));
+        if (button)
+            swd_can_point_at_pairs((struct spot){.x = (int32_t)at - 4, .y = FROM_TOP - 4, .width = (int32_t)width_of_it + 8,
+                                                 .height = swd_line_height(f) + 8, .button = button});
+        at += width_of_it + (uint32_t)gap;
         to += length + 2u;                          /* The next one begins on the last one's 0. */
         texts += length + 1u;
     }

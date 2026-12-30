@@ -11,6 +11,7 @@
 #include "match.h"
 #include "objects.h"
 #include "own_view.h"
+#include "pointer.h"
 #include "saves.h"
 #include "screen.h"
 #include "sound.h"
@@ -535,6 +536,7 @@ void swd_play_frame(kr_ctx *c) {
     FRAME(228);
     *EDIT(uint32_t, 0x8C1B876Cu) = 0;               /* Nobody looks at this either. */
     do_what_players_want(c);
+    if (MODE != A_DEMO && !*VIEW(uint32_t, RECORDED) && !*VIEW(uint32_t, PAUSED)) swd_mouse_steers();
     int32_t here = swd_player_here();
     if (here >= 0) kr_picture_aside(c, draw_own, &(uint32_t){(uint32_t)here});
     else if (swd_window_is_wider()) kr_picture_aside(c, draw_wider, NULL);

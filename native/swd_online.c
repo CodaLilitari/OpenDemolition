@@ -6,6 +6,10 @@
  */
 #include "kr/kr.h"
 #include "swd_online_menu.h"
+#if defined(KR_STANDALONE) && !defined(KR_TRANSLATES)
+#include "../port/pointer.h"
+#define HAS_ARROW                   /* The recompiled game knows nothing of a mouse in its menus. */
+#endif
 
 /* The game's own, which are in port/ now. With --no-port these run the recompiled routines. */
 void port_8c069020(kr_ctx *c);  /* the main menu (page_main.c) */
@@ -34,6 +38,8 @@ static int event(const kr_overlay_event *ev) {
         else if (t[0] && !t[1] && strchr("kK", t[0])) menu_key(&menu, KR_OVK_BACK, 0);
         else if (item(&menu) == ADDRESS || item(&menu) == PORT) type_number(&menu, t);
     }
+    if (ev->type == KR_EV_MOUSE_MOVE || ev->type == KR_EV_MOUSE_DOWN)
+        menu_mouse(&menu, ev->mouse_x, ev->mouse_y, ev->type == KR_EV_MOUSE_DOWN ? ev->mouse_btn : 0);
     return 1;
 }
 
@@ -128,7 +134,7 @@ static void draw_page(kr_ctx *c) {
     swd_menu *m = &menu;
     if (m->page == ONLINE) {
         static const char *const choices[] = {"HOST GAME", "JOIN GAME", "BACK"};
-        for (int i = 0; i < 3; ++i) label(c, choices[i], 58 + 20*i, m->row == i ? LIT : DIM);
+        for (int i = 0; i < 3; ++i) label(c, choices[i], (unsigned)row_top(m, i), m->row == i ? LIT : DIM);
         if (m->row == 0) label(c, "PLAYER 1   CREATE A GAME", 138, TIP);
         if (m->row == 1) label(c, "PLAYERS 2 TO 4   ENTER HOST IP", 138, TIP);
         return;
@@ -153,9 +159,8 @@ static void draw_page(kr_ctx *c) {
     const char *const rollback = m->rollback ? "ROLLBACK   ON" : "ROLLBACK   OFF";
     const char *const hosting[] = {players, port, delay, rollback, "HOST GAME", "BACK"};
     const char *const joining[] = {ip, port, rollback, "JOIN GAME", "BACK"};
-    unsigned top = host ? 42 : 46, apart = host ? 14 : 16;
-    for (int i = 0, start = host ? 4 : 3; i < start + 2; ++i)
-        label(c, (host ? hosting : joining)[i], top + apart * (unsigned)i + (i >= start ? 6 : 0), m->row == i ? LIT : DIM);
+    for (int i = 0; i < rows_of(m); ++i)
+        label(c, (host ? hosting : joining)[i], (unsigned)row_top(m, i), m->row == i ? LIT : DIM);
     if (m->editing) {
         hint = "LEFT RIGHT   MOVE";
         detail = "UP DOWN   CHANGE DIGIT";
@@ -178,6 +183,20 @@ static void draw_page(kr_ctx *c) {
     label(c, m->error ? m->error : hint, 138, m->error ? LIT : TIP);
     label(c, detail, 154, TIP);
 }
+
+#ifdef HAS_ARROW
+/* What the mouse can point at in the main menu, with our line in it. The page has said where the game's lines are without that. */
+static void point_at_lines(unsigned chosen, unsigned first, unsigned top, unsigned height) {
+    int is = on_online ? 4 : (int)(chosen + (chosen > 3));
+    swd_forget_spots();
+    for (int place = (int)first; place <= 7; ++place) {
+        int row = place > 4 ? place - 1 : place;
+        unsigned y = place == 4 ? top + (4 - first) * height :
+            top + ((unsigned)row - first) * height + (row > 3 ? height + 6 : 0) + (row > 5 ? 6 : 0);
+        swd_can_point_at_pairs((struct spot){.x = 64, .y = (int)y, .width = 192, .height = (int)height, .down = place - is, .button = 4});
+    }
+}
+#endif
 
 /* Intercept only the three text calls in the main list's draw pass. The
  * selected label always comes last. Keep the profile row when a VMU exists. */
@@ -212,4 +231,7 @@ void swd_text(kr_ctx *c) {
     kr_write32(c, ink, color);
     if (ret == LIT_RETURN)
         label(&original, "ONLINE", top + (4-first)*height, on_online ? LIT : DIM);
+#ifdef HAS_ARROW
+    if (ret == LIT_RETURN) point_at_lines(row, first, top, height);
+#endif
 }

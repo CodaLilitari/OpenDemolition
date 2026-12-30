@@ -8,6 +8,7 @@
 #include "match.h"
 #include "menus.h"
 #include "objects.h"
+#include "pointer.h"
 #include "sound.h"
 #include "text.h"
 #include "vehicles.h"
@@ -219,6 +220,20 @@ enum { HAS_ANOTHER = 4, IS_NEXT = 8 };              /* argument of CHANGES, with
 #define OPPONENTS_TITLE  0x8C0DC0F8u                /* texts */
 #define NONE_OF_THEM     0x8C0DC10Cu
 #define SELECT_BOTH_WAYS 0x8C0DBCA4u                /* hints: select, with another sign, accept and back */
+static const vector *place_of_opponent(const struct opponents_page *p, uint32_t which) {
+    return VIEW(vector, OPPONENT_PLACES + 12u * which + (p->count == 4 ? 0 : 48u));
+}
+/* For the mouse: the frame goes to the vehicle that it points at, and a click changes that one, back at its left and on at its right. */
+static void point_at_opponents(const struct opponents_page *p) {
+    enum { MIDDLE = 317, BELOW = 192, SCALE = 190, HALF = 48, HIGH = 72 };      /* measured: where the frame is in the picture */
+    for (int32_t i = 0; i < p->count; i++) {
+        const vector *at = place_of_opponent(p, (uint32_t)i);
+        for (int32_t half = 0; half < 2; half++)
+            swd_can_point_at((struct spot){.x = MIDDLE + (int32_t)(at->x * SCALE) - HALF + HALF * half, .y = BELOW + (int32_t)(at->y * SCALE) - HIGH / 2,
+                                           .width = HALF, .height = HIGH, .down = i - p->which, .button = half ? BUTTON_RIGHT : BUTTON_LEFT});
+    }
+    swd_wheel_turns(WHEEL_TURNS_PICTURES);
+}
 static void answer_page(kr_ctx *c, uint32_t object, uint32_t answer) {         /* to the one that this hangs on */
     swd_send(c, swd_parent(c, object), CHOSEN, answer);
     swd_delete_part(c, object);
@@ -325,10 +340,11 @@ static int32_t opponents_page(kr_ctx *c, uint32_t object, uint32_t message, uint
         swd_write_title(c, OPPONENTS_TITLE);
         swd_set_grey(*VIEW(uint32_t, LINE_FONT), 128);
         swd_type_on(c, name);
+        point_at_opponents(p);
         return 0;
     case CHANGES: {
         uint32_t which = argument & 3u;
-        const vector *place = VIEW(vector, OPPONENT_PLACES + 12u * which + (p->count == 4 ? 0 : 48u));
+        const vector *place = place_of_opponent(p, which);
         if (argument & HAS_ANOTHER) {
             uint32_t holder = make_holder(c), it = make_vehicle(c, p->who[which]);
             EDIT(struct object, it)->at.m[15] = 0.35f;
@@ -430,6 +446,7 @@ static int32_t bets_page(kr_ctx *c, uint32_t object, uint32_t message, uint32_t 
         }
         swd_write_title(c, BETS_TITLE);
         write_two_names(c, p->second_is_person);
+        swd_can_bet(p->second_is_person != 0);
         FRAME(4);
         swd_draw_text_at(c, *VIEW(uint32_t, LINE_FONT), object + (uint32_t)offsetof(struct bets_page, odds), 160, 48);
         swd_draw_text_at(c, *VIEW(uint32_t, LINE_FONT), object + (uint32_t)offsetof(struct bets_page, text), 32, 88);
@@ -536,6 +553,7 @@ static int32_t one_page(kr_ctx *c, uint32_t object, uint32_t message, uint32_t a
             SPEND(51);
             return 0;
         }
+        swd_can_go_sideways(0, 60, 640, 340, 0);
         swd_write_title(c, ONE_TITLE);
         write_name(c, swd_name_of_player(c, 0), kr_port_view(TITLE_BOX, 8));
         swd_type_on(c, names);
@@ -725,6 +743,7 @@ static int32_t two_page(kr_ctx *c, uint32_t object, uint32_t message, uint32_t a
         write_two_names(c, p->second_is_person);
         for (uint32_t i = 0; i < 2; i++) {
             if (i) SPEND(65);
+            if (!i || p->second_is_person) swd_can_go_sideways(320 * (int32_t)i, 60, 320, 340, i + 1u);
             swd_type_on(c, name_at(object, i));
             write_bars(c, IN_FRAME(24), p->bars[i], (int32_t)(80u + 160u * i));
         }
@@ -923,6 +942,7 @@ static int32_t four_page(kr_ctx *c, uint32_t object, uint32_t message, uint32_t 
         for (uint32_t i = 0; i < 4; i++) {
             if (i) SPEND(69);
             copy_box(box, i, 0);
+            swd_can_go_sideways(i & 1u ? 320 : 0, i & 2u ? 230 : 60, 320, 170, i + 1u);
             write_name(c, swd_name_of_player(c, i), kr_port_view(box, 8));
             swd_type_on(c, name_of_four(object, i));
         }

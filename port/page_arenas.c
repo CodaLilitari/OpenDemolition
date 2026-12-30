@@ -7,6 +7,7 @@
 #include "match.h"
 #include "menus.h"
 #include "objects.h"
+#include "pointer.h"
 #include "sound.h"
 #include "text.h"
 
@@ -122,6 +123,8 @@ static int32_t arena_page(kr_ctx *c, uint32_t object, uint32_t message, uint32_t
             SPEND(40);
             return 0;
         }
+        if (p->is_only_shown) swd_click_does(BUTTON_A);
+        else swd_can_go_sideways(0, 60, 640, 340, 0);
         swd_write_title(c, p->is_only_shown ? ARENA_TITLE : SELECT_ARENA);
         swd_set_grey(*VIEW(uint32_t, LINE_FONT), 128);
         swd_type_on(c, name);
@@ -233,6 +236,7 @@ static int32_t chart_page(kr_ctx *c, uint32_t object, uint32_t message, uint32_t
             SPEND(58);
             return 0;
         }
+        swd_click_does(BUTTON_A);
         swd_write_title(c, TOURNAMENT_TITLE);
         swd_type_on(c, object + (uint32_t)offsetof(struct chart_page, name));
         return 0;

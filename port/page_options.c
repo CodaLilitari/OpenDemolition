@@ -10,6 +10,7 @@
 #include "menus.h"
 #include "movies.h"
 #include "objects.h"
+#include "pointer.h"
 #include "progress.h"
 #include "scroll.h"
 #include "sound.h"
@@ -73,6 +74,9 @@ static void draw_difficulty(kr_ctx *c, uint32_t page) {
         for (uint32_t i = 0; i < SETTINGS; i++) {
             if (i) SPEND(79);
             at[1] = (int16_t)(64 + 48 * i);
+            for (int32_t half = 0; half < 2; half++)                            /* back at its left, and on at its right */
+                swd_can_point_at_pairs((struct spot){.x = 160 * (int32_t)player + 80 * half, .y = at[1], .width = 80, .height = at[3], .player = player + 1u,
+                                                     .down = (int32_t)i - p->row[player], .button = half ? BUTTON_RIGHT : BUTTON_LEFT});
             if (p->row[player] == (int32_t)i) {
                 swd_set_grey(font, 128);
                 swd_draw_text_at(c, font, ARROWS_AROUND, at[0] - 48, at[1] + at[3] - height);
@@ -168,6 +172,8 @@ static void draw_preferences(kr_ctx *c, uint32_t page) {
     int32_t height = swd_line_height(VIEW(struct font, font)), y = 64;
     for (uint32_t i = 0; i < PREFERENCES; i++, y += height) {
         if (i) SPEND(82);
+        if (!p->typing)
+            swd_can_point_at_pairs((struct spot){.x = 56, .y = y, .width = 224, .height = height, .down = (int32_t)i - p->row, .button = BUTTON_RIGHT});
         if (!p->typing && i == p->row) {
             swd_set_grey(font, 128);
             swd_draw_text_at(c, font, ARROWS_AT_ITS_RIGHT, 216, y);
@@ -176,6 +182,7 @@ static void draw_preferences(kr_ctx *c, uint32_t page) {
         swd_draw_text_at(c, font, text_of(ON_OR_OFF, p->options >> i & 1u), 240, y);
     }
     if (!p->typing) return;
+    swd_can_write(0);
     swd_set_grey(font, 128);
     swd_draw_text_at(c, font, PASSCODE, 64, y);
     uint8_t *to = kr_port_edit(text, SECRET_LENGTH + 2);
@@ -230,6 +237,11 @@ static void try_secret(kr_ctx *c, uint32_t page) {
 }
 static int32_t type_secret(kr_ctx *c, uint32_t page) {
     struct preferences_page *p = EDIT(struct preferences_page, page);
+    int32_t at = p->typing;
+    if (swd_take_letters(0, p->secret, SECRET_LENGTH, &at, 0, 1)) {             /* written with a keyboard */
+        p->typing = (uint8_t)at;
+        swd_menu_sound(c, 1, 0);
+    }
     uint32_t *holds = EDIT(uint32_t, ANYONE_HOLDS);
     if (!*holds) {
         p->wait = 0;
@@ -462,6 +474,19 @@ static int32_t look_at_controller(kr_ctx *c, uint32_t page) {
         has_motor(port) != p->has_motor) swd_send(c, page, CHANGES, 0);
     return 0;
 }
+/* For the mouse: the row's name goes to the one before it and to the next, above and below its middle, and its setting to the left and right. */
+static void point_at_controller(const int16_t *row, const int16_t *setting, uint32_t port) {
+    struct spot at = {.x = row[0], .y = row[1], .width = row[2], .height = row[3] / 2, .button = BUTTON_UP, .player = port + 1u};
+    swd_can_point_at_pairs(at);
+    at.y += at.height;
+    at.button = BUTTON_DOWN;
+    swd_can_point_at_pairs(at);
+    at = (struct spot){.x = setting[0], .y = setting[1], .width = setting[2] / 2, .height = setting[3], .button = BUTTON_LEFT, .player = port + 1u};
+    swd_can_point_at_pairs(at);
+    at.x += at.width;
+    at.button = BUTTON_RIGHT;
+    swd_can_point_at_pairs(at);
+}
 static void draw_controllers(kr_ctx *c, uint32_t page) {
     const struct controllers_page *p = VIEW(struct controllers_page, page);
     swd_flicker(c);
@@ -475,6 +500,7 @@ static void draw_controllers(kr_ctx *c, uint32_t page) {
     swd_write(c, font, swd_name_of_player(c, port), title_box, 6);
     swd_set_blue(font);
     if (kind) {
+        point_at_controller(row_box, setting_box, port);
         swd_write(c, font, ARROW_UP, row_box, 2);
         swd_write(c, font, ARROW_DOWN, row_box, 6);
         if (!p->asks_for_start) {
@@ -662,6 +688,11 @@ static void draw_sound(kr_ctx *c, uint32_t page) {
     memcpy(at, (int16_t[]){168, 48, 96, 0}, 8);
     for (uint32_t i = 0; i < SOUND_ROWS; i++) {
         if (i) SPEND(154);
+        struct spot name = {.x = 48, .y = at[1], .width = 104, .height = height, .down = (int32_t)i - p->row};
+        swd_can_point_at_pairs(name);
+        for (int32_t half = 0; half < 2; half++)    /* a volume for as long as it is held */
+            swd_can_point_at_pairs((struct spot){.x = 152 + 64 * half, .y = name.y, .width = 64, .height = height, .down = name.down,
+                                                 .button = half ? BUTTON_RIGHT : BUTTON_LEFT, .stays = i <= EFFECTS_ROW});
         if (i == p->row) swd_set_grey(font, 128);
         else swd_set_dark(font);
         swd_draw_text_at(c, font, text_of(NAMES_OF_ROWS_OF_SOUND, i), 56, at[1]);
@@ -735,6 +766,7 @@ static int32_t credits_page(kr_ctx *c, uint32_t object, uint32_t message) {
     case IS_DRAWN: {
         swd_flicker(c);
         swd_set_dark(font);
+        swd_click_does(BUTTON_B);
         swd_draw_scroll_in_front(c, scroll);
         *EDIT(int32_t, QUIET_FOR) = 0;
         if (!p->scroll.first) swd_scroll_again(c, scroll);

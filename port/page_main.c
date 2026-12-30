@@ -7,6 +7,7 @@
 #include "match.h"
 #include "menus.h"
 #include "objects.h"
+#include "pointer.h"
 #include "progress.h"
 #include "sound.h"
 #include "text.h"
@@ -217,8 +218,10 @@ static void write_lines(kr_ctx *c, uint32_t object) {
     at[2] = 192;
     at[3] = height;
     swd_set_dark(font);
+    if (p->first <= ONE_PLAYER) swd_escape_does(ENDS_THE_GAME);
     for (int32_t i = p->first; i <= p->last; i++) {
         if (i > p->first) SPEND(37);
+        swd_can_point_at_pairs((struct spot){.x = 64, .y = *y, .width = 192, .height = height, .down = i - p->row, .button = BUTTON_A});
         if (i != p->row) write_item(c, object, font, i, box, WRITES_LINE);
         *y = (int16_t)(*y + height + (has_gap_below(i) ? 8 : 0));
     }
@@ -237,6 +240,7 @@ static void write_objective(kr_ctx *c, uint32_t object) {
     swd_write_title(c, *VIEW(uint32_t, LINES + 4u * (uint32_t)p->explained));
     int32_t y = (116 - (int32_t)p->its_lines * (file->line / 2 - 2)) / 2 + 36, closer = f->flags & IN_PAIRS ? 4 : 2;
     FRAME(4);
+    swd_click_does(BUTTON_A);
     swd_set_grey(font, 128);
     swd_draw_text_at(c, font, OBJECTIVE_TITLE, 32, y);
     swd_set_blue(font);

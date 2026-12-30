@@ -42,6 +42,9 @@ void swd_double_font(kr_ctx *c, uint32_t font);                                 
 void swd_draw_text_at(kr_ctx *c, uint32_t font, uint32_t text, int32_t x, int32_t y);
 uint32_t swd_line_width(kr_ctx *c, const struct font *f, uint32_t text);       /* of the first line of a text, or */
 uint32_t swd_width_ahead(kr_ctx *c, const struct font *f, uint32_t text);      /* up to anything but letters and colours */
+/* For the mouse (pointer.h), and not a thing that the game does, so it takes no time: how wide the last line of a text is, and in
+ * `behind` how much of that comes after its last comma, or 0 if there is none */
+int32_t swd_last_line_width(const struct font *f, uint32_t text, int32_t *behind);
 enum { IN_PAIRS = 4 };                              /* flags of a font: its places and widths are in pairs of pixels */
 static inline int32_t swd_line_height(const struct font *f) {
     int32_t line = VIEW(struct font_file, f->file)->line;

@@ -337,9 +337,9 @@ With `--bindings play/controls.txt`:
 | Drive | W A S D or the arrow keys; the mouse steers | D-pad or left stick; A accelerates, X brakes |
 | Fire the laser, the weapon | Left and right mouse buttons (or Left Ctrl, Left Shift) | Right and left triggers |
 | Choose a target, look behind | Mouse wheel (or F), R | B, Y |
-| Menus | W A S D, Space to accept, Enter for Start | D-pad, A, Start |
+| Menus | [Point and click](controls.md#the-menus), on main after v0.6.0; or W A S D, Space to accept, Enter for Start | D-pad, A, Start |
 
-Esc quits, F8 changes between your own view and the split screen online, F10 lets go of the mouse, F11 is full screen, F12 saves the frame and Tab held runs fast. [controls.md](controls.md) has the whole layout, what the game does with each control and the measurements behind the mouse's steering. Every gamepad connected plays, and the window holds the mouse while the game runs.
+Esc pauses a match, goes back in the menus and quits from the first page (it quits from anywhere in v0.6.0 and in the recompiled game), F8 changes between your own view and the split screen online, F10 lets go of the mouse, F11 is full screen, F12 saves the frame and Tab held runs fast. [controls.md](controls.md) has the whole layout, what the game does with each control and the measurements behind the mouse's steering. Every gamepad connected plays, and the window holds the mouse during a match.
 
 **Checked on 15 December 2026, on Linux.** The play build on the native file library (`SWD_INSTANT_FILES=1`, the baseline's seed) was run twice to frame 4,420 without a display:
 

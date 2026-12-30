@@ -40,6 +40,14 @@ static enum field item(const swd_menu *m) {
     return pages[m->page][m->row];
 }
 
+static int rows_of(const swd_menu *m) { return m->page == ONLINE ? 3 : m->page == HOST_GAME ? 6 : 5; }
+
+/* Where a row stands on its page, in pairs of pixels. The last two of a game's settings are a little apart. */
+static int row_top(const swd_menu *m, int row) {
+    if (m->page == ONLINE) return 58 + 20 * row;
+    return m->page == HOST_GAME ? 42 + 14 * row + (row >= 4 ? 6 : 0) : 46 + 16 * row + (row >= 3 ? 6 : 0);
+}
+
 static int row_of(const swd_menu *m, enum page page, enum field field) {
     swd_menu at = *m;
     at.page = page;
@@ -194,7 +202,7 @@ static int start_session(swd_menu *m) {
 static void menu_key(swd_menu *m, unsigned key, int pad) {
     if (m->page == MAIN) return;
     enum field field = item(m);
-    int count = m->page == ONLINE ? 3 : m->page == HOST_GAME ? 6 : 5;
+    int count = rows_of(m);
     int numeric = field == ADDRESS || field == PORT;
     int direction = key == KR_OVK_LEFT || key == KR_OVK_UP ? -1 : 1;
     m->sound = key == KR_OVK_CONFIRM ? 7 : key == KR_OVK_BACK ? 1 : 0;
@@ -228,6 +236,32 @@ static void menu_key(swd_menu *m, unsigned key, int pad) {
         else if (field == PORT && !port_number(m->port)) m->error = "PORT 1 TO 65535";
         else accepted(m);
     }
+}
+
+/* The mouse, in pixels of 640 by 480. It chooses the row that it is on, a click does what A does, or left and right on either side of
+ * what has several values, and with the right button it goes back. A field to type in is only chosen. */
+static void menu_mouse(swd_menu *m, float x, float y, int click) {
+    if (m->page == MAIN) return;
+    if (click == 3) {
+        menu_key(m, KR_OVK_BACK, 0);
+        return;
+    }
+    if (x >= 376 && x < 504 && y >= 412 && y < 458) {                       /* what the game's page says below: A  accept */
+        if (click == 1) menu_key(m, KR_OVK_CONFIRM, 0);
+        return;
+    }
+    int row = -1;
+    for (int i = 0; i < rows_of(m); ++i)
+        if (x >= 40 && x < 600 && y >= (float)(2 * row_top(m, i) - 4) && y < (float)(2 * row_top(m, i) + 24)) row = i;
+    if (row < 0 || (m->editing && row == m->row)) return;
+    if (row != m->row) {
+        focus(m, m->page, row);
+        m->sound = 0;
+    }
+    if (click != 1) return;
+    enum field field = item(m);
+    if (field == PLAYERS || field == DELAY || field == ROLLBACK) menu_key(m, x < 320 ? KR_OVK_LEFT : KR_OVK_RIGHT, 0);
+    else if (field != ADDRESS && field != PORT) menu_key(m, KR_OVK_CONFIRM, 0);
 }
 
 #endif

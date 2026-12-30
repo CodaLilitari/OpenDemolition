@@ -8,6 +8,7 @@
 #include "disc.h"
 #include "faster.h"
 #include "frame.h"
+#include "pointer.h"
 #include "screen.h"
 #include "wide.h"
 
@@ -28,6 +29,7 @@ void swd_begin_scene(kr_ctx *c) {
     CALL(0x8C0C1BE8u);
 }
 void swd_draw_picture(kr_ctx *c, int32_t half) {
+    swd_spots_are_up();
     c->r[4] = (uint32_t)half;
     CALL(0x8C0C1F28u);
     *EDIT(uint32_t, PICTURE) = c->r[0];

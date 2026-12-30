@@ -89,6 +89,27 @@ uint32_t swd_line_width(kr_ctx *c, const struct font *f, uint32_t text) {
 }
 PORT(8c056020) { c->r[0] = swd_line_width(c, VIEW(struct font, c->r[4]), c->r[5]); }
 
+int32_t swd_last_line_width(const struct font *f, uint32_t text, int32_t *behind) {
+    uint8_t first = VIEW(struct font_file, f->file)->first;
+    int32_t all = 0, after = 0;
+    int has_comma = 0;
+    for (uint8_t byte; (byte = byte_at(text)) != 0; text++) {
+        if (byte == NEW_LINE) {
+            all = after = has_comma = 0;
+        } else if (byte < first) {
+            text += byte_at(BYTES_AFTER + byte);
+        } else {
+            int32_t advance = letter_of(f, byte)->advance;
+            all += advance;
+            after += advance;
+            if (byte == ',') after = 0, has_comma = 1;
+        }
+    }
+    int pairs = (f->flags & IN_PAIRS) != 0;
+    *behind = has_comma ? after >> pairs : 0;
+    return all >> pairs;
+}
+
 /* 0x8C0561A0: breaks a text into lines of a width. Returns how many it became. */
 uint32_t swd_break_lines(kr_ctx *c, const struct font *f, uint32_t text, uint32_t result, int32_t width) {
     ENTER(0x8c0561a0u);

@@ -1,6 +1,6 @@
 # Controls: keyboard, mouse and gamepad
 
-The mouse steers, its buttons fire, and every key, mouse button and gamepad button [can be changed](#changing-them). [The layout](#the-layout) below is what you have to begin with. The measurements further down come from scripted runs and staged input on Linux on 15 December 2026.
+The mouse steers and its buttons fire, and in the menus you [point and click](#the-menus). Every key, mouse button and gamepad button [can be changed](#changing-them). [The layout](#the-layout) below is what you have to begin with. The measurements further down come from scripted runs and staged input on Linux on 15 December 2026.
 
 ## The layout
 
@@ -13,15 +13,33 @@ The mouse steers, its buttons fire, and every key, mouse button and gamepad butt
 | Fire the weapon picked up | Right mouse button, Left Shift or Q | Left trigger |
 | Choose a target | Mouse wheel, middle button, F or K | Right face button (B) |
 | Look behind (while held) | R or I | Top face button (Y) |
-| Go on in the menus | Space or J (A), Enter (Start) | A, Start |
-| Move through the menus | W A S D or the arrow keys | D-pad or stick |
-| Pause | Enter | Start |
+| Go on in the menus | Left click, Space or J (A), Enter (Start) | A, Start |
+| Go back in the menus | Right click, Esc, F or K (B) | B |
+| Move through the menus | The mouse, W A S D or the arrow keys | D-pad or stick |
+| Pause | Esc or Enter | Start |
 
-The window's own keys are the same everywhere: Esc quits, F10 lets go of the mouse or takes it again, F11 is full screen, F12 saves the frame, and holding Tab runs fast. F8 changes between your own view and the split screen when you [play online](online.md#your-own-view), on main after v0.6.0, unless your `controls.txt` uses that key.
+The window's own keys are the same everywhere: F10 lets go of the mouse or takes it again, F11 is full screen, F12 saves the frame, and holding Tab runs fast. F8 changes between your own view and the split screen when you [play online](online.md#your-own-view), on main after v0.6.0, unless your `controls.txt` uses that key.
 
 - **Every gamepad connected plays.** It does not matter which one the system lists first, and one can be plugged in after the game has started.
-- **The mouse is held by the window** while these bindings are in use, because it steers. F10 gives the pointer back.
-- **In the menus the mouse moves the selection sideways.** The game treats the stick as the direction pad there once it is past half way, and the mouse is on the stick. A small movement does nothing. A flick of about 120 counts or more counts as left or right: with these settings that is what puts the stick past half way.
+- **The mouse is held by the window** in a match, because it steers. In the menus, the pause menu included, there is an arrow. F10 gives the pointer back at any time.
+- **Esc** pauses a match, and pressed again it goes on. In the menus it goes back a page, and in the main menu and on the title it ends the game.
+
+## The menus
+
+*On main, after v0.6.0.* The game's menus were made for a pad. With a mouse you use them as you would expect on a PC:
+
+- **Point at something to choose it, and click to take it.** This goes for every line, for the answers in a window, for the vehicles in the tournament chart, and for `accept` and `back` at the bottom of a page.
+- **What can be changed** goes back when you click on its left half and on when you click on its right: options, opponents, bets, the music in the pause menu. A volume changes for as long as you hold the button. An arena and a vehicle fill the page. There the left and the right part go to the next one, and a click in the middle takes the one that you see.
+- **The wheel** goes through lines, arenas and vehicles, and turns a bet up or down.
+- **The right button** goes back.
+- **Names can be written.** When you make a player profile, or enter a passcode in the preferences, type it on the keyboard. Backspace takes a letter back and Enter accepts. The arrow keys and a click move the cursor.
+- **With several players** everybody has a part of the page to choose a vehicle in, and the mouse works in the part of whoever has it. The other menus are for all. Online, player 1 chooses by pointing, and the others only by clicking, so that nobody takes a line away by moving past it.
+
+The arrow goes away when it has not moved for three seconds.
+
+**It presses the controller's buttons for you**, one after the other. When you point at the fifth line it goes down four times, as you would with a pad. So the game itself does nothing that it did not do before, and it works online whatever the others play with. [`pointer.h`](../port/pointer.h) has the idea. Only the letters of a name do not go that way, but nobody is online when a profile is made. For a passcode online, use the arrow keys.
+
+**In v0.6.0 and in [the recompiled game](play.md#the-recompiled-game)** the mouse is held in the menus as well, and Esc quits from anywhere. A flick of the mouse of about 120 counts goes left or right there, because it moves the stick, which the menus take for the direction pad.
 
 ## Changing them
 
@@ -183,6 +201,7 @@ Builds up to v0.4.0 cannot do it: the game never asked for the fourth controller
 ## How it was checked
 
 - **The bindings.** Katana's own tests cover the table, the file format and both ways of steering, and stage input through SDL ([its account](https://github.com/CodaLilitari/katana-recomp/blob/main/docs/input.md#how-it-is-checked)). `tests/test_controls.py` here checks that `play/controls.txt` reads without complaint and binds what the table at the top says.
+- **The menus.** On 30 December 2026 all their pages were gone through with staged mouse events, from the title into matches of every kind and out again. A match online between two windows, each used with a mouse alone, was the same game in both for all 3,410 frames. A real pointer moved by a program did the first pages in a 16:9 window on Linux. `tests/test_pointer.py` covers what is pressed when, with up to 16 readings of delay as online, and 86 deliberate faults each make it fail. **Nobody has used it with their own hand yet.**
 - **In the game.** The play build was run without a display through the logos and menus into the Desert level twice: once with the controller script the startup cases use, and once with the same presses staged as key presses, mouse movement and mouse buttons through `play/controls.txt`. [play.md](play.md#input) has what was compared.
 - **The measurements** on this page are from the trace build on Linux (GCC 13.3), each control or stick position its own run of the `frames` case. Controller scripts gained a field for the stick and triggers to make them possible ([Katana's maple.md](https://github.com/CodaLilitari/katana-recomp/blob/main/docs/maple.md#headless-input)).
 

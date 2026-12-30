@@ -5,9 +5,11 @@
  */
 #include "swd_port.h"
 #include "camera.h"
+#include "controllers.h"
 #include "disc.h"
 #include "frame.h"
 #include "match.h"
+#include "pointer.h"
 #include "saves.h"
 #include "screen.h"
 #include "sound.h"
@@ -144,6 +146,19 @@ static uint32_t choose(kr_ctx *c, uint32_t held, uint32_t state) {
 /* Two boxes next to each other: for what a line is called, and for its choice */
 struct columns { int16_t name[4], choice[4]; };
 
+/* A line of the menu for the mouse, or a part of it: its name only chooses it, and to the left and right of its choice are the arrows. Only
+ * the player who has paused can do that. */
+static void point_at(const int16_t *box, int32_t line, int32_t right, uint32_t button, uint32_t player) {
+    swd_can_point_at((struct spot){.x = box[0], .y = box[1], .width = box[2], .height = box[3], .right = right,
+                                   .down = line - *VIEW(int8_t, LINE), .button = button, .player = player + 1u});
+}
+static void point_at_choice(const struct columns *at, int32_t line, uint32_t player) {
+    int16_t half = (int16_t)(at->choice[2] / 2);
+    point_at(at->name, line, 0, 0, player);
+    point_at((int16_t[]){at->choice[0], at->choice[1], half, at->choice[3]}, line, 0, BUTTON_LEFT, player);
+    point_at((int16_t[]){(int16_t)(at->choice[0] + half), at->choice[1], half, at->choice[3]}, line, 0, BUTTON_RIGHT, player);
+}
+
 static void write_choice(kr_ctx *c, uint32_t font, struct columns *at, uint32_t name, uint32_t choice, int is_chosen) {
     bright(font, is_chosen);
     swd_write(c, font, name, at->name, LEFT);
@@ -167,14 +182,19 @@ static uint32_t show_menu(kr_ctx *c, uint32_t font, uint32_t player, uint32_t he
     EDIT(struct font, font)->flags = 0;
     int32_t line = *VIEW(int8_t, LINE);
     swd_print(c, text, NUMBER, 1, (const uint32_t[]){(uint32_t)(choices[LINE_SONG] + 1)});
+    swd_escape_does(BUTTON_START);
+    point_at_choice(at, LINE_SONG, player);
     write_choice(c, font, at, TRACK, choices[LINE_SONG] >= 0 ? *VIEW(uint32_t, SONG_NAMES + 4u * (uint32_t)choices[LINE_SONG]) : text,
                  line == LINE_SONG);
     if (*VIEW(uint8_t, LINES) & 1u << LINE_SPLIT) {
         at->name[1] = at->choice[1] = (int16_t)(at->choice[1] + 32);
+        point_at_choice(at, LINE_SPLIT, player);
         write_choice(c, font, at, SPLIT, choices[LINE_SPLIT] ? VERTICAL : HORIZONTAL, line == LINE_SPLIT);
     }
     at->name[1] = at->choice[1] = (int16_t)(at->choice[1] + 64);
     swd_draw_text_at(c, font, RULE, at->name[0], at->name[1]);
+    point_at(at->name, LINE_END, TO_QUIT - choices[LINE_END], BUTTON_A, player);
+    point_at(at->choice, LINE_END, TO_RESUME - choices[LINE_END], BUTTON_A, player);
     bright(font, line == LINE_END && choices[LINE_END] == TO_QUIT);
     swd_write(c, font, QUIT, at->name, LEFT);
     bright(font, line == LINE_END && choices[LINE_END] == TO_RESUME);
@@ -189,12 +209,15 @@ static uint32_t show_menu(kr_ctx *c, uint32_t font, uint32_t player, uint32_t he
     return state | PAGE_SURE;
 }
 
-static uint32_t ask_if_sure(kr_ctx *c, uint32_t font, uint32_t held, uint32_t state, const int16_t *box, struct columns *at) {
+static uint32_t ask_if_sure(kr_ctx *c, uint32_t font, uint32_t player, uint32_t held, uint32_t state, const int16_t *box, struct columns *at) {
     at->name[2] = at->choice[2] = 192;
     at->choice[0] = (int16_t)(at->name[0] + 192);
     swd_draw_text_at(c, font, ARE_YOU_SURE, box[0], box[1]);
     EDIT(struct font, font)->flags = 0;
     int8_t *line = EDIT(int8_t, LINE);
+    swd_escape_does(BUTTON_START);
+    point_at(at->name, *line, 0 - *line, BUTTON_A, player);                     /* Here LINE is 0 for yes and 1 for no, side by side. */
+    point_at(at->choice, *line, 1 - *line, BUTTON_A, player);
     bright(font, !*line);
     swd_write(c, font, YES, at->name, MIDDLE | HALF_WAY_DOWN);
     bright(font, *line);
@@ -224,6 +247,22 @@ static void write_page(kr_ctx *c, uint32_t font) {
     EDIT(struct font, font)->flags = FLAG_4;
     swd_draw_text_at(c, font, PAGE_TEXT, 32, 0);
     EDIT(struct font, font)->flags = 0;
+}
+
+/* For the mouse: "Press A to restart, Y to quit", with something to click on before the comma and behind it, or else "Press A to continue" */
+static void point_at_last_line(const struct font *f) {
+    int32_t behind, half = swd_last_line_width(f, PAGE_TEXT, &behind) / 2;
+    swd_escape_does(behind ? BUTTON_Y : BUTTON_A);
+    if (!behind) {
+        swd_click_does(BUTTON_A);
+        return;
+    }
+    struct spot at = {.x = 320 - half - 8, .y = 408, .width = 2 * half - behind + 8, .height = 48, .button = BUTTON_A};
+    swd_can_point_at(at);
+    at.x += at.width;
+    at.width = behind + 8;
+    at.button = BUTTON_Y;
+    swd_can_point_at(at);
 }
 
 /* The page is typed line by line. Then one of the vehicle's drivers says something, and only after that a button counts. */
@@ -262,6 +301,7 @@ static uint32_t show_results(kr_ctx *c, uint32_t font, uint32_t held, uint32_t s
     }
     write_page(c, font);
     if (end) *EDIT(uint8_t, end) = '\n';
+    point_at_last_line(VIEW(struct font, font));
     if (*step == IS_TYPED) return state;
 
     uint32_t goes_on = held & (PRESSED(BUTTON_A) | PRESSED(BUTTON_START)), quits = held & PRESSED(BUTTON_Y);
@@ -288,6 +328,9 @@ static uint32_t show_results(kr_ctx *c, uint32_t font, uint32_t held, uint32_t s
 /* Left and right a hundred less or more, over and over if it is held. A or Start: that is it. */
 static uint32_t show_bets(kr_ctx *c, uint32_t font, uint32_t state, int32_t time) {
     write_page(c, font);
+    swd_can_bet(MODE > A_DEMO);
+    swd_escape_does(DOES_NOTHING);
+    swd_can_point_at((struct spot){.x = 120, .y = 400, .width = 400, .height = 60, .button = BUTTON_A});        /* "Press A to continue" */
     uint8_t *done = EDIT(uint8_t, LINES);
     for (uint32_t i = 0; i <= (MODE > A_DEMO); i++) {
         if (i) SPEND(189);
@@ -375,7 +418,7 @@ uint32_t swd_show_pause(kr_ctx *c, uint32_t font, uint32_t state) {
     } else {
         switch (state & PAGE) {
         case PAGE_PAUSE: state = show_menu(c, font, (uint32_t)player, held, state, box, &at, text); break;
-        case PAGE_SURE: state = ask_if_sure(c, font, held, state, box, &at); break;
+        case PAGE_SURE: state = ask_if_sure(c, font, (uint32_t)player, held, state, box, &at); break;
         case PAGE_RESULTS: state = show_results(c, font, held, state, time, text); break;
         case PAGE_BETS: state = show_bets(c, font, state, time); break;
         case PAGE_LEAVES: return ~0u;

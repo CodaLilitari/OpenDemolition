@@ -10,6 +10,7 @@
 #include "menus.h"
 #include "movies.h"
 #include "objects.h"
+#include "pointer.h"
 #include "progress.h"
 #include "scroll.h"
 #include "text.h"
@@ -134,11 +135,40 @@ static int32_t go_on(kr_ctx *c, uint32_t page, int32_t ticks) {
     return 0;
 }
 
+/* For the mouse: the mark goes to the vehicle that it points at, by as few steps as the table allows. Of a way there, `right` and `down` say
+ * how it begins and how long it is. */
+static void point_at_vehicles(uint32_t page, int32_t from) {
+    enum { SHOWN = 10, MIDDLE = 317, BELOW = 192, SCALE = 190, HALF = 30, HIGH = 44 };                          /* measured, as with the opponents */
+    static const struct { int8_t right, down; } ways[] = {{-1, 0}, {0, 1}, {1, 0}, {0, -1}};
+    int8_t first[SHOWN], far[SHOWN], queue[SHOWN];
+    memset(far, -1, sizeof far);
+    far[from] = first[from] = 0;
+    queue[0] = (int8_t)from;
+    for (int at = 0, end = 1; at < end; at++) {
+        int8_t here = queue[at];
+        for (uint32_t way = 0; way < 4; way++) {
+            int8_t next = *VIEW(int8_t, NEXT_TO + 13u * way + (uint32_t)here);
+            if (next < 0 || next >= SHOWN || far[next] >= 0) continue;
+            far[next] = (int8_t)(far[here] + 1);
+            first[next] = here == from ? (int8_t)way : first[here];
+            queue[end++] = next;
+        }
+    }
+    for (uint32_t it = VIEW(struct object, page)->child; it; it = VIEW(struct object, it)->sibling) {
+        int32_t i = VIEW(struct object, it)->number;
+        const vector *at = swd_at(it);
+        if (i >= 0 && i < SHOWN && it != VIEW(struct records_page, page)->mark && far[i] >= 0)
+            swd_can_point_at((struct spot){.x = MIDDLE + (int32_t)(at->x * SCALE) - HALF, .y = BELOW + (int32_t)(at->y * SCALE) - HIGH / 2,
+                                           .width = 2 * HALF, .height = HIGH, .right = ways[first[i]].right * far[i],
+                                           .down = ways[first[i]].down * far[i], .button = BUTTON_A});
+    }
+}
 static void draw(kr_ctx *c, uint32_t page) {
     struct records_page *p = EDIT(struct records_page, page);
     swd_flicker(c);
     uint32_t font = *VIEW(uint32_t, LINE_FONT);
     if (p->offers < 0) {
+        swd_click_does(BUTTON_B);
         swd_set_dark(font);
         swd_draw_scroll_in_front(c, story_at(page));
         if (p->story.first) {
@@ -149,6 +179,8 @@ static void draw(kr_ctx *c, uint32_t page) {
         show_again(p);
         return;
     }
+    if (p->offers) swd_can_go_sideways(0, 60, 640, 340, 0);
+    else point_at_vehicles(page, p->vehicle);
     swd_write_title(c, ITS_TITLE);
     swd_set_blue(font);
     uint32_t name = swd_name_of_player(c, 0);
@@ -281,6 +313,9 @@ static void write_scores(kr_ctx *c, uint32_t page) {
     const struct scores_page *p = VIEW(struct scores_page, page);
     swd_flicker(c);
     uint32_t font = *VIEW(uint32_t, LINE_FONT), text = IN_FRAME(0);
+    swd_can_point_at((struct spot){.x = 0, .y = 60, .width = 320, .height = 340, .button = BUTTON_LEFT});
+    swd_can_point_at((struct spot){.x = 320, .y = 60, .width = 320, .height = 340, .button = BUTTON_RIGHT});
+    swd_wheel_turns(WHEEL_TURNS_PICTURES);
     swd_write_title(c, SCORES_TITLE);
     swd_set_blue(font);
     ON_STACK(4) swd_draw_text_at(c, font, *VIEW(uint32_t, HEADS + 4u * (uint32_t)p->list), 32, 36);

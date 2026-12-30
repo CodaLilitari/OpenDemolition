@@ -87,6 +87,7 @@ The reachable part of Luxoflux’s game code covers 1,114 routines and 437,368 b
 | [`controllers.c`](../port/controllers.c) | The controllers: reading them, how each player has set them, and their motors | 12 |
 | [`faster.c`](../port/faster.c) | Whether there is what a player has [faster than on the console](play.md#faster-than-the-console) | |
 | **The menus** | | |
+| [`pointer.c`](../port/pointer.c) | [The mouse in the menus](controls.md#the-menus), what Esc does, and names written with the keyboard | |
 | [`menus.c`](../port/menus.c) | What comes before them, the room in which their pages hang, and which page follows which | 25 |
 | [`page_main.c`](../port/page_main.c) | The main menu, and the lists of matches and of options behind its lines | 1 |
 | [`page_arenas.c`](../port/page_arenas.c) | The pages with the arenas: where one is chosen, and the chart of a tournament | 5 |

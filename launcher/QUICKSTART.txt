@@ -36,11 +36,13 @@ Laser                   Left button, left Ctrl or E             Right trigger
 Weapon picked up        Right button, left Shift or Q           Left trigger
 Choose a target         Wheel, F or K                           B
 Look behind             R or I                                  Y
-Pause                   Enter                                   Start
-Menus: yes, go on       Space, Enter                            A, Start
-Menus: back             F or K                                  B
+Pause                   Esc or Enter                            Start
+Menus: choose           Point at it, or W A S D, or the arrows  D-pad or left stick
+Menus: yes, go on       Left button, Space, Enter               A, Start
+Menus: back             Right button, Esc, F or K               B
 
-Esc quits. F11 is full screen. F10 lets go of the mouse. F12 saves a picture.
+In a menu, the left half of a setting goes back and the right half goes on. Names are typed on the keyboard.
+Esc quits from the main menu and the title. F11 is full screen. F10 lets go of the mouse. F12 saves a picture.
 F5 keeps this moment, F9 goes back to it. Hold Tab to run fast.
 To change any of this, choose Controls in {setup}: click a field, then press the
 key, the mouse button or the gamepad button that you want there. You can do that while the game runs.
@@ -59,7 +61,7 @@ In {setup} you can choose which game you play:
 Native port   The game, written in C from the Dreamcast version. It has widescreen.
 Recompiled    The program from your disc. It is translated for your computer each time it starts, which
               takes a moment. It is for whoever wants the original, or thinks that the port has a mistake.
-              Its picture is 4:3.
+              Its picture is 4:3, its menus are for keys or a gamepad, and Esc quits from anywhere.
 Both use the same saves. A moment kept with F5 belongs to the one it was made in.
 
 

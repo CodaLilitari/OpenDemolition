@@ -7,6 +7,7 @@
 #include "match.h"
 #include "menus.h"
 #include "objects.h"
+#include "pointer.h"
 #include "progress.h"
 #include "text.h"
 
@@ -154,8 +155,18 @@ static int32_t close(kr_ctx *c, uint32_t page, int accepted) {
     }
     return gone;
 }
+/* With a keyboard one can just write. */
+static void take_letters(kr_ctx *c, struct profiles_page *p) {
+    for (uint32_t i = 0; i < MOST_PLAYERS; i++) {
+        int32_t at = p->does[i];
+        if (at <= CHOOSES || !swd_take_letters(i + 1u, (uint8_t *)p->name[i], NAME_LENGTH, &at, ' ', 'A')) continue;
+        p->does[i] = (int8_t)at;
+        sound(c, i, 0);
+    }
+}
 static int32_t look_at_controllers(kr_ctx *c, uint32_t page) {
     struct profiles_page *p = EDIT(struct profiles_page, page);
+    take_letters(c, p);
     for (uint32_t i = 0; i < MOST_PLAYERS; i++) {
         if (i) SPEND(764);
         uint32_t held = *VIEW(uint32_t, PLAYERS_HOLD + 4u * i);
@@ -191,7 +202,7 @@ enum { CURSOR = 0x8E };
 static char shown(char letter) { return letter == ' ' ? '_' : letter; }
 
 /* Returns 1 if this player is typing a name, so that it stands where the old one was. */
-static int draw_player(kr_ctx *c, uint32_t page, uint32_t player, uint32_t font, int32_t y, int32_t width) {
+static int draw_player(kr_ctx *c, uint32_t page, uint32_t player, uint32_t font, int32_t y, int32_t width, int32_t height) {
     const struct profiles_page *p = VIEW(struct profiles_page, page);
     uint32_t room = IN_FRAME(0);
     char *text = kr_port_edit(room, 2);
@@ -200,12 +211,16 @@ static int draw_player(kr_ctx *c, uint32_t page, uint32_t player, uint32_t font,
     if (p->does[player] < CHOOSES) {
         swd_print(c, room, DELETE_QUESTION, 1, (uint32_t[]){p->does[player] == WILL_NOT_DELETE ? NO : YES});
         swd_draw_text_at(c, font, room, 192, y);
+        swd_can_point_at_pairs((struct spot){.x = 188, .y = y, .width = 128, .height = height, .button = BUTTON_RIGHT, .player = player + 1u});
     }
     if (p->does[player] <= CHOOSES) return 0;
+    swd_can_write(player + 1u);
     text[1] = 0;
     for (int32_t i = 0; i < NAME_LENGTH; i++) {
         if (i) SPEND(47);
         text[0] = i == p->does[player] - 1 && *VIEW(uint32_t, FRAMES) & 8 ? (char)CURSOR : shown(p->name[player][i]);
+        swd_can_point_at_pairs((struct spot){.x = 128 + width * i, .y = y, .width = width, .height = height, .right = i - (p->does[player] - 1),
+                                             .player = player + 1u, .only_clicked = 1});
         swd_draw_text_at(c, font, room, 128 + width * i, y);
     }
     return 1;
@@ -221,7 +236,11 @@ static void draw(kr_ctx *c, uint32_t page) {
     swd_set_grey(font, 128);
     for (uint32_t i = 0; i < MOST_PLAYERS; i++) {
         if (i) SPEND(210);
-        if (swd_is_connected(i) && draw_player(c, page, i, font, 48 + height * p->chosen[i], width)) typing |= 1u << p->chosen[i];
+        if (!swd_is_connected(i)) continue;
+        for (int32_t line = 0; p->does[i] == CHOOSES && line < ALL_PROFILES; line++)
+            swd_can_point_at_pairs((struct spot){.x = 112, .y = 48 + height * line, .width = 160, .height = height, .down = line - p->chosen[i],
+                                                 .button = BUTTON_A, .player = i + 1u});
+        if (draw_player(c, page, i, font, 48 + height * p->chosen[i], width, height)) typing |= 1u << p->chosen[i];
     }
     swd_set_dark(font);
     char *text = kr_port_edit(room, NAME_LENGTH + 1);

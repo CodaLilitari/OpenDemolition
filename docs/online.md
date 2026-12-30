@@ -26,7 +26,7 @@ Select **Online** below **Multi Player Games**. The host shares their IPv4 addre
 2. **Player 2** picks **Join Game**. Enter the host's actual IPv4 address in **Host IP**. The screenshot uses `192.168.1.23` as an example. Enter `7845` in **Port** unless the host chose another number. Choose **Join Game**.
 3. On the fresh start, Player 1 chooses **Yes** to continue without saving, then **2 PLAYER GAMES → Battle Versus**. Choose the arena and drivers. When prompted, press **A** or `J` to start.
 
-Use arrows to move and Enter to confirm. Highlight a number to type a replacement. Backspace removes a digit. Delete clears the field. On a controller, press A to edit a field, use Left/Right to choose a digit and Up/Down to adjust it. A accepts and B cancels. Esc backs out of a menu or cancels a pending connection.
+Use the mouse, or arrows to move and Enter to confirm. Highlight a number to type a replacement. Backspace removes a digit. Delete clears the field. On a controller, press A to edit a field, use Left/Right to choose a digit and Up/Down to adjust it. A accepts and B cancels. Esc backs out of a menu or cancels a pending connection.
 
 ![A local two-player session started from the Online menu on two Linux players](screenshots/online-match.png)
 

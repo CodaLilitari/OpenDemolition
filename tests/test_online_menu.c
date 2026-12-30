@@ -225,8 +225,66 @@ static void join_controller(void) {
     assert(launches == 1 && sent.mode == KR_ONLINE_JOIN && !strcmp(sent.addr, "192.168.1.2:7846"));
 }
 
+/* The middle of a row, so far across the screen */
+static void mouse(swd_menu *m, enum field field, float x, int click) {
+    menu_mouse(m, x, (float)(2 * row_top(m, row_of(m, m->page, field)) + 8), click);
+}
+
+static void with_the_mouse(void) {
+    swd_menu m = open_menu();
+    m.sound = -1;
+    mouse(&m, JOIN, 320, 0);
+    assert(item(&m) == JOIN && m.sound == 0 && m.page == ONLINE);          /* It chooses what it is on, with a sound, */
+    m.sound = -1;
+    mouse(&m, JOIN, 330, 0);
+    menu_mouse(&m, 320, 20, 0);                                             /* and once. Elsewhere there is nothing. */
+    menu_mouse(&m, 320, 20, 1);
+    menu_mouse(&m, 20, (float)(2 * row_top(&m, 0) + 8), 1);
+    assert(item(&m) == JOIN && m.sound == -1 && m.page == ONLINE);
+    mouse(&m, HOST, 320, 1);
+    assert(m.page == HOST_GAME && item(&m) == START && m.sound == 7);
+    mouse(&m, PLAYERS, 400, 1);
+    mouse(&m, PLAYERS, 400, 1);
+    mouse(&m, PLAYERS, 400, 1);
+    assert(m.players == 4);
+    mouse(&m, PLAYERS, 200, 1);
+    assert(m.players == 3 && item(&m) == PLAYERS);
+    mouse(&m, DELAY, 400, 1);
+    mouse(&m, ROLLBACK, 200, 1);
+    assert(m.delay == ROLLBACK_DELAY + 1 && !m.rollback);
+    mouse(&m, PORT, 320, 1);
+    assert(item(&m) == PORT && !m.editing && !launches);                    /* to type in */
+    type_number(&m, "7000");
+    mouse(&m, START, 320, 1);
+    assert(launches == 1 && sent.mode == KR_ONLINE_HOST && sent.port == 7000 && sent.players == 3 && sent.delay == 3 && !sent.rollback);
+    mouse(&m, BACK, 320, 0);
+    menu_mouse(&m, 440, 435, 0);
+    assert(m.page == HOST_GAME && item(&m) == BACK);
+    menu_mouse(&m, 440, 435, 1);                                            /* A  accept, at the bottom of the page */
+    assert(m.page == ONLINE && item(&m) == HOST);
+    mouse(&m, JOIN, 320, 1);
+    assert(m.page == JOIN_GAME && item(&m) == ADDRESS);
+    menu_key(&m, KR_OVK_RIGHT, 1);
+    assert(m.editing);
+    mouse(&m, ADDRESS, 320, 1);                                             /* A gamepad is at its digits. */
+    assert(m.editing);
+    mouse(&m, PORT, 320, 0);
+    assert(!m.editing && item(&m) == PORT);
+    mouse(&m, PORT, 320, 3);                                                /* the right button */
+    assert(m.page == ONLINE && item(&m) == JOIN);
+    mouse(&m, JOIN, 320, 3);
+    assert(m.page == MAIN);
+    mouse(&m, HOST, 320, 1);
+    assert(m.page == MAIN && launches == 1);
+    for (enum page page = ONLINE; page <= JOIN_GAME; ++page) {              /* No two rows overlap. */
+        focus(&m, page, 0);
+        for (int i = 1; i < rows_of(&m); ++i) assert(row_top(&m, i) >= row_top(&m, i - 1) + 14);
+    }
+}
+
 int main(void) {
     check_numbers();
+    with_the_mouse();
     host();
     for (int pad = 0; pad < 2; ++pad) {
         players(pad);

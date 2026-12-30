@@ -60,6 +60,9 @@ uint8_t kr_overlay_net_features(void) { return 0; }
 UNLESS_THE_TEST_HAS_ONE int kr_overlay_is_online(void) { return 0; }
 UNLESS_THE_TEST_HAS_ONE unsigned kr_overlay_net_port(void) { return 0; }
 UNLESS_THE_TEST_HAS_ONE void kr_overlay_register_view_key(void (*pressed)(void)) { (void)pressed; }
+void kr_overlay_register_pointer(int (*is_free)(void), uint16_t (*does)(const kr_pointer *p)) { (void)is_free; (void)does; }
+void kr_overlay_register_escape(int (*does)(uint16_t *buttons)) { (void)does; }
+void kr_overlay_register_writing(int (*wants)(unsigned port), void (*written)(unsigned port, uint32_t character)) { (void)wants; (void)written; }
 """
     TESTS = {"ground": ("terrain", "gives the block back"), "own_view": ("effects", "for whoever has them in sight")}
 

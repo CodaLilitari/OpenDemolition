@@ -7,6 +7,7 @@
 #include "disc.h"
 #include "menus.h"
 #include "movies.h"
+#include "pointer.h"
 #include "screen.h"
 #include "text.h"
 
@@ -104,6 +105,7 @@ uint32_t swd_show_title(kr_ctx *c) {
         f->set_red = f->set_green = 128;
         f->set_blue = 117;
         swd_draw_text_in_box(c, font, PRESS_START, kr_port_view(ITS_BOX, 8), HOW_IT_STANDS);
+        swd_escape_does(ENDS_THE_GAME);
         swd_close_picture(c);
         swd_free_font_only(c, font);
         times++;

@@ -11,6 +11,7 @@
 #include "match.h"
 #include "menus.h"
 #include "objects.h"
+#include "pointer.h"
 #include "saves.h"
 #include "screen.h"
 #include "sound.h"
@@ -176,6 +177,7 @@ static void show_prompt(kr_ctx *c) {
         swd_send_tree(c, 0);
         swd_end_pass(c);
         swd_empty_trees(c);
+        swd_click_does(BUTTON_A);
         swd_draw_picture(c, 0);
     }
 }

@@ -9,6 +9,7 @@
 #include "controllers.h"
 #include "disc.h"
 #include "menus.h"
+#include "pointer.h"
 #include "screen.h"
 #include "sound.h"
 #include "text.h"
@@ -40,6 +41,7 @@ static void draw_window(kr_ctx *c, const struct panel *window, uint32_t text, ui
     FRAME(36);
     struct panel *p = EDIT(struct panel, IN_FRAME(0));
     *p = *window;
+    swd_escape_does(DOES_NOTHING);                  /* B would take the answer that is lit. */
     ENTER(0x8c0588c0u);                             /* does nothing (nothing.c) */
     swd_fill_panel(c, p, 0);
     swd_frame_panel(c, p, 0xFFFFFF);
@@ -144,13 +146,20 @@ static int32_t ask(kr_ctx *c, uint32_t text, uint32_t given_font, int32_t x, int
             swd_draw_behind(c);
             set_brightness(font, 128);
             draw_window(c, all, text, font);
+            if (count == 1) {                       /* "Press A to continue" */
+                swd_click_does(BUTTON_A);
+                swd_escape_does(BUTTON_A);
+            }
             answer = answers;
             int32_t at = left;
             for (int32_t i = 0; i < count; i++) {
                 if (i) SPEND(62);
                 set_brightness(font, i == chosen ? 128 : 64);
                 swd_draw_text_in_window(c, font, answer, at, window->y);
-                at += (int32_t)swd_width_ahead(c, f, answer) + gap;
+                int32_t width_of_it = (int32_t)swd_width_ahead(c, f, answer);
+                swd_can_point_at((struct spot){.x = at - gap / 2, .y = window->y - 8, .width = width_of_it + gap, .height = swd_line_height(f) + 16,
+                                               .right = i - chosen, .button = BUTTON_A});
+                at += width_of_it + gap;
                 answer = next_text(c, answer);
             }
             if (*VIEW(int32_t, QUIET_FOR) >= QUIET_TOO_LONG) swd_spare_the_screen(c);
@@ -260,6 +269,8 @@ int32_t swd_choose(kr_ctx *c, uint32_t text, uint32_t given_font, int32_t x, int
                 if (i) SPEND(86);
                 uint32_t entry = *VIEW(uint32_t, list + 4u * (uint32_t)i);
                 if (entry) {
+                    swd_can_point_at((struct spot){.x = line->x, .y = line->y, .width = line->width, .height = swd_line_height(f), .down = i - chosen,
+                                                   .button = BUTTON_A});
                     set_brightness(font, i == chosen ? 128 : 64);
                     swd_draw_text_in_box(c, font, entry, &line->x, IN_THE_MIDDLE);
                 } else {
