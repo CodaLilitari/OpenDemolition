@@ -308,6 +308,13 @@ PORT(8c0c3a7e) {
     memcpy(kr_port_edit(COLOURS + 4u * first, 4u * count), kr_port_view(all + 4u * first, 4u * count), 4u * count);
 }
 
+void swd_picture_differs(uint32_t first, uint32_t count, uint32_t colours) {
+    uint32_t all[1024];
+    memcpy(all, kr_port_view(COLOURS, sizeof all), sizeof all);
+    memcpy(all + first, kr_port_view(colours, 4u * count), 4u * count);
+    kr_picture_differs(all, 0, 0, 639, 479);
+}
+
 /* What is behind everything: 0x8C0C50C8 what it is made of, 0x8C0C51DC its corners, each with a colour from 0 to 1 */
 PORT(8c0c50c8) {
     const uint32_t *header = VIEW(struct description, c->r[4])->header.words;

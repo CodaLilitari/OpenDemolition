@@ -569,6 +569,12 @@ PORT(8c081220) { c->r[0] = (uint32_t)swd_fill_up(c, c->r[4], c->r[5], (int32_t)c
 
 /* ---- who has hit whom ---------------------------------------------------------------------------------------------------------------- */
 
+/* What only the one who drives it needs to hear */
+static void beep(kr_ctx *c, uint32_t vehicle, uint32_t which) {
+    uint32_t number = swd_play(c, *VIEW(uint32_t, SOUNDS), which, 0, 0);
+    if (VIEW(struct object, vehicle)->number < 0) swd_only_for(number, (uint32_t)~(int32_t)VIEW(struct object, vehicle)->number);
+}
+
 static void earn(int32_t player, int32_t much) { *EDIT(int32_t, EARNED + (MODE == 8 ? 0 : 4u * (uint32_t)player)) += much; }
 
 /* 0x8C081360: how much a hit counts. A special after others in a row counts more, and whoever hits one that will burst with
@@ -627,7 +633,7 @@ static int32_t count_hit(kr_ctx *c, uint32_t vehicle, uint32_t from, int32_t by,
             uint32_t flies = IN_FRAME(64);
             *EDIT(vector, flies) = (vector){(to[0] - at[0]) * 0.03125f, (to[1] - at[1]) * 0.03125f, (to[2] - at[2]) * 0.03125f};
             swd_float_number(c, more, vehicle + 0x50u, flies);
-            swd_play(c, *VIEW(uint32_t, SOUNDS), 24, 0, 0);
+            beep(c, from, 24);
         }
         uint32_t text = IN_FRAME(0);
         swd_print(c, text, 0x8C0DE8ACu, 2, (uint32_t[]){swd_name_of(c, from), f->hits});
@@ -715,12 +721,12 @@ static uint32_t charge_for_player(kr_ctx *c, uint32_t vehicle, int32_t weapon, u
     struct vehicle *v = EDIT(struct vehicle, vehicle);
     int quarter = quarter_begins(now);
     if (quarter < 0) {
-        if (now <= 191 && now % 64 == 8) swd_play(c, *VIEW(uint32_t, SOUNDS), 38, 0, 0);
+        if (now <= 191 && now % 64 == 8) beep(c, vehicle, 38);
         return now + (now <= 254);
     }
     int32_t cost = price(weapon, quarter);
     if (cost > v->energy) return now;
-    if (quarter == 3) swd_play(c, *VIEW(uint32_t, SOUNDS), 39, 0, 0);
+    if (quarter == 3) beep(c, vehicle, 39);
     v->energy = (int16_t)(v->energy - cost);
     if (v->energy <= 127) swd_note(c, vehicle, NOTE_ENERGY_LOW, 0);
     return now + 1;
@@ -814,7 +820,7 @@ void swd_aim(kr_ctx *c, uint32_t vehicle, int32_t after) {
     }
     v->aim = 0;
     if (v->weapon) swd_send(c, v->weapon, NEW_TARGET, 0);
-    swd_play(c, *VIEW(uint32_t, SOUNDS), 20, 0, 0);
+    beep(c, vehicle, 20);
     if (v->is.number < 0 && VIEW(struct object, best)->kind == A_VEHICLE)
         swd_note(c, vehicle, NOTE_TARGET, swd_name_of(c, best));
 }
@@ -852,7 +858,7 @@ static void charge_twice(kr_ctx *c, uint32_t vehicle, const struct trigger *t) {
 }
 
 /* A charge asked for by a row of directions */
-static void take_moves(kr_ctx *c, struct vehicle *v, const struct pad *p) {
+static void take_moves(kr_ctx *c, uint32_t vehicle, struct vehicle *v, const struct pad *p) {
     uint32_t held = p->held;
     if ((int32_t)p->moves <= 16) return;
     if (!(held & FIRE_SPECIAL) && (!(held & FIRE_SHOT) || !v->weapon || VIEW(struct object, v->weapon)->number)) return;
@@ -869,7 +875,7 @@ static void take_moves(kr_ctx *c, struct vehicle *v, const struct pad *p) {
             return;
         }
     }
-    swd_play(c, *VIEW(uint32_t, SOUNDS), 21, 0, 0);
+    beep(c, vehicle, 21);
 }
 
 /* 0x8C081FC0: a player's buttons, but for driving, and the bars on the screen */
@@ -894,7 +900,7 @@ static void take_buttons(kr_ctx *c, uint32_t vehicle, uint32_t pad) {
     } else if (held & NEXT_TARGET) {
         swd_aim(c, vehicle, v->target ? VIEW(struct object, v->target)->number : -100);
     }
-    take_moves(c, v, p);
+    take_moves(c, vehicle, v, p);
     if (!(options & OPTION_HOLDS)) {                /* A charge stays when it has begun. */
         if (v->shot_charge > 64 && held & KEEP_SHOT) held = (held & ~(uint32_t)KEEP_SHOT) | CHARGE_SHOT;
         if (v->special_charge > 64 && held & KEEP_SPECIAL) held = (held & ~(uint32_t)KEEP_SPECIAL) | CHARGE_SPECIAL;
@@ -904,7 +910,7 @@ static void take_buttons(kr_ctx *c, uint32_t vehicle, uint32_t pad) {
         struct trigger t = {(int8_t)w->what, &v->shot_charge, &v->shot, KEEP_SHOT, CHARGE_SHOT, FIRE_SHOT};
         if (w->number) {
             w->number--;
-            if (held & (FIRE_SHOT | FIRE_SHOT_TOO)) swd_play(c, *VIEW(uint32_t, SOUNDS), 21, 0, 0);
+            if (held & (FIRE_SHOT | FIRE_SHOT_TOO)) beep(c, vehicle, 21);
         } else if (fires(v, &t, held)) {
             int32_t rest = swd_send(c, v->weapon, FIRE, vehicle);
             w->number = options & OPTION_NO_REST ? 0 : (int16_t)rest;

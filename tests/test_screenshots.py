@@ -14,7 +14,8 @@ import screenshots  # noqa: E402
 
 FOLDER = ROOT / "docs/screenshots"
 # Pictures there that tools/screenshots.py does not make; each has a row and a paragraph in its README.
-ELSEWHERE = {"online-windows"}       # the host's window in the Windows online check (docs/online.md)
+ELSEWHERE = {"online-windows",       # the host's window in the Windows online check (docs/online.md)
+             "online-own-views"}     # the windows of four players, put together
 
 
 class Screenshots(unittest.TestCase):

@@ -69,6 +69,7 @@ end. You have the keyboard then, and the gamepads play for the others. The lines
 with two gamepads, and with three or four players.
 Over a network: choose Online in the main menu. One player hosts, up to three join, and everybody needs
 OpenDemolition {version} and the same of the two games.
+Everybody sees their own view then. F8 shows the views of all, and F8 again goes back.
 How to connect: https://github.com/CodaLilitari/OpenDemolition#play-online
 
 

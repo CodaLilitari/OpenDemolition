@@ -595,7 +595,7 @@ static void goes_through(kr_ctx *c, uint32_t gate, struct object *g, uint32_t ve
         struct object *e = EDIT(struct object, exit);
         e->flags &= ~(uint32_t)IS_OPEN;
         swd_sound_of_passage(c, vehicle);
-        if (v->is.number < 0) swd_light_up_once(c, 0x02FF00FFu);
+        if (v->is.number < 0) swd_light_up_once(c, vehicle, 0x02FF00FFu);
         swd_comes_out_at(c, vehicle, exit, piece);
         vector in = swd_way_in(c, gate, holder);
         swd_goes_into(c, passage, &in, to + 447);

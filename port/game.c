@@ -5,6 +5,7 @@
 #include "swd_port.h"
 #include "controllers.h"
 #include "disc.h"
+#include "effects.h"
 #include "frame.h"
 #include "loading.h"
 #include "match.h"
@@ -123,6 +124,7 @@ static void prepare(kr_ctx *c, uint32_t arena) {
     uint32_t views = MODE > 10 ? 3u : MODE > 5 ? *VIEW(uint32_t, SCREEN_SPLIT) + 1u : 0u;
     *EDIT(uint32_t, VIEW_COUNT) = views;
     *EDIT(uint8_t, DETAIL) = views ? 128 : 192;
+    swd_no_flashes();
     swd_end_to_load(c, 0);
     swd_make_greys(c);
     load_picture(c, SHINE_TEXTURE, SHINE_NAME);

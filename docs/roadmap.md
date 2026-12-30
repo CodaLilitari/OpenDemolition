@@ -116,7 +116,8 @@
 - [x] Rollback from that menu, on for both players to begin with, over lines that also lose packets, and against v0.3.x (v0.4.0)
 - [x] The same at full speed on a Windows PC, in a player that setup built there, frame for frame as on Linux; and [steadier pictures](online.md#what-has-been-tested) when both players steer (22 December)
 - [ ] A match between two PCs over the internet, with Andrei
-- [ ] **Next:** online, each player sees only their own view, on the whole screen. Players who share a computer [keep the split screen](#phase-3-quality-of-life) (Andrei, 30 December)
+- [x] Online, each player sees only [their own view](online.md#your-own-view), on the whole screen, and hears what is around them. Players who share a computer [keep the split screen](#phase-3-quality-of-life), as Andrei wishes (30 December, on main)
+- [ ] More than 30 pictures a second with three and four players
 - [ ] A lobby and relay: OpenMKGold has the server and Katana the player's side of the relay; this game's menu has neither yet
 
 ## End state: a true port

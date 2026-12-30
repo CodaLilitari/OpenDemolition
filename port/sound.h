@@ -50,6 +50,7 @@ void swd_stop_sound(kr_ctx *c, uint32_t number);    /* and gives the number back
 void swd_set_pitch(kr_ctx *c, uint32_t number, float pitch);
 void swd_set_volume(kr_ctx *c, uint32_t number, float volume);
 void swd_set_sound_place(kr_ctx *c, uint32_t number, uint32_t place);
+void swd_only_for(uint32_t number, uint32_t player);                            /* One without a place is only for this player, 0 to 3. */
 void swd_go_on_with_sounds(kr_ctx *c, uint32_t time);                           /* once a frame: so many ticks since the last one */
 void swd_silence(kr_ctx *c);                        /* ends all of them */
 void swd_jump(kr_ctx *c);                           /* The next frame leaves pitches as they are, since the camera jumps. */

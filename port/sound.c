@@ -7,11 +7,16 @@
  * SPDX-License-Identifier: Apache-2.0 (with the project's AI Attribution Addendum)
  */
 #include "swd_port.h"
+#include "console.h"
 #include "disc.h"
 #include "match.h"
 #include "objects.h"
+#include "own_view.h"
 #include "sound.h"
 
+#include "kr/kr_state.h"
+
+#include <math.h>
 #include <stddef.h>
 
 /* ---- the driver's side ------------------------------------------------------------------------------------------------------- */
@@ -198,11 +203,29 @@ static uint32_t number_of(uint32_t at) { return (at - ALL_SOUNDS) / 112u + 1u; }
 enum { STEREO = 1, JUMPED = 2, ALL_CHANGED = 4 };   /* the second when somebody looks from another place than before */
 #define EFFECTS      0x8C0E5634u                    /* float: how loud all of this is */
 
+/* What more there is to know of a sound for whoever plays with others online and hears for himself (own_view.h). None of it is in the
+ * game's memory, because the original has no such thing, but it goes back with the game.
+ *
+ * Some sounds are for one player: a weapon that is being charged, another target, letters of a note. The game has all players hear
+ * them, as they sit together. */
+static struct {
+    uint8_t only_for;                               /* the player, from 1 on, or 0 if it is for all */
+    float distance;                                 /* a frame ago, or below 0 */
+} alone[256];                                       /* by number */
+__attribute__((constructor)) static void goes_back(void) {
+    kr_state_block("swd-hearing-alone", alone, sizeof alone, KR_STATE_HOST | KR_STATE_REWIND_ONLY);
+}
+void swd_only_for(uint32_t number, uint32_t player) {
+    if (number) alone[number].only_for = (uint8_t)(player + 1u);
+}
+
 /* 0x8C05BD40 */
 static uint32_t take_sound(kr_ctx *c) {
     ENTER(0x8c05bd40u);
     uint32_t at = *VIEW(uint32_t, FREE_SOUNDS);
     if (at) {
+        alone[number_of(at)].only_for = 0;
+        alone[number_of(at)].distance = -1.0f;
         *EDIT(uint32_t, FREE_SOUNDS) = VIEW(struct sound, at)->next;
         EDIT(struct sound, at)->next = *VIEW(uint32_t, GOING_ON);
         *EDIT(uint32_t, GOING_ON) = at;
@@ -426,6 +449,54 @@ static float hear_near_by(kr_ctx *c, const vector *place, float *balance, float 
 PORT(8c05c360) { kr_setf(c, 0, hear_far_and_wide(c, VIEW(vector, c->r[4]), EDIT(float, c->r[5]), kr_f(c, 4))); }
 PORT(8c05c680) { kr_setf(c, 0, hear_near_by(c, VIEW(vector, c->r[4]), EDIT(float, c->r[5]), kr_f(c, 4))); }
 
+/* Whoever plays with others online hears for himself (own_view.h). This is what hear() does with one view, for that player's, and only
+ * the loudspeakers get it. For the game everything stays as it is, the time that it takes as well.
+ *
+ * With one view the pitch of some sounds goes up as they come nearer (change_pitch), engines among them. With several there would be
+ * several pitches, so the game leaves all of that out. Here there is one again. */
+#define SPEED_OF_SOUND 1.71875f                     /* a tick */
+#define ONE_BY_THAT    0.581818163394928f
+static int in_turn(const struct sound *s) { return (*VIEW(uint32_t, FRAMES) & 3u) == ((uint32_t)s->voice & 3u); }
+static void hear_alone(uint32_t at, const struct sound *s, uint32_t time) {
+    int32_t player = swd_player_here();
+    float *before = &alone[number_of(at)].distance;
+    if (player < 0) {
+        if (*before >= 0.0f) swd_pitched_here(PORT_OF(at), VIEW(struct port, PORT_OF(at))->rate);           /* until now */
+        *before = -1.0f;
+        return;
+    }
+    if (!s->place) {
+        uint32_t who = alone[number_of(at)].only_for;
+        if (who && who != (uint32_t)player + 1u) swd_heard_here(PORT_OF(at), 0, 64);
+        return;
+    }
+    const float *m = VIEW(matrix, VIEW_MATRICES + 64u * (uint32_t)player)->m;
+    const vector *p = VIEW(vector, s->place);
+    float x = m[0] * p->x + m[4] * p->y + m[8] * p->z + m[12], y = m[1] * p->x + m[5] * p->y + m[9] * p->z + m[13],
+          z = m[2] * p->x + m[6] * p->y + m[10] * p->z + m[14], distance = sqrtf(x * x + y * y + z * z);
+    float right = distance > 0.0f ? x / distance : 0.0f, balance = 0.5f, volume;
+    int stereo = (*VIEW(uint32_t, HOW_IT_IS) & STEREO) != 0;
+    if (s->how & ENDS_AT_32) {
+        volume = distance < 32.0f ? (32.0f - distance) * s->volume * 0.03125f : 0.0f;
+        if (stereo) balance = 0.5f - (right > 0.5f ? 0.5f : right < -0.5f ? -0.5f : right);
+    } else {
+        volume = s->volume * 8.0f / (distance + 8.0f);
+        if (stereo) {
+            balance = 0.5f - 0.5f * right;
+            volume = at_most_all(2.0f * volume);
+        }
+    }
+    if (s->how & RISES_AND_FALLS) {
+        if (*before >= 0.0f && time && !(*VIEW(uint32_t, HOW_IT_IS) & JUMPED) && in_turn(s)) {
+            float nearer = (*before - distance) / (float)time, rate = (float)s->rate_now * (nearer + SPEED_OF_SOUND) * ONE_BY_THAT;
+            if (fabsf(nearer) < 1.5f) swd_pitched_here(PORT_OF(at), (uint32_t)rate);        /* Else somebody is somewhere else now. */
+        }
+        *before = distance;
+    }
+    float loud = volume * 127.0f, side = balance * 128.0f;
+    swd_heard_here(PORT_OF(at), *VIEW(uint8_t, LOUDNESS + (loud < 127.0f ? (uint32_t)loud : 127u)), side < 127.0f ? (uint32_t)side : 127u);
+}
+
 /* ---- once a frame ------------------------------------------------------------------------------------------------------------------------ */
 
 #define TOO_QUIET 0.007874015718698502f             /* the least the driver's volumes have, 1 / 127 */
@@ -439,9 +510,9 @@ static int start(kr_ctx *c, uint32_t at, struct sound *s, float volume, float ba
 static void change_pitch(kr_ctx *c, uint32_t at, uint32_t time) {
     struct sound *s = EDIT(struct sound, at);
     float distance = swd_distance(c, VIEW(vector, s->place), VIEW(vector, EAR));
-    if (!(*VIEW(uint32_t, HOW_IT_IS) & JUMPED) && (*VIEW(uint32_t, FRAMES) & 3u) == ((uint32_t)s->voice & 3u)) {
+    if (!(*VIEW(uint32_t, HOW_IT_IS) & JUMPED) && in_turn(s)) {
         float nearer = (s->distance - distance) / (float)time;
-        set_driver_rate(c, PORT_OF(at), swd_unsigned(c, (float)s->rate_now * (nearer + 1.71875f) * 0.581818163394928f));
+        set_driver_rate(c, PORT_OF(at), swd_unsigned(c, (float)s->rate_now * (nearer + SPEED_OF_SOUND) * ONE_BY_THAT));
     }
     s->distance = distance;
 }
@@ -477,7 +548,10 @@ static int serve(kr_ctx *c, uint32_t at, uint32_t time, const uint8_t *playing) 
             over = 1;
         }
         if (!over) {
-            if (!same) set_port(c, PORT_OF(at), volume, balance);
+            if (!same) {
+                set_port(c, PORT_OF(at), volume, balance);
+                hear_alone(at, s, time);
+            }
             if (how & RISES_AND_FALLS && !*VIEW(uint32_t, VIEW_COUNT)) change_pitch(c, at, time);
             return 1;
         }

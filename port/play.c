@@ -3,10 +3,14 @@
  * SPDX-License-Identifier: Apache-2.0 (with the project's AI Attribution Addendum)
  */
 #include "swd_port.h"
+#include "camera.h"
+#include "console.h"
 #include "disc.h"
+#include "effects.h"
 #include "frame.h"
 #include "match.h"
 #include "objects.h"
+#include "own_view.h"
 #include "saves.h"
 #include "screen.h"
 #include "sound.h"
@@ -476,13 +480,64 @@ static void draw_wider(kr_ctx *c, void *user) {
     draw_picture(c);
 }
 
+/* or for a window that has one player's view alone (own_view.h): as in a match for one, but with the eyes of this player, and with what
+ * stands there for all of them. The game draws one picture for two views side by side, and else two, one for each half. */
+static void draw_own(kr_ctx *c, void *user) {
+    uint32_t player = *(const uint32_t *)user, views = *VIEW(uint32_t, VIEW_COUNT), vehicle = *VIEW(uint32_t, PLAYERS + 4u * player);
+    swd_begin_own_view(1);
+    *EDIT(uint32_t, VIEW_COUNT) = 0;
+    swd_set_views(c, 0);
+    swd_widen_views(c);
+    for (uint32_t i = 0; i < 4; i++) {              /* One of them may have looked out of a turret last. */
+        uint32_t other = *VIEW(uint32_t, PLAYERS + 4u * i);
+        if (other) can_be_seen_again(other);
+    }
+    swd_camera_for_one(c, VIEW(struct vehicle, vehicle)->camera);
+
+    *EDIT(float, NEXT_ON_TOP) = 0.0f;
+    swd_draw_only(c, 0, 0, 639, 479);
+    swd_begin_scene(c);
+    swd_choose_tree(c, 0);
+    look_out_of(c, vehicle, player, 1);
+    swd_begin_pass(c);
+    swd_go_to_view(c, 0, 0);
+    swd_cut_to_window(c, 38);
+    swd_draw_scene(c);
+    if (*VIEW(uint32_t, PAUSED)) {
+        *EDIT(uint32_t, VIEW_COUNT) = views;        /* There is a line about it. */
+        show_pause(c, PAUSE_FONT, *VIEW(uint32_t, PAUSED) | ONLY_SHOW);
+        *EDIT(uint32_t, VIEW_COUNT) = 0;
+    } else {
+        uint8_t from = VIEW(struct vehicle, vehicle)->seen_from;
+        swd_mark_target(c, vehicle, VIEW_MATRIX);
+        if (from) swd_show_display(c, vehicle, 2u - from);
+        if (MODE == HUNT_OF_TWO) show_time_left(c, IN_FRAME(88));
+        if (show_message(c)) swd_show_note(c, player, *VIEW(int32_t, TICKS));
+        swd_flash_alone(player);
+        add_light(c);
+    }
+    swd_end_pass(c);
+    swd_begin_pass(c);
+    swd_go_to_view(c, 0, 0);
+    swd_cut_to_window(c, 38);
+    swd_send_tree(c, 0);
+    swd_end_pass(c);
+    swd_empty_trees(c);
+    swd_picture_differs(*VIEW(uint32_t, LIGHTS_FIRST), 256, LIGHTS_FROM);           /* The game's own has the lights of others. */
+    swd_draw_picture(c, 0);
+    if (views != 2) kr_picture_leave_out();
+    swd_begin_own_view(0);
+}
+
 /* 0x8C04EE40 */
 void swd_play_frame(kr_ctx *c) {
     ENTER(0x8c04ee40u);
     FRAME(228);
     *EDIT(uint32_t, 0x8C1B876Cu) = 0;               /* Nobody looks at this either. */
     do_what_players_want(c);
-    if (swd_window_is_wider()) kr_picture_aside(c, draw_wider, NULL);
+    int32_t here = swd_player_here();
+    if (here >= 0) kr_picture_aside(c, draw_own, &(uint32_t){(uint32_t)here});
+    else if (swd_window_is_wider()) kr_picture_aside(c, draw_wider, NULL);
     draw_picture(c);
     uint32_t *last = EDIT(uint32_t, LAST_PICTURE), before = *last, now = swd_timer(c), took = swd_timer_between(c, before, now);
     *EDIT(uint32_t, 0x8C1B623Cu) = took;

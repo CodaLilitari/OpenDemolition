@@ -43,6 +43,7 @@ void swd_look_at(kr_ctx *c, uint32_t object, float x, float y, float z);        
 void swd_camera_follows(kr_ctx *c, uint32_t camera);                            /* as it does in general, */
 void swd_set_view(kr_ctx *c, uint32_t camera);                                  /* or only how high, by how many views there are */
 void swd_camera_jumps(kr_ctx *c, uint32_t camera);                              /* to where it shall be */
+void swd_camera_for_one(kr_ctx *c, uint32_t camera);                            /* where it would be if there was one view (own_view.h) */
 /* Goes along points and looks where the directions say, a vector for each point with one more word, or, without any, at the
  * vehicle. */
 void swd_begin_flight(kr_ctx *c, uint32_t camera, uint32_t points, uint32_t directions);

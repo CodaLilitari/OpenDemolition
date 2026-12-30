@@ -46,29 +46,46 @@ class Tables(unittest.TestCase):
 
 
 @unittest.skipUnless(KIT and compilers() and os.name != "nt", "needs Katana, and a C compiler that is not on Windows")
-class Ground(unittest.TestCase):
-    def test_on_a_made_up_arena(self):
+class Alone(unittest.TestCase):
+    """Programs that have one file of the port in them, in tests/, and are linked with the others"""
+
+    # A stand-in for every recompiled routine that the port has taken the place of, and one for the window, which a test can have its own of
+    WINDOW = """#include "kr/kr.h"
+#include "kr/kr_overlay.h"
+#include <stdlib.h>
+#define UNLESS_THE_TEST_HAS_ONE __attribute__((weak))
+int kr_overlay_is_player(void) { return 0; }
+int kr_overlay_classic_mode(void) { return 0; }
+uint8_t kr_overlay_net_features(void) { return 0; }
+UNLESS_THE_TEST_HAS_ONE int kr_overlay_is_online(void) { return 0; }
+UNLESS_THE_TEST_HAS_ONE unsigned kr_overlay_net_port(void) { return 0; }
+UNLESS_THE_TEST_HAS_ONE void kr_overlay_register_view_key(void (*pressed)(void)) { (void)pressed; }
+"""
+    TESTS = {"ground": ("terrain", "gives the block back"), "own_view": ("effects", "for whoever has them in sight")}
+
+    def test_with_the_rest_of_the_port(self):
         import swd_port
         from port import table
-        with tempfile.TemporaryDirectory() as tmp:
-            stand_ins = Path(tmp) / "stand_ins.c"
-            stand_ins.write_text('#include "kr/kr.h"\n#include "kr/kr_overlay.h"\n#include <stdlib.h>\n'
-                                 "int kr_overlay_is_player(void) { return 0; }\nint kr_overlay_is_online(void) { return 0; }\n" + "".join(
-                f"void f_{address:08x}(kr_ctx *c) {{ (void)c; abort(); }}\n" for address, _ in table.ported(swd_port.GAME)))
-            sources = [ROOT / "tests/test_port_ground.c", stand_ins,
-                       *(p for p in sorted((ROOT / "port").glob("*.c")) if p.name != "terrain.c"),
-                       *(RUNTIME / f"kr_{part}.c" for part in
-                         ("core", "dev", "bios", "disc", "aica", "voice", "mixer", "maple", "state", "film", "picture")),
-                       *(RUNTIME.parent / "lib" / f"kr_{part}.c" for part in ("files", "backup", "mpeg"))]
-            for cc in compilers():
-                with self.subTest(cc=cc):
-                    exe = Path(tmp) / "ground"
-                    subprocess.run([cc, "-std=c11", "-O1", "-ffp-contract=off", "-fno-strict-aliasing", "-Wall", "-Wextra",
-                                    "-Werror", "-D_DEFAULT_SOURCE", "-I", INCLUDE, "-I", RUNTIME, *sources, "-lm", "-o", exe],
-                                   check=True, timeout=300)
-                    result = subprocess.run([exe], capture_output=True, text=True, timeout=60)
-                    self.assertEqual(result.returncode, 0, result.stderr)
-                    self.assertIn("gives the block back", result.stdout)
+        for cc in compilers():
+            with tempfile.TemporaryDirectory() as tmp:
+                stand_ins = Path(tmp) / "stand_ins.c"
+                stand_ins.write_text(self.WINDOW + "".join(f"void f_{address:08x}(kr_ctx *c) {{ (void)c; abort(); }}\n"
+                                                           for address, _ in table.ported(swd_port.GAME)))
+                sources = [stand_ins, *sorted((ROOT / "port").glob("*.c")), *(ROOT / f"tests/test_port_{name}.c" for name in self.TESTS),
+                           *(RUNTIME / f"kr_{part}.c" for part in
+                             ("core", "dev", "bios", "disc", "aica", "voice", "mixer", "maple", "state", "film", "picture")),
+                           *(RUNTIME.parent / "lib" / f"kr_{part}.c" for part in ("files", "backup", "mpeg"))]
+                subprocess.run([cc, "-std=c11", "-O1", "-ffp-contract=off", "-fno-strict-aliasing", "-Wall", "-Wextra", "-Werror",
+                                "-D_DEFAULT_SOURCE", "-I", INCLUDE, "-I", RUNTIME, "-c", *sources], check=True, timeout=600, cwd=tmp)
+                objects = {source.stem: Path(tmp) / f"{source.stem}.o" for source in sources}
+                for name, (own, last_words) in self.TESTS.items():
+                    with self.subTest(cc=cc, test=name):
+                        others = [path for stem, path in objects.items() if stem != own and not stem.startswith("test_port_")]
+                        exe = Path(tmp) / name
+                        subprocess.run([cc, objects[f"test_port_{name}"], *others, "-lm", "-o", exe], check=True, timeout=300)
+                        result = subprocess.run([exe], capture_output=True, text=True, timeout=60)
+                        self.assertEqual(result.returncode, 0, result.stderr)
+                        self.assertIn(last_words, result.stdout)
 
 
 if __name__ == "__main__":

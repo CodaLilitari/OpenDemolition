@@ -19,7 +19,7 @@ For a manual build, pass `--bindings play/controls.txt` or the path to your own 
 | Move through the menus | W A S D or the arrow keys | D-pad or stick |
 | Pause | Enter | Start |
 
-The window's own keys are the same everywhere: Esc quits, F10 lets go of the mouse or takes it again, F11 is full screen, F12 saves the frame, and holding Tab runs fast.
+The window's own keys are the same everywhere: Esc quits, F10 lets go of the mouse or takes it again, F11 is full screen, F12 saves the frame, and holding Tab runs fast. F8 changes between your own view and the split screen when you [play online](online.md#your-own-view), on main after v0.6.0, unless your `controls.txt` uses that key.
 
 - **Every gamepad connected plays.** It does not matter which one the system lists first, and one can be plugged in after the game has started.
 - **The mouse is held by the window** while these bindings are in use, because it steers. F10 gives the pointer back.
@@ -159,7 +159,7 @@ Check `last-run.log` in the player folder for each gamepad's assigned port, for 
 | `players = 4` | the keyboard and mouse | the first gamepad | the second | the third |
 | `players = 4` and `pads = A B C D` | the first gamepad, and the keyboard and mouse | the second gamepad | the third | the fourth |
 
-The screen is cut into four. With three players the last quarter has a picture with the game's name. The console draws such a match at 30 pictures a second and so does this. [Online](online.md#in-game-online-menu), a match for three or four is set up by its host with **PLAYERS**, and everybody sees all four views, as on one console.
+The screen is cut into four. With three players the last quarter has a picture with the game's name. The console draws such a match at 30 pictures a second and so does this. [Online](online.md#in-game-online-menu), a match for three or four is set up by its host with **PLAYERS**. There everybody sees [their own view](online.md#your-own-view) on main, after v0.6.0, and all four views before that.
 
 Builds up to v0.4.0 cannot do it: the game never asked for the fourth controller, and each picture showed one half of the screen only ([why](https://github.com/CodaLilitari/katana-recomp/blob/main/docs/maple.md#the-fourth-controller)).
 

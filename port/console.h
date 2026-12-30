@@ -22,9 +22,16 @@ void swd_blank_for_pictures(void);
 uint32_t swd_count_blanks(void);                    /* since the start */
 void swd_picture_is_drawn(kr_ctx *c);
 void swd_texture_rows(uint32_t width);
+/* The picture that is drawn aside now is another one than the game's, and it is of the whole screen (own_view.h). Its palettes are those
+ * that there are, but for so many colours. */
+void swd_picture_differs(uint32_t first, uint32_t count, uint32_t colours);
 
 /* console_sound.c */
 void swd_look_for_ended_sounds(kr_ctx *c);
+/* The loudspeakers have a sound so loud, and from there, whatever the game says of it: both 0 to 127, as in struct port. That holds until
+ * it says something again, and it does not see any of this. */
+void swd_heard_here(uint32_t port, uint32_t volume, uint32_t side);
+void swd_pitched_here(uint32_t port, uint32_t rate);            /* and with this pitch, in samples a second */
 
 /* console_pads.c, console_units.c */
 void swd_start_controllers(kr_ctx *c);

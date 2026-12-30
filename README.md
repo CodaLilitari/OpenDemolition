@@ -71,7 +71,7 @@ Select **Online** on the main menu below **Multi Player Games**. Each player nee
 1. **Player 1** shares their IPv4 address privately. On the same network, use the host's local IPv4 address. On Windows, `ipconfig` lists it under the active adapter. For different networks, see [connecting over the internet](docs/online.md#connecting-over-the-internet).
 2. **Player 1** selects **Online → Host Game**. Keep the settings as they are, then select **Host Game** to wait for Player 2.
 3. **Player 2** selects **Online → Join Game**. Type the host's IPv4 address in **Host IP**. Enter the port separately. On a controller, press A to edit digits, move left or right, change digits with up or down and press A to accept. Choose **Join Game**.
-4. The game restarts to connect. Player 1 chooses **Yes** to continue without saving, then **2 PLAYER GAMES → Battle Versus**. Each player picks a driver. Both PCs show the same split screen.
+4. The game restarts to connect. Player 1 chooses **Yes** to continue without saving, then **2 PLAYER GAMES → Battle Versus**. Each player picks a driver. In v0.6.0 both PCs show the same split screen. On main, after v0.6.0, each of you has [the whole screen](docs/online.md#your-own-view) for your own view.
 
 **Rollback** is on for both players to begin with. The game goes on without waiting for the other PC and corrects itself when the other player did something it had not expected. If the picture hesitates when you play somebody far away, the host can raise **Input Delay** to 3 or 4.
 
@@ -92,7 +92,7 @@ To start from a terminal instead, run the commands below in the installed player
 | Windows PowerShell | `.\OpenDemolition.exe --host 7845 --input-delay 2 --rollback 8` | `.\OpenDemolition.exe --join 192.168.1.23:7845 --rollback 8` |
 | Linux, macOS | `./OpenDemolition --host 7845 --input-delay 2 --rollback 8` | `./OpenDemolition --join 192.168.1.23:7845 --rollback 8` |
 
-**Once connected**, Player 1 chooses **Yes** to continue **without saving** (Left, then `J` or gamepad A). Choose **2 PLAYER GAMES → Battle Versus**, an arena and a driver. Player 2 picks their driver. Player 1 drives on the left, Player 2 on the right. Online play assigns the second controller automatically.
+**Once connected**, Player 1 chooses **Yes** to continue **without saving** (Left, then `J` or gamepad A). Choose **2 PLAYER GAMES → Battle Versus**, an arena and a driver. Player 2 picks their driver. Where the screen is split, as in v0.6.0, Player 1 drives on the left and Player 2 on the right. Online play assigns the second controller automatically.
 
 [See the split screen](docs/screenshots/online-windows.jpg) · [Connection help](docs/online.md#connection-help) · [Controls](docs/controls.md)
 
@@ -129,6 +129,7 @@ The [native build](docs/native.md) links the [game](port/), [library replacement
 - **Texture packs.** `--dump-textures` saves decoded textures as PNGs. `--textures` loads replacements by texture hash. [Prepare a local pack](docs/play.md#texture-packs) with the included tools. The [Windows test](docs/native.md#full-matches-and-platform-checks) used 1,520 replacement images. Keep the original images and your pack outside the repository.
 - **Quick saves.** F5 requests a save at the next supported menu, start prompt or match checkpoint. F9 restores `states/quick-native.state`. File saves are separate from the [in-process rollback history](docs/native.md#saves-and-online-play).
 - **Online play with rollback.** The [Online menu](#play-online) connects players directly. Each PC simulates the match locally, predicts remote inputs and replays frames when a prediction is wrong.
+- **Your own screen.** On main, after v0.6.0, everybody who plays online sees [their own view](docs/online.md#your-own-view) on the whole screen and hears what is around them. Players who share a computer keep the split screen.
 - **Three and four players** can share [one screen](docs/controls.md#three-and-four-players), with a controller for each, or play [online](docs/online.md#in-game-online-menu).
 - **Testing.** A [full Droid Hunt](docs/saves.md#saving-after-a-match) on Windows saved the result and loaded it after restarting. [More play testing](docs/play.md#not-there-yet) is welcome.
 

@@ -166,6 +166,20 @@ PORT(8c0d58c8) {
     p->side = c->r[5] > 127 ? 127 : c->r[5];
     if (p->is_open) kr_voice_side(p->voice, p->side >> 2);
 }
+void swd_heard_here(uint32_t port, uint32_t volume, uint32_t side) {
+    const struct port *p = VIEW(struct port, port);
+    if (!p->is_open) return;
+    set_level(p->voice, loud_of(volume));
+    kr_voice_side(p->voice, side >> 2);
+}
+void swd_pitched_here(uint32_t port, uint32_t rate) {
+    const struct port *p = VIEW(struct port, port);
+    if (!p->is_open || rate > HIGHEST_RATE) return;
+    int octave;
+    unsigned fraction;
+    kr_voice_pitch_of(rate, &octave, &fraction);
+    kr_voice_pitch_heard(p->voice, octave, fraction);
+}
 
 /* 0x8C0D5BC0: returns whether it plays. If not, its voice is free again. */
 PORT(8c0d5bc0) {

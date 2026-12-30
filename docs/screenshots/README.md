@@ -50,6 +50,7 @@ The gameplay pictures on the [README](../../README.md) are frames drawn by OpenD
 | [yavin4-wide.jpg](yavin4-wide.jpg) | Yavin 4 in 16:9 | `yavin4` | 3,321 |
 | [four-players-wide.jpg](four-players-wide.jpg) | The four players in 16:9 | `four-players` | 3,622 |
 | [online-windows.jpg](online-windows.jpg) | The same battle played online: the host's window on Windows, player two in the other window | `check-online2.bat` | 3,872 |
+| [online-own-views.jpg](online-own-views.jpg) | One battle on Cloud City played online: what each of the four players sees on their own screen | `four7` | 4,600 |
 
 ## How they were made
 
@@ -64,6 +65,8 @@ On 15 December 2026, with [`tools/screenshots.py`](../../tools/screenshots.py):
 **The two-player picture** was made the same way the same day, from a script of its own (`TWO_PLAYERS` in the tool): a second controller in port B, 2 PLAYER GAMES, Battle Versus on Tatooine and a contestant each, then player two flies, steers and fires while player one waits. It needs Katana 2af2a47, whose controller model answers on ports B to D; the build was the one above with that controller model linked in. The same route was also played as live input, the keyboard for player one and an SDL gamepad for player two ([controls.md](../controls.md#two-players)), and all 31 frames saved from the two runs, this one among them, were the same byte for byte.
 
 **Tatooine, the four players and the three in 16:9** were made the same way on 29 December 2026, with the [native player](../native.md) as it is since [widescreen](../play.md#widescreen), GCC 13.3, SDL 3.4.22 and the same driver. The script of the four players is one of [`tools/port_runs.py`](../../tools/port_runs.py), `together(4, arena=1, seed=640)`: four controllers, MULTI PLAYER GAMES, Hoth, and a contestant for each. Four views come in two halves, the lower one with the second of two render requests, so the picture has to be one with an even number. The wide ones are 854 × 480.
+
+**[One match on four computers](online-own-views.jpg)** is four windows of the native player on one computer, on 30 December 2026: `--aspect 16:9` and `--scale 2`, GCC 13.3, SDL 3.4.22 and the same driver, over a line made 40 to 50 ms long each way (`KR_NET_LAG=40:10`), with rollback. The script is `four7` of [`tools/port_runs.py`](../../tools/port_runs.py), four players on Cloud City. Each window saved what it drew for render request 4,600, player one's is at the top left and player two's beside it, and Pillow put them together at half their size. All four had the same game in all 5,200 frames.
 
 **The online picture** is the frame the host's window drew for render request 3,872 in the fifteenth Windows build's online check (`check-online2.bat`, [online.md](../online.md#what-has-been-checked)) on 15 December 2026: OpenDemolition aa62ebb with Katana d92069d, MinGW, SDL 3.4.22, OpenGL 3.3 on an NVIDIA RTX 5070 Ti (driver 621.47), `--scale 1`. Two play builds on one PC played the two-player route against each other over UDP on 127.0.0.1, player two's controls played back in the second window; the guest's window drew the same frame, byte for byte. Saved as JPEG at quality 88 with full colour resolution, by Pillow, from the host's PPM.
 

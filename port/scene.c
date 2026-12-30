@@ -9,6 +9,7 @@
  */
 #include "swd_port.h"
 #include "objects.h"
+#include "own_view.h"
 #include "terrain.h"
 
 #include <math.h>
@@ -303,7 +304,8 @@ static void draw_far(kr_ctx *c, uint32_t object, matrix *m) {
 }
 PORT(8c0748a0) { draw_far(c, c->r[4], EDIT(matrix, c->r[5])); }
 
-/* 0x8C0749E0: one that hangs on nothing */
+/* 0x8C0749E0: one that hangs on nothing. A match for one keeps the better models for half as far again (DETAIL in game.c). */
+#define MORE_WITH_ONE 1.5f
 static void draw_object(kr_ctx *c, uint32_t object) {
     ENTER(0x8c0749e0u);
     FRAME(160);
@@ -318,7 +320,7 @@ static void draw_object(kr_ctx *c, uint32_t object) {
     } else {
         swd_light_always(c, 64, 64, 64);
     }
-    if (o->far_from != 0.0f && m.m[14] > o->far_from) {
+    if (o->far_from != 0.0f && m.m[14] > o->far_from * (swd_is_own_view() ? MORE_WITH_ONE : 1.0f)) {
         draw_far(c, object, &m);
     } else {
         matrix facing, *own = &m;                   /* what hangs on it does not turn with it, unless it only turns upright */

@@ -7,6 +7,7 @@
 #include "effects.h"
 #include "disc.h"
 #include "match.h"
+#include "own_view.h"
 #include "sound.h"
 #include "terrain.h"
 #include "text.h"
@@ -403,6 +404,7 @@ struct shown_note {                                 /* a message (text.h) with m
 _Static_assert(sizeof(struct shown_note) == 256, "a note");
 #define SHOWN_NOTE(player) (0x8C21B484u + 256u * (uint32_t)(player))
 enum { SOUND_TYPES = 18, SOUND_MATTERS = 19 };
+enum { NOTE_AT_THE_TOP = 32 };
 
 /* 0x8C07FBC0: one that matters less than what is shown is not. */
 void swd_note(kr_ctx *c, uint32_t vehicle, uint32_t which, uint32_t argument) {
@@ -426,7 +428,7 @@ void swd_note(kr_ctx *c, uint32_t vehicle, uint32_t which, uint32_t argument) {
     n->flags = t->rank ? CENTRED | NO_FADING | 4 : CENTRED | NO_FADING;
     n->which = (uint8_t)which;
     n->x = (int16_t)(*VIEW(int32_t, SCREEN) / 2);
-    n->y = several ? 144 : 32;
+    n->y = several ? 144 : NOTE_AT_THE_TOP;
     if (!n->sound) n->sound = (uint8_t)swd_keep_sound(c);
 }
 PORT(8c07fbc0) { swd_note(c, c->r[4], c->r[5], c->r[6]); }
@@ -470,11 +472,13 @@ void swd_show_note(kr_ctx *c, uint32_t player, int32_t time) {
         struct font *f = EDIT(struct font, font);
         f->set_red = f->set_green = f->set_blue = (uint8_t)(128 - 2 * late);
     }
-    if (swd_margin()) n->x = (int16_t)(*VIEW(int32_t, SCREEN) / 2);     /* It was counted out for the console's picture. */
+    if (swd_margin() || swd_is_own_view()) n->x = (int16_t)(*VIEW(int32_t, SCREEN) / 2);        /* It was counted out for the console's */
+    if (swd_is_own_view()) n->y = NOTE_AT_THE_TOP;                      /* picture, and with several views it is lower. */
     swd_show_message(c, at, font, time);
     int32_t letter = n->typed / 4;
     if (!n->sound || !(n->typed & 8) || letter >= n->length || n->text[letter] == ' ') return;
     ON_STACK(4) swd_play_on(c, n->sound, *VIEW(uint32_t, SOUNDS), n->flags & 4 ? SOUND_MATTERS : SOUND_TYPES, 32, 0);
+    swd_only_for(n->sound, player);
 }
 PORT(8c07fd60) { swd_show_note(c, c->r[4], (int32_t)c->r[6]); }
 

@@ -277,6 +277,34 @@ void swd_camera_jumps(kr_ctx *c, uint32_t camera) {
     k->is.angles.x += k->down;
     swd_put_in_place(c, camera);
 }
+
+/* With several views it stands farther away, and with some of them lower. All of them follow in the same way, a quarter of what is left
+ * with every tick, so it is behind its vehicle in the same direction. */
+static float steep(kr_ctx *c, const vector *from, const vector *to) {
+    float dx = to->x - from->x, dz = to->z - from->z;
+    return (float)swd_angle(c, from->y - to->y, sqrtf(dx * dx + dz * dz));
+}
+void swd_camera_for_one(kr_ctx *c, uint32_t camera) {
+    struct camera *k = EDIT(struct camera, camera);
+    if (k->is.flags & (IN_FLIGHT | FLIES_BY | GOES_ROUND)) return;
+    const matrix *there = VIEW(matrix, swd_in_world(c, k->vehicle));
+    vector to = *PLACE_IN(there), *place = &k->is.place;
+    float away = k->away, up = k->up, aside = k->aside, reach = k->reach, down = k->down, looks_down = steep(c, place, &to);
+    swd_camera_follows(c, camera);                  /* VIEW_COUNT is 0 */
+    k->aside = aside;
+    k->reach = reach;
+    float nearer = k->away / away;
+    place->x = to.x + (place->x - to.x) * nearer;
+    place->z = to.z + (place->z - to.z) * nearer;
+    if (k->is.flags & TURNS_WITH_IT) place->y = to.y + (place->y - to.y) * nearer;
+    else place->y += kr_turn_sine((uint32_t)whole(k->up)) * k->away - kr_turn_sine((uint32_t)whole(up)) * away;
+    if (k->is.flags & OVER_GROUND && swd_height_at(c, to.x, to.z) > to.y) {
+        float height = swd_height_at(c, place->x, place->z) - 0.5f;
+        if (!(height > place->y)) place->y = height;
+    }
+    k->is.angles.x += steep(c, place, &to) - looks_down + k->down - down;
+    swd_put_in_place(c, camera);
+}
 PORT(8c08c440) { swd_set_view(c, c->r[4]); }
 PORT(8c08c500) { swd_camera_follows(c, c->r[4]); }
 PORT(8c08c5a0) { c->r[0] = swd_make_camera(c, c->r[4], (int32_t)c->r[5]); }

@@ -4,11 +4,11 @@
 
 **Use the same version on every computer.** The game, the program and the port's revision are compared before a match starts, and v0.6.0 plays with v0.6.0 only. It does not matter which system it runs on, or whether it was downloaded or built. Earlier test results below describe the versions named in those tests.
 
-Two to four players see the same split screen. Each computer runs the game from its own US V1.001 image and sends controller input to the others. OpenDemolition supports direct connections from v0.3.0 on. There is no public room browser.
+Two to four players share a match, each on their own computer. On main, after v0.6.0, everybody has [the whole screen for their own view](#your-own-view). In v0.6.0 and before, all of them see the same split screen. Each computer runs the game from its own US V1.001 image and sends controller input to the others. OpenDemolition supports direct connections from v0.3.0 on. There is no public room browser.
 
 ![The Windows host's split screen on Tatooine, with Boba Fett on the right](screenshots/online-windows.jpg)
 
-*The guest drew the same frame as the host in this [Windows test](screenshots/README.md).*
+*The split screen up to v0.6.0. The guest drew the same frame as the host in this [Windows test](screenshots/README.md).*
 
 ## In-game Online menu
 
@@ -42,6 +42,19 @@ The [game-specific menu hooks](../native/swd_online.c) use the disc's own label 
 
 **Rollback.** Both pages start with **Rollback** on and two frames of input delay. [Rollback](#rollback) predicts remote inputs and corrects them once they arrive. Each player can turn it off. If the picture hesitates, the host can try three or four frames of input delay.
 
+## Your own view
+
+*On main, after v0.6.0.* Whoever plays online has a screen of their own, so it shows [their own view](../port/own_view.h), as in a match for one. The camera is as near as there, you hear what is around your own vehicle, and the picture flashes when something bursts beside you.
+
+![One match on four computers: what each of the four players sees](screenshots/online-own-views.jpg)
+
+**F8** shows the split screen with the views of all, and F8 again goes back. It only changes your own window, like [the picture's shape](play.md#widescreen).
+
+- **When you are out** and others go on, you see your wreck for nine seconds and then the views of all.
+- **Players who share a computer** keep the split screen, and so does the [recompiled game](play.md#the-recompiled-game), online too.
+- **It is still one game.** On every computer it goes on drawing the split screen and never finds out what your window shows instead. Your view is drawn beside that and [undone](https://github.com/CodaLilitari/katana-recomp/blob/native/docs/state.md#aside), so it can neither put the players out of step nor tell the others where you look. **Split** on the page for a pause only changes what F8 shows.
+- **Three or four players** get 30 pictures a second, as on the console.
+
 ## Playing
 
 The following terminal commands are an alternative to the in-game menus. Skip them if you chose **Host Game** or **Join Game** above.
@@ -55,7 +68,7 @@ The following terminal commands are an alternative to the in-game menus. Skip th
 | Windows PowerShell | `.\OpenDemolition.exe --host 7845 --input-delay 2 --rollback 8` | `.\OpenDemolition.exe --join 192.168.1.23:7845 --rollback 8` |
 | Linux | `./OpenDemolition --host 7845 --input-delay 2 --rollback 8` | `./OpenDemolition --join 192.168.1.23:7845 --rollback 8` |
 
-**Start a battle.** Player 1 selects **Yes** to continue without saving (Left, then `J`, Space or gamepad A). Choose **2 PLAYER GAMES → Battle Versus**, an arena and a driver. Player 2 picks the second driver. Play on the left as Player 1 and the right as Player 2.
+**Start a battle.** Player 1 selects **Yes** to continue without saving (Left, then `J`, Space or gamepad A). Choose **2 PLAYER GAMES → Battle Versus**, an arena and a driver. Player 2 picks the second driver. Where the screen is split, Player 1 is on the left and Player 2 on the right.
 
 ## Connecting over the internet
 
@@ -210,7 +223,7 @@ Both PCs now guess a little rather than one a lot, so a guess that was wrong cos
 ## Not yet
 
 - **A match between two PCs**, over the internet: the next check, with Andrei.
-- **Each player's view full screen** instead of the split screen, which is the game's own drawing.
+- **More than 30 pictures a second** with three or four players.
 - **A relay and a lobby**, so that nobody needs an address or a forwarded port. OpenMKGold has [a server for both](https://github.com/CodaLilitari/OpenMKGold/blob/main/tools/lobby_server.py), and Katana the player's side of the relay (`--relay`, `--room`). This game has not been played through it.
 - **An input delay that suits itself to the line.** Today the host picks it, and two frames suit most lines.
 - **A stricter build check.** Joining compares a digest of the recompiled code's addresses; two builds of the same code with different native tables or a different Katana pass it, and differences show up only as fingerprints out of step.

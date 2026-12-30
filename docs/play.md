@@ -127,7 +127,7 @@ The default data folder is `%LOCALAPPDATA%\OpenDemolition` on Windows or `$XDG_D
 
 Choose **Widescreen** under **Picture** in the start window (since v0.6.0). In a match you see more of the arena at the left and at the right, as if the console's picture went on there. Nothing is stretched or cut off at the top. The picture takes the shape of your window or screen, up to four times as wide as high, and follows when you change that. What lies over the arena, the radar and the weapon, moves out with the edges as far as on a 16:9 screen, so that it stays in sight on a wider one.
 
-With two to four players on one screen each view gets wider. Online each player chooses their own: a match is the same with 4:3 on one PC and 16:9 on the other. F5 and F9 work across both, too.
+With two to four players on one screen each view gets wider. Online each player chooses their own, for [their own view](online.md#your-own-view) on main after v0.6.0: a match is the same with 4:3 on one PC and 16:9 on the other. F5 and F9 work across both, too.
 
 | [![Yavin 4 in 16:9](screenshots/yavin4-wide.jpg)](screenshots/yavin4-wide.jpg) | [![Four players on Hoth in 16:9](screenshots/four-players-wide.jpg)](screenshots/four-players-wide.jpg) |
 | --- | --- |
@@ -322,7 +322,7 @@ With `--bindings play/controls.txt`:
 | Choose a target, look behind | Mouse wheel (or F), R | B, Y |
 | Menus | W A S D, Space to accept, Enter for Start | D-pad, A, Start |
 
-Esc quits, F10 lets go of the mouse, F11 is full screen, F12 saves the frame and Tab held runs fast. [controls.md](controls.md) has the whole layout, what the game does with each control and the measurements behind the mouse's steering. Every gamepad connected plays, and the window holds the mouse while the game runs.
+Esc quits, F8 changes between your own view and the split screen online, F10 lets go of the mouse, F11 is full screen, F12 saves the frame and Tab held runs fast. [controls.md](controls.md) has the whole layout, what the game does with each control and the measurements behind the mouse's steering. Every gamepad connected plays, and the window holds the mouse while the game runs.
 
 **Checked on 15 December 2026, on Linux.** The play build on the native file library (`SWD_INSTANT_FILES=1`, the baseline's seed) was run twice to frame 4,420 without a display:
 

@@ -11,7 +11,9 @@
  * and the highest is how fast it goes by. */
 void swd_flash(kr_ctx *c, uint32_t place, uint32_t how);
 void swd_light_up(kr_ctx *c, uint32_t how);         /* wherever one looks */
-void swd_light_up_once(kr_ctx *c, uint32_t how);    /* the same, if only one player looks on */
+void swd_light_up_once(kr_ctx *c, uint32_t vehicle, uint32_t how);              /* the same, for the one who drives this */
+void swd_flash_alone(uint32_t player);              /* what of all that a view of one's own has now (own_view.h) */
+void swd_no_flashes(void);                          /* before a match */
 
 /* The methods of an object that is there until its movement ends: by itself, or in the list of what is drawn after
  * everything else */

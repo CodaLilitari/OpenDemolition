@@ -5,9 +5,14 @@
 #include "swd_port.h"
 #include "effects.h"
 #include "match.h"
+#include "sound.h"
 #include "terrain.h"
 #include "vehicles.h"
 
+#include "kr/kr_state.h"
+
+#include <math.h>
+#include <string.h>
 
 /* ---- flashes --------------------------------------------------------------------------------------------------------- */
 
@@ -42,11 +47,53 @@ PORT(8c08ec40) {
     c->r[0] = (uint32_t)-1;
 }
 
+/* With several views the game does without them, as one player's would light up all. Whoever plays with others online has a view of his
+ * own (own_view.h), so what there would be is kept here for that. It is not in the game's memory, but goes back with the game. */
+enum { FLASHES_KEPT = 8 };
+struct kept_flash { uint32_t how, from; float time; uint8_t seen_by; };         /* from which frame on, and a bit for each player */
+static struct { struct kept_flash of[FLASHES_KEPT]; uint32_t next; } kept;
+__attribute__((constructor)) static void goes_back(void) {
+    kr_state_block("swd-flashes-alone", &kept, sizeof kept, KR_STATE_HOST | KR_STATE_REWIND_ONLY);
+}
+void swd_no_flashes(void) { memset(&kept, 0, sizeof kept); }
+
+/* Who has it in sight now, as swd_visible would say if he was alone */
+static uint32_t who_sees(const vector *p) {
+    uint32_t who = 0;
+    for (uint32_t i = 0; i < 4; i++) {
+        const float *m = VIEW(matrix, VIEW_MATRICES + 64u * i)->m;
+        float x = m[0] * p->x + m[4] * p->y + m[8] * p->z + m[12], y = m[1] * p->x + m[5] * p->y + m[9] * p->z + m[13],
+              z = m[2] * p->x + m[6] * p->y + m[10] * p->z + m[14];
+        if (*VIEW(uint32_t, PLAYERS + 4u * i) && fabsf(x) < z * (320.0f * FAR_AWAY) && -y < z * (240.0f * FAR_AWAY)) who |= 1u << i;
+    }
+    return who;
+}
+static void keep_flash(uint32_t seen_by, uint32_t how, float time) {
+    if (seen_by) kept.of[kept.next++ % FLASHES_KEPT] = (struct kept_flash){how, *VIEW(uint32_t, FRAMES) + 1u, time, (uint8_t)seen_by};
+}
+void swd_flash_alone(uint32_t player) {
+    uint32_t light = 0;
+    for (const struct kept_flash *f = kept.of; f < kept.of + FLASHES_KEPT; f++) {
+        int32_t ticks = (int32_t)(*VIEW(uint32_t, FRAMES) - f->from);
+        float time = f->time + (float)(f->how >> 24) * (float)ticks;
+        if (!(f->seen_by >> player & 1u) || ticks < 0 || time >= 256.0f) continue;
+        int32_t from_middle = whole(time - 128.0f), bright = 128 - (from_middle < 0 ? -from_middle : from_middle);
+        for (unsigned part = 0; part < 24; part += 8) {
+            uint32_t much = (light >> part & 255u) + (uint32_t)bright * (f->how >> part & 255u) / 128u;
+            light = (light & ~(255u << part)) | (much < 255 ? much : 255u) << part;
+        }
+    }
+    *EDIT(uint32_t, ADDED_LIGHT) = light;
+}
+
 /* 0x8C08ED80 */
 void swd_light_up(kr_ctx *c, uint32_t how) {
     ENTER(0x8c08ed80u);
     FRAME(12);
-    if (*VIEW(uint32_t, VIEW_COUNT)) return;
+    if (*VIEW(uint32_t, VIEW_COUNT)) {
+        keep_flash(15u, how, 128.0f);
+        return;
+    }
     uint32_t object = swd_make_empty(c, sizeof(struct object));
     struct flash *f = EDIT(struct flash, object);
     f->flags = IS_TOLD | GONE;
@@ -64,15 +111,20 @@ void swd_flash(kr_ctx *c, uint32_t place, uint32_t how) {
     ENTER(0x8c08ee40u);
     FRAME(8);
     float size = UNSET(4, 0.0f);
-    if (!*VIEW(uint32_t, VIEW_COUNT) && swd_visible(c, VIEW(vector, place), size)) swd_light_up(c, how);
+    if (*VIEW(uint32_t, VIEW_COUNT)) keep_flash(who_sees(VIEW(vector, place)), how, 128.0f);
+    else if (swd_visible(c, VIEW(vector, place), size)) swd_light_up(c, how);
 }
 PORT(8c08ee40) { swd_flash(c, c->r[4], c->r[5]); }
 
 /* 0x8C08EDE0: this one also when its place cannot be seen */
-void swd_light_up_once(kr_ctx *c, uint32_t how) {
+void swd_light_up_once(kr_ctx *c, uint32_t vehicle, uint32_t how) {
     ENTER(0x8c08ede0u);
     FRAME(12);
-    if (*VIEW(uint32_t, VIEW_COUNT)) return;
+    if (*VIEW(uint32_t, VIEW_COUNT)) {
+        int32_t number = vehicle ? VIEW(struct object, vehicle)->number : 0;
+        keep_flash(number < 0 ? 1u << ~number : 15u, how, 0.0f);
+        return;
+    }
     uint32_t object = swd_make_empty(c, sizeof(struct object));
     struct flash *f = EDIT(struct flash, object);
     f->flags = IS_TOLD | GONE;
@@ -81,7 +133,7 @@ void swd_light_up_once(kr_ctx *c, uint32_t how) {
     f->method = 0x8C08EC40u;
     swd_enter_lists(c, object);
 }
-PORT(8c08ede0) { swd_light_up_once(c, c->r[4]); }
+PORT(8c08ede0) { swd_light_up_once(c, 0, c->r[4]); }
 
 /* ---- pieces that move once ------------------------------------------------------------------------------------------------- */
 
