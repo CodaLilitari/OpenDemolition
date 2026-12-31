@@ -71,6 +71,9 @@ On one screen: choose Controls in {setup} and say who plays under Players here: 
 one of you with the keyboard or everybody with a gamepad. Then start the game again.
 Over a network: choose Online in the main menu. One player hosts, up to three join, and everybody needs
 OpenDemolition {version} and the same of the two games.
+Whoever hosts sees the address for the others until all are there. If they are not on your own network,
+choose Ask the router on that page. It lets them in while you play. Then copy the address and send it.
+Whoever joins can paste it with Ctrl+V.
 Everybody sees their own view then. F8 shows the views of all, and F8 again goes back.
 How to connect: https://github.com/CodaLilitari/OpenDemolition#play-online
 

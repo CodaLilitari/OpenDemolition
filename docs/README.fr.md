@@ -38,11 +38,12 @@ Ensuite, **OpenDemolition** lance directement le jeu. Pour revenir à cette fen�
 
 Tous les joueurs doivent avoir la même version et le même des deux jeux. La v0.7.0 ne joue qu’avec la v0.7.0. À trois ou quatre, réglez **PLAYERS** dans **Host Game**, puis sélectionnez **MULTI PLAYER GAMES** une fois tout le monde connecté. Les [essais en écran partagé](online.md#in-game-online-menu) ont eu lieu sur une même machine. Le jeu entre deux PC reste à confirmer.
 
-Le joueur 1 (l’hôte) communique en privé son IPv4 locale si vous êtes sur le même réseau ou son IPv4 publique si vous jouez par Internet. Dans ce dernier cas, l’hôte devra peut-être rediriger le port UDP `7845` du routeur vers son PC. `127.0.0.1` désigne votre propre ordinateur.
+Le jeu donne au joueur 1 (l’hôte) l’adresse à communiquer en privé aux autres. Si vous jouez par Internet, son routeur doit les laisser entrer. Le jeu peut le lui demander.
 
 1. Dans le menu principal, les deux joueurs choisissent [**Online**](screenshots/online-main.png), juste sous **Multi Player Games**.
-2. **Le joueur 1** choisit [**Host Game**](screenshots/online-host.png), laisse les réglages tels quels, puis valide avec **Host Game**. Le jeu redémarre. L’écran peut rester noir jusqu’à la connexion du joueur 2.
-3. **Le joueur 2** choisit [**Join Game**](screenshots/online-join.png), saisit uniquement l’adresse IPv4 de l’hôte dans **Host IP** et `7845` dans **Port**, puis valide avec **Join Game**.
+2. **Le joueur 1** choisit [**Host Game**](screenshots/online-host.png), laisse les réglages tels quels, puis valide avec **Host Game**. Le jeu redémarre et affiche [une page d’attente](screenshots/online-waiting.png) jusqu’à la connexion du joueur 2.
+3. **Le joueur 1** envoie l’adresse au joueur 2. Sur le même réseau, c’est celle du haut. Pour jouer par Internet, choisissez **Ask the router** : le routeur laisse entrer les autres tant que vous jouez. **Copy the address** copie ensuite l’adresse à envoyer. Si le routeur refuse, activez **UPnP** dans ses réglages ou redirigez vous-même le port UDP `7845` vers votre PC. [Plus de détails en anglais](online.md#connecting-over-the-internet)
+4. **Le joueur 2** choisit [**Join Game**](screenshots/online-join.png), colle l’adresse avec **Ctrl+V** ou la saisit, puis valide avec **Join Game**.
 
 **Rollback** est activé d’office pour les deux joueurs. Le jeu continue sans attendre l’autre PC et se corrige quand l’autre joueur fait quelque chose d’inattendu. Si l’image hésite avec un joueur éloigné, l’hôte peut passer **Input Delay** à 3 ou 4.
 

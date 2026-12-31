@@ -12,7 +12,7 @@ Two to four players share a match, each on their own computer. Everybody has [th
 
 ## In-game Online menu
 
-Select **Online** below **Multi Player Games**. The host shares their IPv4 address and port privately. Use the local address on the same network, or see [how to connect over the internet](#connecting-over-the-internet).
+Select **Online** below **Multi Player Games**. One player hosts, and gives the others the address that they join at. [A page](#until-everybody-is-there) has it, for friends on the same network and for those [over the internet](#connecting-over-the-internet).
 
 **Missing Online?** [Update](play.md#updates) both players. For a manual install, open the new **Setup.pyw**, pick a new, empty **Player folder** and run **Set up & play**. Selecting your old folder reuses the existing game. Keep your old player and [VMU saves](play.md#reopen-setup).
 
@@ -20,13 +20,16 @@ Select **Online** below **Multi Player Games**. The host shares their IPv4 addre
 | --- | --- |
 | ![Online selected in the game](screenshots/online-main.png) | ![Host Game, Join Game and Back](screenshots/online-menu.png) |
 | **Player 1 starts the host** | **Player 2 enters the host address** |
-| ![Port 7845, an input delay of two, rollback on and Host Game selected](screenshots/online-host.png) | ![Join Game with Host IP, Port and Rollback](screenshots/online-join.png) |
+| ![Two players, port 7845, an input delay of two, rollback on and Host Game selected](screenshots/online-host.png) | ![Join Game with Host IP, Port and Rollback](screenshots/online-join.png) |
+| **Player 1 waits, and has the address** | **The router lets friends elsewhere in** |
+| ![Waiting for player 2, with 192.168.1.23 and port 7845 for friends on the same network and a button to ask the router](screenshots/online-waiting.png) | ![The router lets them in while you play. The address is hidden, with buttons to copy and to show it](screenshots/online-open.png) |
 
-1. **Player 1** picks **Host Game**. Use the defaults for a first match. Select **Host Game** again and wait. The game restarts while it connects, and the screen may stay dark until the second player joins.
-2. **Player 2** picks **Join Game**. Enter the host's actual IPv4 address in **Host IP**. The screenshot uses `192.168.1.23` as an example. Enter `7845` in **Port** unless the host chose another number. Choose **Join Game**.
-3. On the fresh start, Player 1 chooses **Yes** to continue without saving, then **2 PLAYER GAMES → Battle Versus**. Choose the arena and drivers. When prompted, press **A** or `J` to start.
+1. **Player 1** picks **Host Game**. Use the defaults for a first match. Select **Host Game** again. The game restarts and shows [the address for the others](#until-everybody-is-there) until they have come.
+2. **Player 1** gives Player 2 the address on it, privately. On the same network it is the upper one. For a friend elsewhere choose **Ask the router** first, then **Copy the address**, and send that.
+3. **Player 2** picks **Join Game** and pastes the address with Ctrl+V. Or type it, in **Host IP**, and the number behind the colon in **Port**. The screenshot uses `192.168.1.23` as an example. Choose **Join Game**.
+4. On the fresh start, Player 1 chooses **Yes** to continue without saving, then **2 PLAYER GAMES → Battle Versus**. Choose the arena and drivers. When prompted, press **A** or `J` to start.
 
-Use the mouse, or arrows to move and Enter to confirm. Highlight a number to type a replacement. Backspace removes a digit. Delete clears the field. On a controller, press A to edit a field, use Left/Right to choose a digit and Up/Down to adjust it. A accepts and B cancels. Esc backs out of a menu or cancels a pending connection.
+Use the mouse, or arrows to move and Enter to confirm. Highlight a number to type a replacement. Backspace removes a digit. Delete clears the field. On a controller, press A to edit a field, use Left/Right to choose a digit and Up/Down to adjust it. A accepts and B cancels. Esc backs out of a menu, and out of the page where you wait.
 
 ![A local two-player session started from the Online menu on two Linux players](screenshots/online-match.png)
 
@@ -41,6 +44,16 @@ The [game-specific menu hooks](../native/swd_online.c) use the disc's own label 
 **Different versions.** If you see a message about another build, compare your versions, which the start window shows, and [update](play.md#updates). Since v0.6.0 there are [two games](play.md#the-recompiled-game) in the start window, the native port and the recompiled one, and everybody has to play the same one. If you built the player yourself, check which player folder Setup is launching. The [native player](native.md#saves-and-online-play) has its own network identity.
 
 **Rollback.** Both pages start with **Rollback** on and two frames of input delay. [Rollback](#rollback) predicts remote inputs and corrects them once they arrive. Each player can turn it off. If the picture hesitates, the host can try three or four frames of input delay.
+
+### Until everybody is there
+
+*Since v0.8.0.* Before, the window stayed dark until the last player had joined, and Esc ended the game.
+
+- **Whoever hosts** sees who is missing, the address for friends on the same network, and a button that [has the router let in](#connecting-over-the-internet) those elsewhere.
+- **Whoever joins** sees whether the host has answered. If nobody has for eight seconds, the page says what may be wrong. It goes on asking all the same, so you may be there before the host.
+- **Your address stays hidden** until you choose **Show it**, and so does the one you have typed. It leads to somebody's home, and some play with others looking on. **Copy the address** works without showing it.
+- **Esc or Back to the game** leads back into the game, where the Online menu still has what you entered. Closing the window ends the game.
+- Keys, the mouse and a gamepad all work there.
 
 ## Your own view
 
@@ -71,17 +84,33 @@ The following terminal commands are an alternative to the in-game menus. Skip th
 
 ## Connecting over the internet
 
-Use the host's public IPv4 address when connecting from another network. The guest must be able to reach UDP port `7845` on the host. If you manage the host's router, you may need to forward that UDP port to the host PC's local IPv4 address and allow the game through its firewall. If your provider shares a public address across customers, forwarding on your router alone may be insufficient. Two PCs on the same home network can use the host's local address without router forwarding.
+Only the host needs this, and nobody does on a network of their own. A router lets nobody in whom nobody has asked for, so somebody has to tell it that friends may come in on UDP port `7845`.
+
+**Ask the router** (*since v0.8.0*) on the [page where the host waits](#until-everybody-is-there) does that. The game asks the router to let that one port through to your PC, for an hour at a time, and has it closed again when you stop playing or leave the page. Nothing is asked before you choose it. From a terminal it is `--open-port` behind `--host 7845`. Katana's page says [exactly what is asked](https://github.com/CodaLilitari/katana-recomp/blob/native/docs/online.md#the-router).
+
+It does not work with every router and every provider. This is what the page can say, and what helps then:
+
+| The page says | What to do |
+| --- | --- |
+| The router says no, or does not answer | Look in the router's settings for **UPnP**, turn it on and choose **Ask again**. Some people keep it off on purpose, since any program in the house can use it. Then forward UDP port 7845 to your PC in the router's settings yourself. The address for that is the upper one on the page. |
+| There is another router behind it | Most likely your provider shares one address among many customers, or you have two routers in a row. A friend can host instead. |
+| It lets them in, but nobody gets in | If Windows asks whether the game may use the network, say yes. If you have said no before, look for OpenDemolition under *Allow an app through Windows Firewall*. |
+| The port is another number than 7845 | Somebody else in the house has that one. Friends have to use the number that the page shows. It is in the address that you copy. |
+
+The game speaks with your router and your friends only. There is no server of ours in between, so nothing can tell you beforehand whether a friend will get in. If none of this helps, it takes [a relay](#not-yet), which nobody runs yet.
 
 ## Connection help
 
 - **Command or file missing?** Look for `OpenDemolition.exe` on Windows or `OpenDemolition` on Linux alongside `disc.txt` and `controls.txt`. The folder containing `Setup.pyw` holds the installer. A fresh setup normally puts the player in `%LOCALAPPDATA%\OpenDemolition\player` or `~/.local/share/OpenDemolition/player`. Check **Player folder** again after an update.
-- **Waiting for the other player?** Run the host first. Check the address and port. `127.0.0.1` always points back to your own machine. Some guest Wi-Fi networks prevent devices from talking to each other.
+- **Waiting for the other player?** Check the address and port. `127.0.0.1` always points back to your own machine. Some guest Wi-Fi networks prevent devices from talking to each other. Over the internet the host's router [has to let you in](#connecting-over-the-internet).
+- **"Cannot use UDP port 7845"?** Another program has that port, maybe the same game a second time. Close it, or choose another number under **Port**.
 - **Missing 2 PLAYER GAMES?** Start the session on both PCs using Online or the network commands. Online play connects the second controller automatically. The [two-player edits in controls.txt](controls.md#two-players) are for two people sharing a PC.
 - **The picture hesitates, or the sound breaks off?** The host can raise **Input Delay** to 3, then to 4. It helps most when the other player is far away or a PC is on the slow side. [Is your PC quick enough?](#what-has-been-tested) is a check for one PC.
 - **Out of step?** Confirm that the releases, disc revisions and game options match, then restart both players. Leave saved states and VMU files in place. The game starts a fresh session online.
 
 ## What has been tested
+
+**The page where one waits, and the router (31 December 2026).** Two players went from the game's title to a common match with real keys, on a virtual display: the host chose **Ask the router** and **Copy the address**, the guest pasted it with Ctrl+V and joined, and both had the same game at every frame. With the Windows program under Wine as the host it was the same. The router was one that a test plays: [Katana's page](https://github.com/CodaLilitari/katana-recomp/blob/native/docs/online.md#checks) has the 29 tests with routers that work, refuse, are silent or mean harm. **No real router has been asked yet,** and nobody has used the page by hand.
 
 Two Linux players used the in-game Host Game and Join Game options on an isolated loopback network. Both restarted, agreed on four frames of input delay and reached the same [split-screen battle](screenshots/online-match.png). All 5,287 common state records matched. The [menu tests](../tests/test_online_menu.py) also cover controller editing, invalid addresses, back navigation and offline-only sessions.
 
@@ -222,6 +251,6 @@ Both PCs now guess a little rather than one a lot, so a guess that was wrong cos
 ## Not yet
 
 - **A match between two PCs**, over the internet: the next check, with Andrei.
-- **A relay and a lobby**, so that nobody needs an address or a forwarded port. OpenMKGold has [a server for both](https://github.com/CodaLilitari/OpenMKGold/blob/main/tools/lobby_server.py), and Katana the player's side of the relay (`--relay`, `--room`). This game has not been played through it.
+- **A relay and a lobby**, for those whose [router](#connecting-over-the-internet) cannot let anybody in, and so that nobody needs an address. OpenMKGold has [a server for both](https://github.com/CodaLilitari/OpenMKGold/blob/main/tools/lobby_server.py), and Katana the player's side of the relay (`--relay`, `--room`). This game has not been played through it.
 - **An input delay that suits itself to the line.** Today the host picks it, and two frames suit most lines.
 - **A stricter build check.** Joining compares a digest of the recompiled code's addresses; two builds of the same code with different native tables or a different Katana pass it, and differences show up only as fingerprints out of step.

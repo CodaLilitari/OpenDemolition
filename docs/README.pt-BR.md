@@ -38,11 +38,12 @@ Depois disso, o **OpenDemolition** abre o jogo direto. Para voltar a essa janela
 
 Todos precisam usar a mesma versão e o mesmo dos dois jogos. A v0.7.0 só se conecta à v0.7.0. Para três ou quatro participantes, ajuste **PLAYERS** em **Host Game** e selecione **MULTI PLAYER GAMES** depois que todos entrarem. Os [testes em tela dividida](online.md#in-game-online-menu) usaram uma única máquina. Ainda falta testar uma partida entre computadores diferentes.
 
-P1 compartilha o endereço em particular. Na mesma rede, usem o IPv4 local de P1. Pela internet, usem o IPv4 público de P1. Nesse caso, talvez P1 precise encaminhar a porta UDP `7845` do roteador para o próprio computador. `127.0.0.1` aponta para a própria máquina.
+O jogo mostra a P1 o endereço para os outros, e P1 o compartilha em particular. Pela internet, o roteador de P1 precisa deixar os outros entrarem. O jogo pode pedir isso a ele.
 
 1. No menu principal, os dois escolhem [**Online**](screenshots/online-main.png), logo abaixo de **Multi Player Games**.
-2. **P1** escolhe [**Host Game**](screenshots/online-host.png), mantém as opções como estão e confirma em **Host Game**. O jogo reinicia. A tela pode ficar preta até P2 entrar.
-3. **P2** escolhe [**Join Game**](screenshots/online-join.png), digita apenas o IPv4 de P1 em **Host IP**, informa `7845` em **Port** e confirma em **Join Game**.
+2. **P1** escolhe [**Host Game**](screenshots/online-host.png), mantém as opções como estão e confirma em **Host Game**. O jogo reinicia e mostra [uma página de espera](screenshots/online-waiting.png) até P2 entrar.
+3. **P1** envia o endereço a P2. Na mesma rede, é o de cima. Pela internet, escolha **Ask the router**: o roteador deixa os outros entrarem enquanto você joga. Depois, **Copy the address** copia o endereço para enviar. Se o roteador não permitir, ative **UPnP** nas configurações dele ou encaminhe você mesmo a porta UDP `7845` para o seu computador. [Mais detalhes em inglês](online.md#connecting-over-the-internet)
+4. **P2** escolhe [**Join Game**](screenshots/online-join.png), cola o endereço com **Ctrl+V** ou o digita e confirma em **Join Game**.
 
 **Rollback** já vem ativado para os dois. O jogo segue sem esperar pelo outro computador e se corrige quando o outro jogador faz algo inesperado. Se a imagem engasgar ao jogar com alguém distante, P1 pode aumentar **Input Delay** para 3 ou 4.
 

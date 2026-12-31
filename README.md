@@ -66,11 +66,13 @@ Select **Online** on the main menu below **Multi Player Games**. Each player nee
 | Main menu | Online |
 | --- | --- |
 | ![Online selected between Multi Player Games and Tournament Chart](docs/screenshots/online-main.png) | ![Online submenu with Host Game, Join Game and Back](docs/screenshots/online-menu.png) |
+| **Until everybody is there** | **For friends who are somewhere else** |
+| ![Waiting for player 2, with the address for friends on the same network and a button to ask the router](docs/screenshots/online-waiting.png) | ![The router lets them in while you play. The address is hidden, with buttons to copy and to show it](docs/screenshots/online-open.png) |
 
-1. **Player 1** shares their IPv4 address privately. On the same network, use the host's local IPv4 address. On Windows, `ipconfig` lists it under the active adapter. For different networks, see [connecting over the internet](docs/online.md#connecting-over-the-internet).
-2. **Player 1** selects **Online → Host Game**. Keep the settings as they are, then select **Host Game** to wait for Player 2.
-3. **Player 2** selects **Online → Join Game**. Type the host's IPv4 address in **Host IP**. Enter the port separately. On a controller, press A to edit digits, move left or right, change digits with up or down and press A to accept. Choose **Join Game**.
-4. The game restarts to connect. Player 1 chooses **Yes** to continue without saving, then **2 PLAYER GAMES → Battle Versus**. Each player picks a driver, and has [the whole screen](docs/online.md#your-own-view) for their own view.
+1. **Player 1** selects **Online → Host Game**. Keep the settings as they are, then select **Host Game** again. The game restarts and shows [the address for the others](docs/online.md#until-everybody-is-there) until they have come.
+2. **Player 1** gives it to Player 2, privately. On the same network it is the upper one. For a friend somewhere else choose **Ask the router**, which lets them in while you play, then **Copy the address**, and send that. [If the router does not do it](docs/online.md#connecting-over-the-internet), there are other ways.
+3. **Player 2** selects **Online → Join Game**, pastes the address with Ctrl+V or types it, and selects **Join Game**. On a controller, press A to edit digits, move left or right, change digits with up or down and press A to accept.
+4. Once both are there, Player 1 chooses **Yes** to continue without saving, then **2 PLAYER GAMES → Battle Versus**. Each player picks a driver, and has [the whole screen](docs/online.md#your-own-view) for their own view.
 
 **Rollback** is on for both players to begin with. The game goes on without waiting for the other PC and corrects itself when the other player did something it had not expected. If the picture hesitates when you play somebody far away, the host can raise **Input Delay** to 3 or 4.
 
@@ -83,7 +85,7 @@ Select **Online** on the main menu below **Multi Player Games**. Each player nee
 To start from a terminal instead, run the commands below in the installed player's folder. Skip these steps if you started from **Online**.
 
 1. **Both players** have started the same release once, with the same game settings, and closed it. Open the folder of the game: **OpenDemolition-Setup → Game folder**, or the [**Player folder**](docs/screenshots/setup-player.png) of `Setup.pyw` if you built it yourself. On Windows, type `powershell` in the address bar and press Enter. On Linux and macOS, open a terminal there.
-2. **Player 1** shares their address privately. On the same Wi-Fi or wired network, use the host's local IPv4 address. Find it in network settings or run `ipconfig` on Windows and look under the active adapter. For different networks, see [connecting over the internet](docs/online.md#connecting-over-the-internet).
+2. **Player 1** shares their address privately. On the same Wi-Fi or wired network, use the host's local IPv4 address. Find it in network settings or run `ipconfig` on Windows and look under the active adapter. For different networks, add `--open-port` to the host's command and see [connecting over the internet](docs/online.md#connecting-over-the-internet).
 3. **Player 1 runs the host command first** and waits. **Player 2 runs the join command** on their own computer. Replace `192.168.1.23` with Player 1's address and keep `:7845`.
 
 | System | Player 1 hosts | Player 2 joins |
