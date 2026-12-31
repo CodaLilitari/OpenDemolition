@@ -25,7 +25,7 @@ class Screenshots(unittest.TestCase):
         self.assertEqual(set(p.suffix for p in FOLDER.iterdir()), {".jpg", ".md", ".png"})
         setup = {"setup.png", "setup-build.png", "setup-player.png"}
         online = {"online-main.png", "online-menu.png", "online-host.png", "online-join.png", "online-match.png",
-                  "online-players.png"}
+                  "online-players.png", "online-waiting.png", "online-open.png"}
         start = {"start.png", "start-enhancements.png", "start-controls.png"}
         self.assertEqual({p.name for p in FOLDER.glob("*.png")}, setup | online | start)
         for doc in (FOLDER / "README.md", ROOT / "docs/online.md"):
