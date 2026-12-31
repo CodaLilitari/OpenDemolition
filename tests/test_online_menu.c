@@ -4,8 +4,13 @@
 #include "swd_online_menu.h"
 #include <assert.h>
 
-static kr_online_launch_req sent;
+static kr_online_launch_req sent, before;
 static unsigned launches;
+
+int kr_overlay_last_online(kr_online_launch_req *req) {
+    *req = before;
+    return before.mode != 0;
+}
 
 void kr_overlay_launch_online(const kr_online_launch_req *req) {
     sent = *req;
@@ -159,6 +164,10 @@ static void join_keyboard(void) {
     type_number(&m, "07845");
     menu_key(&m, KR_OVK_CONFIRM, 0);
     assert(item(&m) == START && !launches);
+    focus(&m, JOIN_GAME, 0);                                                /* key by key, with the colon */
+    for (const char *c = "010.000.008.001:07845"; *c; ++c) type_number(&m, (char[]){*c, 0});
+    assert(item(&m) == PORT && !strcmp(m.port, "07845") && !m.error);
+    menu_key(&m, KR_OVK_CONFIRM, 0);
     menu_key(&m, KR_OVK_CONFIRM, 0);
     assert(launches == 1 && sent.mode == KR_ONLINE_JOIN && !strcmp(sent.addr, "10.0.8.1:7845"));
     assert(!sent.delay && sent.rollback == 8 && !sent.players);
@@ -223,6 +232,69 @@ static void join_controller(void) {
     assert(item(&m) == START && !launches);
     menu_key(&m, KR_OVK_CONFIRM, 1);
     assert(launches == 1 && sent.mode == KR_ONLINE_JOIN && !strcmp(sent.addr, "192.168.1.2:7846"));
+}
+
+/* As a friend sends it: with the port, and by a finger that has caught more or less than that */
+static void paste_address(void) {
+    static const struct { const char *text, *address, *port; enum field next; } all[] = {
+        {"203.0.113.7:7846", "203.0.113.7", "7846", START}, {"203.0.113.7", "203.0.113.7", "7000", PORT},
+        {"010.000.008.001:07845", "010.000.008.001", "07845", START}, {"223.255.255.255:65535", "223.255.255.255", "65535", START}};
+    for (unsigned i = 0; i < sizeof all / sizeof *all; ++i)
+        for (enum field from = ADDRESS; from <= START; ++from) {            /* wherever the player is on the page */
+            if (from == PLAYERS || from == DELAY) continue;
+            swd_menu m = open_menu();
+            focus(&m, JOIN_GAME, row_of(&m, JOIN_GAME, from));
+            snprintf(m.address, sizeof m.address, "10.0.0.8");
+            snprintf(m.port, sizeof m.port, "7000");
+            paste(&m, all[i].text);
+            assert(!strcmp(m.address, all[i].address) && !strcmp(m.port, all[i].port) && item(&m) == all[i].next && !m.error);
+        }
+    static const char *const bad[] = {"203.0.113", "203.0.113.7:", "203.0.113.7:0", "203.0.113.7:65536", "203.0.113.7:78450", "203.0.113.256",
+                                      "203.0.113.7 7845", "my ip is 203.0.113.7:7845", "203.0.113.7:7845:1", "http://203.0.113.7", "300.0.0.1", "..."};
+    for (unsigned i = 0; i < sizeof bad / sizeof *bad; ++i) {
+        swd_menu m = open_menu();
+        focus(&m, JOIN_GAME, 0);
+        paste(&m, bad[i]);
+        assert(!launches);
+        focus(&m, JOIN_GAME, row_of(&m, JOIN_GAME, START));
+        if (!strcmp(bad[i], "203.0.113.7:")) continue;                      /* The port is the one from before. */
+        menu_key(&m, KR_OVK_CONFIRM, 0);
+        assert(!launches && m.error);
+    }
+    swd_menu m = open_menu();
+    paste(&m, "203.0.113.7:7845");                                          /* no page for that */
+    assert(m.page == ONLINE && !m.address[0]);
+    focus(&m, HOST_GAME, row_of(&m, HOST_GAME, DELAY));
+    paste(&m, "7000");
+    assert(!strcmp(m.port, "7845") && item(&m) == DELAY);
+    focus(&m, HOST_GAME, row_of(&m, HOST_GAME, PORT));
+    paste(&m, "7000");
+    assert(!strcmp(m.port, "7000") && item(&m) == START);
+}
+
+/* Back from the waiting page or from a match: what was typed is still there. */
+static void as_before(void) {
+    swd_menu m = open_menu();
+    begin_as_before(&m);
+    assert(!m.address[0] && !strcmp(m.port, "7845") && m.players == 2 && m.delay == 2 && m.rollback);
+    before = (kr_online_launch_req){.mode = KR_ONLINE_JOIN, .addr = "203.0.113.7:7846", .port = 7845, .delay = 3, .rollback = 8, .players = 2};
+    begin_as_before(&m);
+    assert(!strcmp(m.address, "203.0.113.7") && !strcmp(m.port, "7846") && m.delay == 2 && m.rollback);
+    focus(&m, JOIN_GAME, row_of(&m, JOIN_GAME, START));
+    menu_key(&m, KR_OVK_CONFIRM, 0);
+    assert(launches == 1 && !strcmp(sent.addr, "203.0.113.7:7846") && sent.rollback == 8);
+    m = open_menu();
+    before = (kr_online_launch_req){.mode = KR_ONLINE_HOST, .port = 7000, .delay = 5, .rollback = 0, .players = 4};
+    begin_as_before(&m);
+    assert(!m.address[0] && !strcmp(m.port, "7000") && m.delay == 5 && !m.rollback && m.players == 4);
+    m = open_menu();
+    before = (kr_online_launch_req){.mode = KR_ONLINE_JOIN, .addr = "somewhere.example:7000"};
+    begin_as_before(&m);
+    assert(!m.address[0] && !strcmp(m.port, "7845") && m.rollback);
+    before.mode = KR_ONLINE_RELAY;
+    begin_as_before(&m);
+    assert(!m.address[0] && !strcmp(m.port, "7845") && m.rollback);
+    before.mode = 0;
 }
 
 /* The middle of a row, so far across the screen */
@@ -295,9 +367,12 @@ int main(void) {
     own_delay();
     join_keyboard();
     join_controller();
+    paste_address();
+    as_before();
     reject_text(HOST_GAME, "100000");
     reject_text(HOST_GAME, "78x45");
-    reject_text(JOIN_GAME, "192.168.100.10:7845");
+    reject_text(JOIN_GAME, "192.168.100:7845");
+    reject_text(JOIN_GAME, "192.168.100.300:7845");
     reject_text(JOIN_GAME, "192.168.100.1000");
     return 0;
 }

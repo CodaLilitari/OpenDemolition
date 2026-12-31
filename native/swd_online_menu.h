@@ -148,11 +148,15 @@ static void digit_key(swd_menu *m, unsigned key) {
 }
 
 static void type_number(swd_menu *m, const char *text) {
-    int addr = item(m) == ADDRESS;
-    char *s = addr ? m->address : m->port;
-    size_t max = addr ? sizeof m->address - 1 : sizeof m->port - 1;
-    if (m->rejected) return;
-    for (; *text; ++text) {
+    for (; *text && !m->rejected; ++text) {
+        int addr = item(m) == ADDRESS;
+        char *s = addr ? m->address : m->port;
+        size_t max = addr ? sizeof m->address - 1 : sizeof m->port - 1;
+        /* The host's waiting page has them together, ADDRESS:PORT, and so has whoever is sent that. */
+        if (addr && *text == ':' && !m->replace && ipv4(s, NULL, 0)) {
+            focus(m, m->page, row_of(m, m->page, PORT));
+            continue;
+        }
         if (m->replace) s[0] = '\0';
         m->replace = m->editing = 0;
         m->error = NULL;
@@ -168,6 +172,38 @@ static void type_number(swd_menu *m, const char *text) {
         s[len] = *text;
         s[len+1] = '\0';
     }
+}
+
+/* Ctrl+V. An address goes where it belongs, whatever row is chosen, and what comes next is chosen then. */
+static void paste(swd_menu *m, const char *text) {
+    if (m->page == JOIN_GAME && strchr(text, '.')) focus(m, JOIN_GAME, 0);
+    if (item(m) != ADDRESS && item(m) != PORT) return;
+    focus(m, m->page, m->row);
+    type_number(m, text);
+    if (!m->rejected && (item(m) == ADDRESS ? ipv4(m->address, NULL, 0) : (int)port_number(m->port))) accepted(m);
+    else if (!m->error) m->error = item(m) == ADDRESS ? "CHECK IP ADDRESS" : "PORT 1 TO 65535";
+    m->sound = 0;
+}
+
+/* Begin with what the player went online with last, if that was since the game was started: whoever comes back from there does not have
+ * to type it again. */
+static void begin_as_before(swd_menu *m) {
+    kr_online_launch_req last;
+    if (!kr_overlay_last_online(&last) || (last.mode != KR_ONLINE_HOST && last.mode != KR_ONLINE_JOIN)) return;
+    if (last.mode == KR_ONLINE_JOIN) {
+        char address[sizeof last.addr];
+        snprintf(address, sizeof address, "%s", last.addr);
+        char *colon = strchr(address, ':');
+        if (colon) *colon = '\0';
+        if (!ipv4(address, m->address, 0)) return;
+        if (colon && port_number(colon + 1)) snprintf(m->port, sizeof m->port, "%u", port_number(colon + 1));
+        m->delay = last.rollback ? ROLLBACK_DELAY : LOCKSTEP_DELAY;         /* It was the host's. */
+    } else {
+        if (last.port) snprintf(m->port, sizeof m->port, "%u", (unsigned)last.port);
+        if (last.players >= FEWEST && last.players <= MOST) m->players = last.players;
+        if (last.delay >= 1 && last.delay <= 30) m->delay = last.delay;
+    }
+    m->rollback = last.rollback != 0;
 }
 
 static int start_session(swd_menu *m) {

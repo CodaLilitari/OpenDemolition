@@ -34,7 +34,8 @@ static int event(const kr_overlay_event *ev) {
         menu_key(&menu, ev->key, ev->type == KR_EV_PAD_BTN);
     if (ev->type == KR_EV_TEXT) {
         const char *t = ev->text;
-        if (t[0] && !t[1] && strchr("jJ ", t[0])) menu_key(&menu, KR_OVK_CONFIRM, 0);
+        if (t[0] && t[1]) paste(&menu, t);
+        else if (t[0] && !t[1] && strchr("jJ ", t[0])) menu_key(&menu, KR_OVK_CONFIRM, 0);
         else if (t[0] && !t[1] && strchr("kK", t[0])) menu_key(&menu, KR_OVK_BACK, 0);
         else if (item(&menu) == ADDRESS || item(&menu) == PORT) type_number(&menu, t);
     }
@@ -89,6 +90,9 @@ void swd_main(kr_ctx *c) {
         port_8c069020(c);
         return;
     }
+    static int begun;
+    if (!begun) begin_as_before(&menu);
+    begun = 1;
     int main = (action == 0 || action == 16) && obj &&
         kr_read32(c, obj + FIRST) <= 1 && kr_read32(c, obj + LAST) == 6 &&
         kr_read32(c, obj + TITLE) == 24 && !kr_read32(c, obj + POPUP);
@@ -154,7 +158,7 @@ static void draw_page(kr_ctx *c) {
              m->port[0] ? m->port : "ENTER PORT");
     snprintf(delay, sizeof delay, "INPUT DELAY   %u", m->delay);
     snprintf(players, sizeof players, "PLAYERS   %u", m->players);
-    snprintf(wait, sizeof wait, m->players > 2 ? "WAIT FOR PLAYERS 2 TO %u" : "WAIT FOR PLAYER %u", m->players);
+    snprintf(wait, sizeof wait, m->players > 2 ? "WAITS FOR PLAYERS 2 TO %u" : "WAITS FOR PLAYER %u", m->players);
     int host = m->page == HOST_GAME;
     const char *const rollback = m->rollback ? "ROLLBACK   ON" : "ROLLBACK   OFF";
     const char *const hosting[] = {players, port, delay, rollback, "HOST GAME", "BACK"};
@@ -165,7 +169,7 @@ static void draw_page(kr_ctx *c) {
         hint = "LEFT RIGHT   MOVE";
         detail = "UP DOWN   CHANGE DIGIT";
     } else if (current == ADDRESS || current == PORT) {
-        hint = current == ADDRESS ? "TYPE HOST IP" : "TYPE THE HOST PORT";
+        hint = current == ADDRESS ? "TYPE OR PASTE HOST IP" : "TYPE THE HOST PORT";
         detail = "GAMEPAD A   EDIT DIGITS";
     } else if (current == PLAYERS) {
         hint = "LEFT RIGHT   2 TO 4 PLAYERS";
@@ -177,7 +181,7 @@ static void draw_page(kr_ctx *c) {
         hint = m->rollback ? "KEEPS THE GAME SMOOTH" : "WAITS FOR THE OTHER PLAYER";
         detail = m->rollback ? "LEFT RIGHT   TURN OFF" : "LEFT RIGHT   TURN ON";
     } else if (current == START) {
-        hint = host ? "SHARE YOUR IP AND PORT" : "CONNECT TO PLAYER 1";
+        hint = host ? "SHOWS YOUR IP TO SHARE" : "CONNECT TO PLAYER 1";
         detail = host ? wait : "HOST STARTS FIRST";
     }
     label(c, m->error ? m->error : hint, 138, m->error ? LIT : TIP);

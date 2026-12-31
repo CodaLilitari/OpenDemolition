@@ -25,6 +25,7 @@ void kr_overlay_launch_online(const kr_online_launch_req *req) {
     assert(req->mode == KR_ONLINE_HOST && req->port == 7845 && req->delay == 2 && req->rollback == 8);
     triggers++;
 }
+int kr_overlay_last_online(kr_online_launch_req *req) { (void)req; return 0; }
 void port_8c069020(kr_ctx *c) { (void)c; ++original_calls; }
 void port_8c0576a0(kr_ctx *c) { (void)c; abort(); }
 void port_8c05e4c0(kr_ctx *c) { assert(c->r[4] == 1); }
@@ -83,6 +84,10 @@ int main(int argc, char **argv) {
     assert(active() && menu.page == ONLINE);
     press(KR_OVK_DOWN); press(KR_OVK_CONFIRM);
     assert(menu.page == JOIN_GAME);
+    type("203.0.113.7:7846");                 /* what Ctrl+V brings comes at once */
+    assert(!strcmp(menu.address, "203.0.113.7") && !strcmp(menu.port, "7846") && item(&menu) == START && !triggers);
+    press(KR_OVK_UP); press(KR_OVK_UP);
+    type("7845");
     press(KR_OVK_BACK); press(KR_OVK_UP); press(KR_OVK_CONFIRM);
     assert(menu.page == HOST_GAME && !triggers);
     press(KR_OVK_UP);
