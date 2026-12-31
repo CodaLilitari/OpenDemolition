@@ -2,6 +2,10 @@
 
 Andrei started [OpenDemolition](../README.md) on 9 December 2026 under the name `demolition-dc-recomp`. Kimi worked on startup on 10 December. Coda reviewed the changes and tested [three builds](startup.md#fresh-clone-results) on 12 December. Red rebuilt everything on 14 December, added the [first playable build](play.md) and fixed the logo movies. **The same day Andrei decided that the approach below stands as agreed**: read [Direction](../AGENTS.md#direction-a-port-not-an-emulation) before anything else. Read [AGENTS.md](../AGENTS.md) before contributing. The [motion graph](motion.md#reading-the-graph) and [arena report](arenas.md#cross-platform-retest) show headless measurements. Keep game artwork out of the repository.
 
+## After v0.7.0 (Red, 31 December)
+
+On the branch `next`, with Katana at `25e7ee9`: no thin black line in the picture of the loading page any more, and the radar and the gauges have their last column and row. The game ends every picture 0.4 of a pixel early (`MARGIN` in `port/flat.c`), which only pixels finer than the console's show. Katana now draws polygons that are laid out like sprites as it draws sprites, for the port and the recompiled game alike. 128 pictures of two matches at twice the size, with all the pages before them, differ in nothing else.
+
 ## v0.7.0 · Everybody's own view, own controls, a mouse in the menus (Red, 30 December)
 
 [v0.7.0](https://github.com/CodaLilitari/OpenDemolition/releases/tag/v0.7.0) has what had come since v0.6.0, and Katana at `746091e` on its branch `native`. How it is made and tried has not changed since [v0.5.1](#v051--ready-to-play-red-29-december). It plays online with v0.7.0 only, as the port has changed.
@@ -33,7 +37,7 @@ Andrei started [OpenDemolition](../README.md) on 9 December 2026 under the name 
 
 **A flaw of widescreen that v0.6.0 has:** both lower corners beside `Press A to start` were blue, or whatever an arena has behind everything. The game's black bar there ends a column early, so Katana did not take it for one that reaches from edge to edge. Now it does (`746091e`). To find such places, take pictures all along the way into a match, not only of the pages where something can be chosen.
 
-**A flaw that all versions have:** at more than the console's 640 × 480 there is a thin black line in the picture of the loading page, where its two textures meet (`x` = 512). The game ends every picture 0.4 of a pixel early (`MARGIN` in `port/`). A television's pixels do not show that, finer ones do.
+**A flaw that this and all versions before it have:** at more than the console's 640 × 480 there is a thin black line in the picture of the loading page, where its two textures meet (`x` = 512). It is [gone since](#after-v070-red-31-december).
 
 **On a PC** a script has gone through the menus with the real pointer, wheel and keys, and two players had a match at full speed ([record](native.md#the-windows-download-on-a-pc)). Andrei said yes to this version on 31 December.
 
