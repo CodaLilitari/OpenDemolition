@@ -92,7 +92,7 @@ It does not work with every router and every provider. This is what the page can
 
 | The page says | What to do |
 | --- | --- |
-| The router says no, or does not answer | Look in the router's settings for **UPnP**, turn it on and choose **Ask again**. Some people keep it off on purpose, since any program in the house can use it. Then forward UDP port 7845 to your PC in the router's settings yourself. The address for that is the upper one on the page. |
+| The router says no, has UPnP turned off, or does not answer | Look in the router's settings for **UPnP**, turn it on and choose **Ask again**. Some people keep it off on purpose, since any program in the house can use it. Then forward UDP port 7845 to your PC in the router's settings yourself. The address for that is the upper one on the page. |
 | There is another router behind it | Most likely your provider shares one address among many customers, or you have two routers in a row. A friend can host instead. |
 | It lets them in, but nobody gets in | If Windows asks whether the game may use the network, say yes. If you have said no before, look for OpenDemolition under *Allow an app through Windows Firewall*. |
 | The port is another number than 7845 | Somebody else in the house has that one. Friends have to use the number that the page shows. It is in the address that you copy. |
@@ -110,7 +110,7 @@ The game speaks with your router and your friends only. There is no server of ou
 
 ## What has been tested
 
-**The page where one waits, and the router (31 December 2026).** Two players went from the game's title to a common match with real keys, on a virtual display: the host chose **Ask the router** and **Copy the address**, the guest pasted it with Ctrl+V and joined, and both had the same game at every frame. With the Windows program under Wine as the host it was the same. The router was one that a test plays: [Katana's page](https://github.com/CodaLilitari/katana-recomp/blob/native/docs/online.md#checks) has the 29 tests with routers that work, refuse, are silent or mean harm. **No real router has been asked yet,** and nobody has used the page by hand.
+**The page where one waits, and the router (31 December 2026).** Two players went from the game's title to a common match with real keys, on a virtual display: the host chose **Ask the router** and **Copy the address**, the guest pasted it with Ctrl+V and joined, and both had the same game at every frame. With the Windows program under Wine as the host it was the same. The router was one that a test plays: [Katana's page](https://github.com/CodaLilitari/katana-recomp/blob/native/docs/online.md#checks) has the tests with routers that work, refuse, are silent or mean harm. The same day a real one, a home router, was asked from Windows 11 by a small program around the same code. It opened the port, renewed it and closed it again, in each of the three languages that the game has for this. Nobody has used the page by hand yet.
 
 Two Linux players used the in-game Host Game and Join Game options on an isolated loopback network. Both restarted, agreed on four frames of input delay and reached the same [split-screen battle](screenshots/online-match.png). All 5,287 common state records matched. The [menu tests](../tests/test_online_menu.py) also cover controller editing, invalid addresses, back navigation and offline-only sessions.
 

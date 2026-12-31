@@ -122,7 +122,7 @@
 - [x] The same at full speed on a Windows PC, in a player that setup built there, frame for frame as on Linux; and [steadier pictures](online.md#what-has-been-tested) when both players steer (22 December)
 - [ ] A match between two PCs over the internet, with Andrei
 - [x] Online, each player sees only [their own view](online.md#your-own-view), on the whole screen, and hears what is around them. Players who share a computer [keep the split screen](#phase-3-quality-of-life), as Andrei wishes (v0.7.0)
-- [x] [A page until everybody is there](online.md#until-everybody-is-there), with the address for the others and a button that has the router let them in, and a way back into the game (for v0.8.0). [ ] Tried with a real router
+- [x] [A page until everybody is there](online.md#until-everybody-is-there), with the address for the others and a button that has the router let them in, and a way back into the game (for v0.8.0). [x] A real router opens the port, renews it and closes it again (31 December)
 - [ ] A lobby and relay, for those whose router cannot do that: OpenMKGold has the server and Katana the player's side of the relay; this game's menu has neither yet
 
 ## End state: a true port
