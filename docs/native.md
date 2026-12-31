@@ -114,6 +114,15 @@ Neither of the two ever waited for the other. The same match as fast as it goes 
 
 As fast as it goes, a 16:9 window of the port against one in 4:3 had the same fingerprints as the match on Linux, in all 4,600 frames, and so had two players of the recompiled game. The two games refused to play with each other, as they should. Unpacked over v0.5.1, the download left the save, the controls, the settings and the disc as they were.
 
+**v0.7.0's download**, again with the same files as the one from GitHub, ran there on 31 December for five minutes. For two of them it was played with the pointer, the wheel and the keys of the PC, by a script: a second key chosen on the page Controls of the start window, then from the title into a match, with a name typed on the way, a shot, `Esc`, Quit, and `Esc` on the title.
+
+| What | Frames | More than 4 ms late | The latest |
+| --- | --- | --- | --- |
+| All the way with the mouse, widescreen, 1,708 × 960, eight pictures of it saved | 5,278 | 30 | 106 ms |
+| Two players at the game's own speed, both in 16:9 with [their own view](online.md#your-own-view), the line made 102 ms long there and back | 4,599 each | 10 and 11 | 52 ms |
+
+As fast as it goes, a 16:9 window against one in 4:3, each with its own view, had the same fingerprints as the match on Linux, in all 4,600 frames. Both games started from the start window. Unpacked over v0.6.0, the download left the save, the controls, the settings and the disc as they were.
+
 **The first start had found a fault in the start window.** Two of them began in the same moment. Both used one name for the new file with the controls, one removed the other's, and both ended with `cannot write`. Each has a name of its own now, and waits up to a second for a program that keeps a file open. `--disc` lets [the check of a download](../tools/swd_check_package.py) start eight at once.
 
 ### The processor of an Apple chip

@@ -33,6 +33,10 @@ Andrei started [OpenDemolition](../README.md) on 9 December 2026 under the name 
 
 **A flaw of widescreen that v0.6.0 has:** both lower corners beside `Press A to start` were blue, or whatever an arena has behind everything. The game's black bar there ends a column early, so Katana did not take it for one that reaches from edge to edge. Now it does (`746091e`). To find such places, take pictures all along the way into a match, not only of the pages where something can be chosen.
 
+**A flaw that all versions have:** at more than the console's 640 × 480 there is a thin black line in the picture of the loading page, where its two textures meet (`x` = 512). The game ends every picture 0.4 of a pixel early (`MARGIN` in `port/`). A television's pixels do not show that, finer ones do.
+
+**On a PC** a script has gone through the menus with the real pointer, wheel and keys, and two players had a match at full speed ([record](native.md#the-windows-download-on-a-pc)). Andrei said yes to this version on 31 December.
+
 **Nobody has tried yet:** the new controls, the mouse in the menus, widescreen or the recompiled game by hand, a real gamepad that shakes, playing on macOS, a match between two computers, the Android preview on a phone, listening through speakers, a whole tournament. See also [what is not there yet](play.md#not-there-yet).
 
 **What could come next:** more than 60 pictures a second and a longer view, both by way of a picture drawn aside; somebody in between for players who cannot reach each other directly (Katana can meet at a [relay](https://github.com/CodaLilitari/katana-recomp/blob/native/docs/online.md), but nobody runs one, and whether we do is for Andrei to decide); the [Android preview](https://github.com/CodaLilitari/OpenDemolition/releases/tag/v0.5.0-android-preview.1) with all of this.
