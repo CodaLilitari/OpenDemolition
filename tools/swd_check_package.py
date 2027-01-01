@@ -46,6 +46,10 @@ SETTINGS = (
      "--scale|3|--aspect|window|--fullscreen|--msaa|4|--hd-picture|--hd-cinematics|--hd-audio|--ramp|2|--preload-chd"),
     ("recompiled = 1\nwidescreen = 1\nfullscreen = 1\n", "--scale|2|--fullscreen"),
     ("scale = 9\nmsaa = 3\nfullscreen = yes\nhd-cinematics = 2160\nnews = 1\nscale\n", "--scale|2|--4k-cinematics"),
+    ("scale = 8\nsurface-filter = 8\nlinear-light = 1\nsharpen = 40\n",
+     "--scale|8|--surface-filter|8|--hd-picture|--linear-light|--sharpen|40"),
+    ("surface-filter = 3\nsharpen = 200\nlinear-light = 2\n", "--scale|2"),
+    ("recompiled = 1\nsurface-filter = 16\nlinear-light = 1\nsharpen = 20\n", "--scale|2|--hd-picture"),
     ("textures = 1\ntexture-pack = {folder}\n", "--scale|2|--textures|{folder}"),
     ("textures = 2\ntexture-pack = {folder}\n", "--scale|2|--textures|{folder}|--preload-textures"),
     ("textures = 1\ntexture-pack = {folder}/gone\n", "--scale|2"),
@@ -220,6 +224,18 @@ def start(folder, system, tag, disc=None):
         (folder / "settings.txt").write_text(settings.format(folder=folder), encoding="utf-8")
         wanted = arguments.format(folder=folder).split("|")
         require(run(folder, [window, "--arguments"]).splitlines() == wanted, f"these settings are not {wanted}:\n{settings}")
+    # One launch keeps the display, texture, audio and disc choices, then leaves the manual settings intact.
+    manual = ("scale = 3\nfullscreen = 1\nwidescreen = 1\ntextures = 2\ntexture-pack = " + str(folder) +
+              "\nmsaa = 2\nsharpen = 40\nhd-audio = 1\nramp = 1\npreload-chd = 1\n")
+    (folder / "settings.txt").write_text(manual, encoding="utf-8")
+    graphics = ["--msaa", "4", "--surface-filter", "16", "--hd-picture", "--linear-light", "--sharpen", "20", "--4k-cinematics"]
+    shared = ["--aspect", "window", "--fullscreen", "--textures", str(folder), "--preload-textures"]
+    sound = ["--hd-audio", "--ramp", "2", "--preload-chd"]
+    require(run(folder, [window, "--arguments", "--quality-4k"]).splitlines() ==
+            ["--scale", "8", *shared, *graphics, *sound], "the native 4K preset changed other preferences")
+    require(run(folder, [window, "--arguments"]).splitlines() ==
+            ["--scale", "3", *shared, "--msaa", "2", "--hd-picture", "--sharpen", "40", *sound],
+            "the 4K preset was saved over the manual settings")
     (folder / "settings.txt").unlink()
     bring_over(folder, window, system)
     require(sorted(path.name for path in folder.iterdir()) == before, "something was written without being asked")

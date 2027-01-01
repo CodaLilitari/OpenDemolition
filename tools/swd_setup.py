@@ -23,6 +23,12 @@ WHITE, SOFT, MUTED = "#f1f1ff", "#c6caef", "#a4aad4"
 BRIGHT, GOLD, DARK = "#b4beff", "#ffc786", "#241b25"
 
 
+QUALITY_SCALE = 8
+QUALITY = dict(msaa=4, surface=16, picture=True, linear=True, sharpen=20, cinematics=2160)
+FILTERS = (0, 2, 4, 8, 16)
+SHARPENING = (0, 10, 20, 40, 60, 80, 100)
+
+
 def data_dir():
     if os.name == "nt":
         base = Path(os.environ.get("LOCALAPPDATA") or Path.home() / "AppData/Local")
@@ -39,7 +45,7 @@ def settings(home):
     if not isinstance(folder, str) or "\x00" in folder or not Path(folder).is_absolute():
         folder = home / "player"
     scale = prefs.get("scale")
-    return Path(folder), scale if type(scale) is int and 1 <= scale <= 4 else 2, prefs.get("fullscreen") is True
+    return Path(folder), scale if type(scale) is int and 1 <= scale <= 8 else 2, prefs.get("fullscreen") is True
 
 
 def enhancements(home):
@@ -47,7 +53,12 @@ def enhancements(home):
     saved = updates.preferences(home).get("enhancements")
     if not isinstance(saved, dict):
         return {}
-    result = {name: True for name in ("recompiled", "wide", "picture", "audio", "ramp", "preload") if saved.get(name) is True}
+    result = {name: True for name in ("recompiled", "wide", "picture", "linear", "audio", "ramp", "preload") if saved.get(name) is True}
+    for key, choices in (("surface", FILTERS), ("sharpen", SHARPENING)):
+        if type(saved.get(key)) is int and saved[key] in choices[1:]:
+            result[key] = saved[key]
+    if result.get("linear") or result.get("sharpen"):
+        result["picture"] = True
     if type(saved.get("msaa")) is int and saved["msaa"] in (2, 4, 8):
         result["msaa"] = saved["msaa"]
     if type(saved.get("cinematics")) is int and saved["cinematics"] in (1080, 2160):
@@ -76,8 +87,15 @@ def enhancement_args(options):
             args.append("--preload-textures")
     if options.get("msaa"):
         args.extend(["--msaa", str(options["msaa"])])
+    native = not options.get("recompiled")
+    if native and options.get("surface"):
+        args.extend(["--surface-filter", str(options["surface"])])
     if options.get("picture"):
         args.append("--hd-picture")
+    if native and options.get("linear"):
+        args.append("--linear-light")
+    if native and options.get("sharpen"):
+        args.extend(["--sharpen", str(options["sharpen"])])
     if options.get("cinematics") in (1080, 2160):
         args.append("--4k-cinematics" if options["cinematics"] == 2160 else "--hd-cinematics")
     if options.get("audio"):
@@ -118,7 +136,8 @@ def check_player(player, options):
     """Existing players are reused by setup. Some share a version with newer builds."""
     flags = [arg.encode("ascii") + b"\0" for arg in enhancement_args(options)
              if arg in ("--aspect", "--hd-audio", "--hd-picture", "--msaa", "--textures", "--ramp", "--preload-chd",
-                        "--preload-textures", "--hd-cinematics", "--4k-cinematics")]
+                        "--preload-textures", "--hd-cinematics", "--4k-cinematics", "--surface-filter",
+                        "--linear-light", "--sharpen")]
     if not flags:
         return
     with player.open("rb") as f:
@@ -173,6 +192,7 @@ class Setup:
         self.root, self.home = root, home
         self.folder, self.scale, self.full = settings(home)
         self.options = enhancements(home)
+        self.quality_once = False
         self.pack_available = bool(self.options.get("pack") and Path(self.options["pack"]).is_dir())
         self.enhancing = False
         self.image = self.cc = None
@@ -287,7 +307,7 @@ class Setup:
             self.target(name, dx, y, h, h, lambda d=step: self.adjust(d))
             a = dx + h//2
             self.line(a-3*step, mid-6, a+3*step, mid, a-3*step, mid+6, color=WHITE, width=2)
-        n, wide = self.scale, is_wide(self.options)
+        n, wide = self.render_scale(), is_wide(self.options)
         size = 12 if self.compact else 14
         self.text(x+w//2, mid, f"{n}\u00d7  {480*n} lines" if wide else f"{n}\u00d7  {640*n} \u00d7 {480*n}",
                   size, WHITE, True, "center")
@@ -315,17 +335,23 @@ class Setup:
         y = first + (82 if self.compact else 96)
         base = self.height - (59 if self.compact else 74)
         rows = (("textures", "Use texture pack", "Off, stream during play or preload"),
-                ("picture", "Final picture", "Smooth edges and fit the window"),
-                ("cinematics", "HD cinematics", "Movie filter at 1080p or 2160p"),
                 ("msaa", "Anti-aliasing", "Smooth polygon edges"),
+                ("surface", "Surface filter", "Keep distant ground textures clear at an angle"),
+                ("picture", "Final picture", "Smooth edges and fit the window"),
+                ("linear", "Linear light", "Preserve brightness when shrinking the picture"),
+                ("sharpen", "Sharpening", "Bring out fine detail in the final picture"),
+                ("cinematics", "HD cinematics", "Movie filter at 1080p or 2160p"),
                 ("audio", "HD audio", "48 kHz stereo with peak protection"),
                 ("ramp", "Pan and level", "Soften jumps over 2 ms"),
                 ("preload", "Preload CHD", "Fewer disc reads, uses up to 1 GiB RAM"))
+        active = self.launch_options()
+        if active.get("recompiled"):
+            rows = tuple(row for row in rows if row[0] not in ("surface", "linear", "sharpen"))
         step = (base - y - 26) // (len(rows) - 1)
         half = min(14, step // 2 - 2)
         for i, (key, label, note) in enumerate(rows):
             mid = y + step*i
-            value = self.options.get(key)
+            value = active.get(key)
             if key == "textures" and self.options.get("resident"):
                 note = "Load first, up to 2 GiB video memory"
             if key == "textures" and pack and not self.pack_available:
@@ -333,7 +359,9 @@ class Setup:
             self.text(x, mid, label, 16, WHITE, True)
             self.text(x+183, mid, note, 14, MUTED, limit=right-x-294)
             self.target(key, right-94, mid-half, 94, 2*half, lambda k=key: self.change(k), selected=bool(value))
-            text = f"{value}×" if value and key == "msaa" else "On" if value else "Off"
+            text = f"{value}×" if value and key in ("msaa", "surface") else "On" if value else "Off"
+            if key == "sharpen" and value:
+                text = f"{value}%"
             if key == "cinematics" and value:
                 text = f"{value}p"
             if key == "textures" and value:
@@ -342,10 +370,28 @@ class Setup:
         h = 43 if self.compact else 50
         self.target("defaults", x, base, 167, h, self.defaults)
         self.text(x+84, base+h//2, "Turn all off", 16, SOFT, True, "center")
+        if not active.get("recompiled"):
+            mid, span = (x+right-10)//2, min(276, right-x-362)
+            self.target("quality", mid-span//2, base, span, h, self.quality, selected=self.quality_once)
+            label = "Restore my settings" if self.quality_once else "Use 4K for one launch"
+            self.text(mid, base+h//2, label, 15, GOLD if self.quality_once else WHITE, True, "center")
         self.target("start", right-177, base, 177, h, self.show_enhancements, primary=True)
         self.text(right-89, base+h//2, "Done", 18, DARK, True, "center")
 
+    def quality(self):
+        self.quality_once = not self.quality_once and not self.options.get("recompiled")
+        self.draw()
+
+    def render_scale(self):
+        return QUALITY_SCALE if self.quality_once else self.scale
+
+    def launch_options(self):
+        # Apply the preset to this launch only. Save manual selections, never the overlay.
+        return {**self.options, **QUALITY} if self.quality_once else self.options
+
     def change(self, key):
+        if key in QUALITY:
+            self.quality_once = False
         if key == "textures" and not self.options.get("textures") and not self.options.get("pack"):
             self.pick_pack()
             return
@@ -356,17 +402,26 @@ class Setup:
                 key = "resident"
         if key == "msaa":
             value = {0: 2, 2: 4, 4: 8, 8: 0}[self.options.get(key, 0)]
+        elif key in ("surface", "sharpen"):
+            steps = FILTERS if key == "surface" else SHARPENING
+            value = steps[(steps.index(self.options.get(key, 0)) + 1) % len(steps)]
         elif key == "cinematics":
             value = {0: 1080, 1080: 2160, 2160: 0}[self.options.get(key, 0)]
         else:
             value = not self.options.get(key)
         if value:
             self.options[key] = value
+            if key in ("linear", "sharpen"):
+                self.options["picture"] = True
         else:
             self.options.pop(key, None)
+            if key == "picture":
+                self.options.pop("linear", None)
+                self.options.pop("sharpen", None)
         self.draw()
 
     def defaults(self):
+        self.quality_once = False
         self.options = {k: v for k, v in self.options.items() if k in ("pack", "wide", "recompiled")}
         self.draw()
 
@@ -441,6 +496,8 @@ class Setup:
             self.text(x, y+40, "Please keep this window open.", 14, MUTED)
             return
         note = "These tools are only needed to build a new player." if self.advanced else self.player_note
+        if not self.advanced and self.quality_once:
+            note = "4K quality for this launch only. Your usual graphics settings will be there next time."
         if not self.advanced and self.options.get("recompiled"):
             note = ("This is the program from your disc, translated for this computer each time it starts. Its picture is 4:3."
                     if self.ready() else "The program from your disc. Setup builds a player for it once.")
@@ -460,9 +517,9 @@ class Setup:
         self.text(x+width//2, y+h//2, secondary, 16, SOFT, True, "center")
         if not self.advanced:
             self.target("enhancements", x+width+12, y, width, h, self.show_enhancements,
-                        selected=any(k not in ("pack", "wide", "recompiled") for k in self.options))
+                        selected=self.quality_once or any(k not in ("pack", "wide", "recompiled") for k in self.options))
             self.text(x+width+12+width//2, y+h//2, "Enhancements", 16, SOFT, True, "center")
-        primary = "Done" if self.advanced else "Play" if self.ready() else "Set up & play"
+        primary = "Done" if self.advanced else "Play 4K" if self.quality_once else "Play" if self.ready() else "Set up & play"
         self.target("start", right-245, y, 245, h, self.toggle if self.advanced else self.start, primary=True)
         self.text(right-133, y+h//2, primary, 19, DARK, True, "center")
         self.line(right-32, y+h//2-6, right-25, y+h//2, right-32, y+h//2+6, color=DARK, width=3)
@@ -499,7 +556,7 @@ class Setup:
         self.release = None
         if self.on_open:
             try:
-                launch(self.folder, self.scale, self.full, self.options)
+                launch(self.folder, self.render_scale(), self.full, self.launch_options())
             except OSError as exc:
                 self.error = f"Could not start the player. {exc}"
             else:
@@ -615,13 +672,15 @@ class Setup:
         self.draw()
 
     def adjust(self, step):
-        self.scale = (self.scale - 1 + step) % 4 + 1
+        self.quality_once = False
+        self.scale = (self.scale - 1 + step) % 8 + 1
         self.draw()
 
     def program(self, index):
         self.options.pop("recompiled", None)
         self.error, self.notice = "", ""
         if index:
+            self.quality_once = False
             self.options["recompiled"] = True
         self.focus = "Recompiled" if index else "Native port"
         self.draw()
@@ -692,7 +751,7 @@ class Setup:
         if self.installed and not self.release:
             try:
                 if self.ready():
-                    check_player(player_of(self.folder, self.options), self.options)
+                    check_player(player_of(self.folder, self.options), self.launch_options())
             except OSError as exc:
                 self.error = str(exc)
                 self.draw()
@@ -758,7 +817,7 @@ class Setup:
         if event == "ready":
             folder = message
             try:
-                launch(folder, self.scale, self.full, self.options)
+                launch(folder, self.render_scale(), self.full, self.launch_options())
                 if upgrading:
                     # Keep the old selection if the OS cannot open the new executable.
                     updates.activate(self.home, folder, self.scale, self.full, self.sdl, self.cc, self.options)
@@ -778,11 +837,22 @@ def main(argv=None):
     parser.add_argument("--setup", action="store_true", help="open settings even if the player is ready")
     parser.add_argument("--data-dir", type=Path, help="use a separate launcher profile outside Git")
     parser.add_argument("--check-updates", action="store_true", help="check for a stable release once")
+    client = parser.add_mutually_exclusive_group()
+    client.add_argument("--native", action="store_true", help="select the native player")
+    client.add_argument("--recomp", action="store_true", help="select the recompiled player")
+    parser.add_argument("--quality-4k", action="store_true", help="use the native 4K preset for one launch")
     args = parser.parse_args(argv)
+    if args.quality_4k and args.recomp:
+        parser.error("--quality-4k needs the native player")
     home = args.data_dir.resolve() if args.data_dir else data_dir()
     if args.data_dir and any(p.name.casefold() == ".git" or os.path.lexists(p / ".git") for p in (home, *home.parents)):
         parser.error("Keep the launcher profile outside Git checkouts.")
     folder, scale, full = settings(home)
+    options = enhancements(home)
+    if args.native or args.quality_4k:
+        options.pop("recompiled", None)
+    elif args.recomp:
+        options["recompiled"] = True
     error, release = "", None
     if not args.setup and not args.check_updates and installer.is_installed(folder):
         try:
@@ -792,7 +862,10 @@ def main(argv=None):
             pass
         if not release:
             try:
-                launch(folder, scale, full, enhancements(home))
+                if args.quality_4k:
+                    launch(folder, QUALITY_SCALE, full, {**options, **QUALITY})
+                else:
+                    launch(folder, scale, full, options)
                 return
             except OSError as exc:
                 error = f"Could not start the player. {exc}"
@@ -802,6 +875,8 @@ def main(argv=None):
         raise SystemExit("OpenDemolition setup requires Python with Tk. On Ubuntu, install python3-tk.")
     root = tk.Tk()
     view = Setup(root, home)
+    view.options, view.quality_once = options, args.quality_4k
+    view.draw()
     if release:
         view.on_open = True
         view.offer(release)

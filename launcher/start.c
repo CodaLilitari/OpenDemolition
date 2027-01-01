@@ -11,7 +11,7 @@
  * None of these are in the download, so a newer one can be unpacked over an older one. Other arguments go on to the game,
  * --host 7845 for example. Without a window: --check-disc IMAGE says what an image is, --configure IMAGE sets up as the
  * window would, --bring-over copies the saves of an earlier version, --arguments says what the game is started with,
- * --picture FILE.png [enhancements | controls | saves] draws the window into a file, --version.
+ * --quality-4k uses a native high-resolution preset for this launch. --picture FILE.png [enhancements | controls | saves] draws the window into a file, --version.
  *
  * SPDX-License-Identifier: Apache-2.0 (with the project's AI Attribution Addendum)
  */
@@ -100,18 +100,22 @@ static void read_disc(char *disc) {
 enum { STREAM = 1, PRELOAD };                       /* `textures` */
 static struct {
     int recompiled, scale, wide, fullscreen, textures, picture, cinematics, msaa, audio, ramp, preload;
+    int surface, linear, sharpen;
     char pack[PATH];
 } chosen = {.scale = 2};
 
-static const struct { const char *name; int *value; int may_be[6]; } numbers[] = {
+static const struct { const char *name; int *value; int may_be[9]; } numbers[] = {
     {"recompiled", &chosen.recompiled, {0, 1, -1}},
-    {"scale", &chosen.scale, {1, 2, 3, 4, -1}},
+    {"scale", &chosen.scale, {1, 2, 3, 4, 5, 6, 7, 8, -1}},
     {"widescreen", &chosen.wide, {0, 1, -1}},
     {"fullscreen", &chosen.fullscreen, {0, 1, -1}},
     {"textures", &chosen.textures, {0, STREAM, PRELOAD, -1}},
     {"hd-picture", &chosen.picture, {0, 1, -1}},
     {"hd-cinematics", &chosen.cinematics, {0, 1080, 2160, -1}},
     {"msaa", &chosen.msaa, {0, 2, 4, 8, -1}},
+    {"surface-filter", &chosen.surface, {0, 2, 4, 8, 16, -1}},
+    {"linear-light", &chosen.linear, {0, 1, -1}},
+    {"sharpen", &chosen.sharpen, {0, 10, 20, 40, 60, 80, 100, -1}},
     {"hd-audio", &chosen.audio, {0, 1, -1}},
     {"ramp", &chosen.ramp, {0, 1, -1}},
     {"preload-chd", &chosen.preload, {0, 1, -1}},
@@ -131,6 +135,7 @@ static void read_settings(void) {
                 if (*m == SDL_atoi(value) && SDL_isdigit(value[0])) *numbers[i].value = *m;
         }
     }
+    if (chosen.linear || chosen.sharpen) chosen.picture = 1;
     SDL_free(text);
 }
 
@@ -148,13 +153,24 @@ static bool write_settings(void) {
 static const char *which_game(void) { return chosen.recompiled ? RECOMPILED : GAME; }
 static bool is_wide(void) { return chosen.wide && !chosen.recompiled; }
 
+/* The one-launch preset never changes settings.txt. Keep the manual values when switching clients, too. */
+static bool quality_once;
+struct graphics { int scale, msaa, surface, picture, linear, sharpen, cinematics; };
+
+static struct graphics graphics(void) {
+    if (quality_once && !chosen.recompiled) return (struct graphics){8, 4, 16, 1, 1, 20, 2160};
+    return (struct graphics){chosen.scale, chosen.msaa, chosen.recompiled ? 0 : chosen.surface, chosen.picture,
+                             chosen.recompiled ? 0 : chosen.linear, chosen.recompiled ? 0 : chosen.sharpen, chosen.cinematics};
+}
+
 /* The same as arguments for the game. A pack that is gone is left out, and so the game's own textures are seen. */
-enum { MOST = 24 };
+enum { MOST = 32 };
 static int game_arguments(const char **args) {
-    static char scale[8], msaa[8];
+    struct graphics gfx = graphics();
+    static char scale[8], msaa[8], surface[8], sharpen[8];
     int n = 0;
-    SDL_snprintf(scale, sizeof scale, "%d", chosen.scale);
-    SDL_snprintf(msaa, sizeof msaa, "%d", chosen.msaa);
+    SDL_snprintf(scale, sizeof scale, "%d", gfx.scale);
+    SDL_snprintf(msaa, sizeof msaa, "%d", gfx.msaa);
     args[n++] = "--scale";
     args[n++] = scale;
     if (is_wide()) {
@@ -167,12 +183,23 @@ static int game_arguments(const char **args) {
         args[n++] = chosen.pack;
         if (chosen.textures == PRELOAD) args[n++] = "--preload-textures";
     }
-    if (chosen.msaa) {
+    if (gfx.msaa) {
         args[n++] = "--msaa";
         args[n++] = msaa;
     }
-    if (chosen.picture) args[n++] = "--hd-picture";
-    if (chosen.cinematics) args[n++] = chosen.cinematics == 2160 ? "--4k-cinematics" : "--hd-cinematics";
+    if (gfx.surface) {
+        SDL_snprintf(surface, sizeof surface, "%d", gfx.surface);
+        args[n++] = "--surface-filter";
+        args[n++] = surface;
+    }
+    if (gfx.picture) args[n++] = "--hd-picture";
+    if (gfx.linear) args[n++] = "--linear-light";
+    if (gfx.sharpen) {
+        SDL_snprintf(sharpen, sizeof sharpen, "%d", gfx.sharpen);
+        args[n++] = "--sharpen";
+        args[n++] = sharpen;
+    }
+    if (gfx.cinematics) args[n++] = gfx.cinematics == 2160 ? "--4k-cinematics" : "--hd-cinematics";
     if (chosen.audio) args[n++] = "--hd-audio";
     if (chosen.ramp) {
         args[n++] = "--ramp";
@@ -282,7 +309,7 @@ static void start_game(int argc, char **argv) {
     const char *args[MOST + 64] = {beside(which_game())};
     int n = 1 + game_arguments(args + 1);
     for (int i = 1; i < argc && n + 1 < (int)SDL_arraysize(args); i++)
-        if (strcmp(argv[i], "--setup")) args[n++] = argv[i];
+        if (strcmp(argv[i], "--setup") && strcmp(argv[i], "--quality-4k")) args[n++] = argv[i];
     args[n] = NULL;
 #ifdef _WIN32
     SDL_PropertiesID how = SDL_CreateProperties();
@@ -371,7 +398,7 @@ enum { WIDTH = 864, HEIGHT = 658, LEFT = 40, RIGHT = WIDTH - LEFT, FIRST = 183 }
 enum { BACK = 0x13142B, FIELD = 0x0E1024, EDGE = 0x424A72, WHITE = 0xF1F1FF, SOFT = 0xC6CAEF, MUTED = 0xA4AAD4, BRIGHT = 0xB4BEFF,
        GOLD = 0xFFC786, DARK = 0x241B25, WARNS = 0xFFB18E };
 enum { NOTHING, IMAGE, SMALLER, LARGER, NARROW, WIDE, WINDOWED, FULLSCREEN, CHANGE, PORT, ORIGINAL, UPDATES, CONTROLS, FOLDER, PLAY,
-       PACK, TEXTURES, PICTURE, CINEMATICS, EDGES, AUDIO, RAMP, KEEP_DISC, ALL_OFF, DONE,
+       PACK, TEXTURES, PICTURE, CINEMATICS, EDGES, SURFACE, LINEAR, SHARPEN, QUALITY, AUDIO, RAMP, KEEP_DISC, ALL_OFF, DONE,
        WITHOUT, COPY,
        USUAL_CONTROLS, CONTROLS_FILE, STEPS = 64, /* two for each setting of the controls, */
        FIELDS = 128 };                              /* and one for each action and device */
@@ -490,8 +517,9 @@ static void draw_display(float y) {
         paint_line(a - 3 * step, mid - 6, a + 3 * step, mid, 2, WHITE);
         paint_line(a + 3 * step, mid, a - 3 * step, mid + 6, 2, WHITE);
     }
-    if (is_wide()) SDL_snprintf(text, sizeof text, "%d\xC3\x97   %d lines", chosen.scale, 480 * chosen.scale);
-    else SDL_snprintf(text, sizeof text, "%d\xC3\x97   %d \xC3\x97 %d", chosen.scale, 640 * chosen.scale, 480 * chosen.scale);
+    int scale = graphics().scale;
+    if (is_wide()) SDL_snprintf(text, sizeof text, "%d\xC3\x97   %d lines", scale, 480 * scale);
+    else SDL_snprintf(text, sizeof text, "%d\xC3\x97   %d \xC3\x97 %d", scale, 640 * scale, 480 * scale);
     paint_text(LEFT + w / 2, mid, text, 15, true, WHITE, PAINT_CENTRE);
     draw_either(NARROW, LEFT + w + 20, y, w, h, (const char *const[]){"4:3", "Widescreen"}, is_wide());
     draw_either(WINDOWED, LEFT + 2 * (w + 20), y, w, h, (const char *const[]){"Windowed", "Fullscreen"}, chosen.fullscreen);
@@ -507,14 +535,26 @@ static const char *file_name(const char *path) {
 /* What is switched on, in a few words */
 static const char *enhancements(void) {
     static char text[200];
-    char edges[24];
-    SDL_snprintf(edges, sizeof edges, "%d\xC3\x97 anti-aliasing", chosen.msaa);
-    const char *const parts[] = {chosen.textures ? "texture pack" : NULL, chosen.picture ? "final picture" : NULL,
-                                 chosen.cinematics ? "HD cinematics" : NULL, chosen.msaa ? edges : NULL, chosen.audio ? "HD audio" : NULL,
-                                 chosen.ramp ? "soft levels" : NULL, chosen.preload ? "disc in memory" : NULL};
+    if (quality_once) return "4K this launch   /   8\xC3\x97 scale, 4\xC3\x97 MSAA, 16\xC3\x97 filtering";
+    struct graphics gfx = graphics();
+    char edges[24], filter[24], detail[24], movies[24];
+    SDL_snprintf(edges, sizeof edges, "%d\xC3\x97 MSAA", gfx.msaa);
+    SDL_snprintf(filter, sizeof filter, "%d\xC3\x97 filtering", gfx.surface);
+    SDL_snprintf(detail, sizeof detail, "sharpen %d%%", gfx.sharpen);
+    SDL_snprintf(movies, sizeof movies, "%dp movies", gfx.cinematics);
+    const char *const parts[] = {gfx.msaa ? edges : NULL, gfx.surface ? filter : NULL, gfx.linear ? "linear light" : NULL,
+                                 gfx.sharpen ? detail : NULL, gfx.picture && !gfx.linear && !gfx.sharpen ? "final picture" : NULL,
+                                 gfx.cinematics ? movies : NULL, chosen.audio ? "HD audio" : NULL, chosen.ramp ? "soft levels" : NULL,
+                                 chosen.textures ? "texture pack" : NULL, chosen.preload ? "disc in memory" : NULL};
     text[0] = 0;
     for (size_t i = 0; i < SDL_arraysize(parts); i++) {
         if (!parts[i]) continue;
+        if (text[0] && paint_text_width(text, 15, false) + paint_text_width(parts[i], 15, false) > RIGHT - LEFT - 260) {
+            int more = 0;
+            for (; i < SDL_arraysize(parts); i++) more += parts[i] != NULL;
+            SDL_snprintf(text + strlen(text), sizeof text - strlen(text), "  +%d more", more);
+            break;
+        }
         if (text[0]) SDL_strlcat(text, ", ", sizeof text);
         SDL_strlcat(text, parts[i], sizeof text);
     }
@@ -533,6 +573,7 @@ static const char *note(uint32_t *colour) {
     case NO_IMAGE: return "Choose your own disc image, a .chd or a .gdi file, or drop it here. It stays on this computer.";
     case IS_CHECKED_NOW: return play_when_checked ? "Checking the disc. The game starts in a moment." : "Checking the disc.";
     case IS_RIGHT:
+        if (quality_once) return "4K quality for this launch only. Your usual graphics settings will be there next time.";
         if (chosen.recompiled && (was_set_up || focus == ORIGINAL))
             return "This is the program from your disc, translated for this computer each time it starts. Its picture is 4:3.";
         return was_set_up ? "Ready to play. Keep the disc image where it is."
@@ -564,19 +605,23 @@ static void draw_main(void) {
     button(CONTROLS, LEFT, 584, 167, 50, "Controls", 16, USUAL);
     button(FOLDER, LEFT + 179, 584, 167, 50, "Game folder", 16, USUAL);
     target(PLAY, RIGHT - 245, 584, 245, 50, MAIN);
-    paint_text(RIGHT - 133, 609, "Play", 19, true, DARK, PAINT_CENTRE);
+    paint_text(RIGHT - 133, 609, quality_once ? "Play 4K" : "Play", 19, true, DARK, PAINT_CENTRE);
     paint_line(RIGHT - 32, 603, RIGHT - 25, 609, 3, DARK);
     paint_line(RIGHT - 25, 609, RIGHT - 32, 615, 3, DARK);
 }
 
 static void draw_enhancements(void) {
+    struct graphics gfx = graphics();
     bool gone = chosen.pack[0] && !is_there(chosen.pack, SDL_PATHTYPE_DIRECTORY);
     const struct { int id, value; const char *name, *about; } rows[] = {
         {TEXTURES, chosen.textures, "Use texture pack", gone ? "The folder is gone. You see the game's own." :
             chosen.textures == PRELOAD ? "Load first, up to 2 GiB video memory" : "Off, stream during play or preload"},
-        {PICTURE, chosen.picture, "Final picture", "Smooth edges and fit the window"},
-        {CINEMATICS, chosen.cinematics, "HD cinematics", "Movie filter at 1080p or 2160p"},
-        {EDGES, chosen.msaa, "Anti-aliasing", "Smooth polygon edges"},
+        {EDGES, gfx.msaa, "Anti-aliasing", "Smooth polygon edges"},
+        {SURFACE, gfx.surface, "Surface filter", "Keep distant ground textures clear at an angle"},
+        {PICTURE, gfx.picture, "Final picture", "Smooth edges and fit the window"},
+        {LINEAR, gfx.linear, "Linear light", "Preserve brightness when shrinking the picture"},
+        {SHARPEN, gfx.sharpen, "Sharpening", "Bring out fine detail in the final picture"},
+        {CINEMATICS, gfx.cinematics, "HD cinematics", "Movie filter at 1080p or 2160p"},
         {AUDIO, chosen.audio, "HD audio", "48 kHz stereo with peak protection"},
         {RAMP, chosen.ramp, "Pan and level", "Soften jumps over 2 ms"},
         {KEEP_DISC, chosen.preload, "Preload CHD", "Fewer disc reads, uses up to 1 GiB RAM"},
@@ -584,18 +629,23 @@ static void draw_enhancements(void) {
     paint_text(LEFT + 2, 133, "E N H A N C E M E N T S", 14, true, 0xE2E3FF, PAINT_LEFT);
     rule(FIRST - 24, 68, GOLD);
     picker(PACK, FIRST, "HD texture pack", "Folder of replacement PNGs", A_FOLDER, chosen.pack, "Choose a pack folder", "Browse...");
+    float mid = FIRST + 91;
     for (int i = 0; i < (int)SDL_arraysize(rows); i++) {
-        float mid = FIRST + 96 + 46.5f * (float)i;
+        if (chosen.recompiled && (rows[i].id == SURFACE || rows[i].id == LINEAR || rows[i].id == SHARPEN)) continue;
         char text[16];
         heading(LEFT, mid, rows[i].name);
         paint_text(LEFT + 183, mid, rows[i].about, 14, false, MUTED, PAINT_LEFT);
         SDL_snprintf(text, sizeof text, "%s", rows[i].value ? "On" : "Off");
         if (rows[i].value && rows[i].id == TEXTURES) SDL_snprintf(text, sizeof text, "%s", rows[i].value == PRELOAD ? "Preload" : "Stream");
         if (rows[i].value && rows[i].id == CINEMATICS) SDL_snprintf(text, sizeof text, "%dp", rows[i].value);
-        if (rows[i].value && rows[i].id == EDGES) SDL_snprintf(text, sizeof text, "%d\xC3\x97", rows[i].value);
+        if (rows[i].value && rows[i].id == SHARPEN) SDL_snprintf(text, sizeof text, "%d%%", rows[i].value);
+        if (rows[i].value && (rows[i].id == EDGES || rows[i].id == SURFACE)) SDL_snprintf(text, sizeof text, "%d\xC3\x97", rows[i].value);
         target(rows[i].id, RIGHT - 94, mid - 14, 94, 28, rows[i].value ? SELECTED : USUAL);
         paint_text(RIGHT - 47, mid, text, 15, true, rows[i].value ? GOLD : SOFT, PAINT_CENTRE);
+        mid += chosen.recompiled ? 46.5f : 31.5f;
     }
+    if (!chosen.recompiled)
+        button(QUALITY, (WIDTH - 276) / 2, 584, 276, 50, quality_once ? "4K on  /  Restore my settings" : "Use 4K for one launch", 16, quality_once ? SELECTED : USUAL);
     button(ALL_OFF, LEFT, 584, 167, 50, "Turn all off", 16, USUAL);
     button(DONE, RIGHT - 177, 584, 177, 50, "Done", 18, MAIN);
 }
@@ -914,10 +964,13 @@ static void act(int id) {
         }
         return;
     }
+    if (id == SMALLER || id == LARGER || id == ORIGINAL || id == ALL_OFF ||
+        id == PICTURE || id == CINEMATICS || id == EDGES || id == SURFACE || id == LINEAR || id == SHARPEN)
+        quality_once = false;
     switch (id) {
     case IMAGE: SDL_ShowOpenFileDialog(on_image, NULL, window, images, 2, image[0] ? image : NULL, false); break;
-    case SMALLER: chosen.scale = chosen.scale > 1 ? chosen.scale - 1 : 4; break;
-    case LARGER: chosen.scale = chosen.scale < 4 ? chosen.scale + 1 : 1; break;
+    case SMALLER: chosen.scale = chosen.scale > 1 ? chosen.scale - 1 : 8; break;
+    case LARGER: chosen.scale = chosen.scale < 8 ? chosen.scale + 1 : 1; break;
     case NARROW: chosen.wide = 0; break;
     case WIDE:
         if (chosen.recompiled) SDL_snprintf(problem, sizeof problem, "Only the native port has widescreen.");
@@ -957,13 +1010,27 @@ static void act(int id) {
         if (!chosen.pack[0]) act(PACK);
         else chosen.textures = after((const int[]){0, STREAM, PRELOAD, -1}, chosen.textures);
         break;
-    case PICTURE: chosen.picture = !chosen.picture; break;
+    case QUALITY: quality_once = !chosen.recompiled && !quality_once; break;
+    case SURFACE: chosen.surface = after((const int[]){0, 2, 4, 8, 16, -1}, chosen.surface); break;
+    case LINEAR:
+        chosen.linear = !chosen.linear;
+        if (chosen.linear) chosen.picture = 1;
+        break;
+    case SHARPEN:
+        chosen.sharpen = after((const int[]){0, 10, 20, 40, 60, 80, 100, -1}, chosen.sharpen);
+        if (chosen.sharpen) chosen.picture = 1;
+        break;
+    case PICTURE:
+        chosen.picture = !chosen.picture;
+        if (!chosen.picture) chosen.linear = chosen.sharpen = 0;
+        break;
     case CINEMATICS: chosen.cinematics = after((const int[]){0, 1080, 2160, -1}, chosen.cinematics); break;
     case EDGES: chosen.msaa = after((const int[]){0, 2, 4, 8, -1}, chosen.msaa); break;
     case AUDIO: chosen.audio = !chosen.audio; break;
     case RAMP: chosen.ramp = !chosen.ramp; break;
     case KEEP_DISC: chosen.preload = !chosen.preload; break;
     case ALL_OFF:
+        chosen.surface = chosen.linear = chosen.sharpen = 0;
         chosen.textures = chosen.picture = chosen.cinematics = chosen.msaa = chosen.audio = chosen.ramp = chosen.preload = 0;
         break;
     case DONE: show_page(FRONT); break;
@@ -1272,6 +1339,12 @@ int main(int argc, char **argv) {
     read_disc(image);
     was_set_up = image[0] != 0;
     if (argc > 1 && !strcmp(argv[1], "--version")) return printf("%s\n", swd_version) < 0;
+    for (int i = 1; i < argc; i++) {
+        if (!strcmp(argv[i], "--quality-4k")) {
+            quality_once = true;
+            chosen.recompiled = 0;
+        }
+    }
     if (argc > 1 && !strcmp(argv[1], "--arguments")) return say_arguments();
     if (argc > 1 && !strcmp(argv[1], "--bring-over")) return bring_over_now();
     if (argc > 2 && !strcmp(argv[1], "--check-disc")) return say_disc(argv[2]);

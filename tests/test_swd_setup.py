@@ -56,6 +56,47 @@ class Preferences(unittest.TestCase):
                                                     "--scale", "3", "--fullscreen"])
             self.assertEqual(run.call_args.kwargs["cwd"], player)
 
+    def test_one_launch_uses_native_quality_and_preserves_the_selected_player(self):
+        with tempfile.TemporaryDirectory() as path:
+            home = Path(path)
+            player = home / "player"
+            saved = dict(wide=True, recompiled=True, surface=8, msaa=2, audio=True, ramp=True, preload=True)
+            gui.updates.activate(home, player, 3, True, None, None, saved)
+            before = (home / "launcher.json").read_bytes()
+            with (mock.patch.object(gui.installer, "is_installed", return_value=True),
+                  mock.patch.object(gui.updates, "check", return_value=None),
+                  mock.patch.object(gui, "check_player"), mock.patch.object(gui.subprocess, "Popen") as run):
+                gui.main(["--data-dir", path, "--quality-4k"])
+                self.assertEqual(run.call_args.args[0], [gui.installer.player_path(player), "--scale", "8", "--fullscreen",
+                    "--aspect", "window", "--msaa", "4", "--surface-filter", "16", "--hd-picture", "--linear-light",
+                    "--sharpen", "20", "--4k-cinematics", "--hd-audio", "--ramp", "2", "--preload-chd"])
+                gui.main(["--data-dir", path])
+                self.assertEqual(run.call_args.args[0], [gui.installer.recompiled_path(player), "--scale", "3", "--fullscreen",
+                    "--msaa", "2", "--hd-audio", "--ramp", "2", "--preload-chd"])
+                gui.main(["--data-dir", path, "--native"])
+                self.assertIn("--surface-filter", run.call_args.args[0])
+                gui.main(["--data-dir", path, "--recomp"])
+                self.assertEqual(run.call_args.args[0][0], gui.installer.recompiled_path(player))
+            self.assertEqual((home / "launcher.json").read_bytes(), before)
+
+    def test_native_graphics_preferences_and_old_players(self):
+        with tempfile.TemporaryDirectory() as path:
+            home = Path(path)
+            gui.updates.activate(home, home, 8, False, None, None, dict(surface=16, sharpen=20, linear=True))
+            opts = gui.enhancements(home)
+            self.assertEqual(gui.settings(home)[1], 8)
+            self.assertEqual(opts, dict(surface=16, sharpen=20, linear=True, picture=True))
+            exe = gui.installer.player_path(home)
+            exe.write_bytes(b"old\0--hd-picture\0")
+            with self.assertRaises(OSError):
+                gui.check_player(exe, opts)
+            exe.write_bytes(b"--surface-filter\0--hd-picture\0--linear-light\0--sharpen\0")
+            gui.check_player(exe, opts)
+            for bad in (True, -1, 3, 256, 20.0, "4", [2]):
+                gui.updates.activate(home, home, 9, False, None, None, dict(surface=bad, sharpen=bad, linear="yes"))
+                self.assertEqual(gui.settings(home)[1], 2)
+                self.assertEqual(gui.enhancements(home), {})
+
     def test_movie_resolution_and_player_compatibility(self):
         with tempfile.TemporaryDirectory() as folder:
             home = Path(folder)
@@ -239,6 +280,30 @@ class SetupWindow(unittest.TestCase):
         key("start", "Escape")
         self.assertIn("enhancements", view.targets)
         self.assertFalse(view.enhancing)
+
+    def test_native_filters_and_temporary_preset(self):
+        view = self.window
+        view.show_enhancements()
+        for key in ("surface", "linear", "sharpen", "quality"):
+            self.assertIn(key, view.targets)
+            view.focus = key
+            view.key(SimpleNamespace(keysym="Return", state=0))
+        self.assertEqual(view.options, dict(surface=2, linear=True, sharpen=10, picture=True))
+        self.assertEqual(view.render_scale(), 8)
+        self.assertEqual(view.launch_options(), gui.QUALITY)
+        view.quality()
+        self.assertEqual(view.render_scale(), 2)
+        view.change("picture")
+        self.assertEqual(view.options, dict(surface=2))
+        view.quality()
+        view.defaults()
+        self.assertFalse(view.quality_once)
+        self.assertFalse(view.options)
+        view.show_enhancements()
+        view.program(1)
+        view.show_enhancements()
+        for key in ("surface", "linear", "sharpen", "quality"):
+            self.assertNotIn(key, view.targets)
 
     def test_compact_and_full_window(self):
         for width, height in ((640, 528), (864, 620), (864, 702)):
