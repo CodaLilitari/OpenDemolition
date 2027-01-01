@@ -10,13 +10,13 @@ Play with the original graphics and sound or turn on [HD enhancements](docs/play
 
 ## Start playing
 
-| Your system | Download v0.7.0 |
+| Your system | Download v0.8.0 |
 | --- | --- |
-| **Windows** 10 or 11, 64-bit | **[OpenDemolition-v0.7.0-windows-x64.zip](https://github.com/CodaLilitari/OpenDemolition/releases/download/v0.7.0/OpenDemolition-v0.7.0-windows-x64.zip)** |
-| **Linux**, 64-bit, from 2022 on (Ubuntu 22.04 or newer) | **[OpenDemolition-v0.7.0-linux-x64.tar.gz](https://github.com/CodaLilitari/OpenDemolition/releases/download/v0.7.0/OpenDemolition-v0.7.0-linux-x64.tar.gz)** |
-| **macOS** 11 or later, Apple chip or Intel | **[OpenDemolition-v0.7.0-macos-universal.tar.gz](https://github.com/CodaLilitari/OpenDemolition/releases/download/v0.7.0/OpenDemolition-v0.7.0-macos-universal.tar.gz)**, not played by anybody yet |
+| **Windows** 10 or 11, 64-bit | **[OpenDemolition-v0.8.0-windows-x64.zip](https://github.com/CodaLilitari/OpenDemolition/releases/download/v0.8.0/OpenDemolition-v0.8.0-windows-x64.zip)** |
+| **Linux**, 64-bit, from 2022 on (Ubuntu 22.04 or newer) | **[OpenDemolition-v0.8.0-linux-x64.tar.gz](https://github.com/CodaLilitari/OpenDemolition/releases/download/v0.8.0/OpenDemolition-v0.8.0-linux-x64.tar.gz)** |
+| **macOS** 11 or later, Apple chip or Intel | **[OpenDemolition-v0.8.0-macos-universal.tar.gz](https://github.com/CodaLilitari/OpenDemolition/releases/download/v0.8.0/OpenDemolition-v0.8.0-macos-universal.tar.gz)**, not played by anybody yet |
 
-You need your own **US V1.001** Dreamcast disc as a `.chd` or `.gdi` image, and nothing else: no Python, no compiler. [SHA-256](https://github.com/CodaLilitari/OpenDemolition/releases/download/v0.7.0/SHA256SUMS.txt) · [Latest stable release](https://github.com/CodaLilitari/OpenDemolition/releases/latest)
+You need your own **US V1.001** Dreamcast disc as a `.chd` or `.gdi` image, and nothing else: no Python, no compiler. [SHA-256](https://github.com/CodaLilitari/OpenDemolition/releases/download/v0.8.0/SHA256SUMS.txt) · [Latest stable release](https://github.com/CodaLilitari/OpenDemolition/releases/latest)
 
 1. **Unpack** the whole download into a folder of your own, in Documents for example. The game keeps its saves there.
 2. Open **OpenDemolition**. Windows and macOS do not know the program and [ask first](docs/play.md#if-your-system-does-not-know-the-program).
@@ -27,16 +27,16 @@ You need your own **US V1.001** Dreamcast disc as a `.chd` or `.gdi` image, and 
 
 **Next time**, OpenDemolition starts the game right away. Open **OpenDemolition-Setup** to change the picture, the sound or the disc.
 
-### New in v0.7.0
+### New in v0.8.0
 
-- **[Your own view online](docs/online.md#your-own-view).** Whoever plays online has the whole screen for their own view and hears what is around them. F8 shows the views of all. Players who share a computer keep the split screen.
-- **[Your own controls](docs/controls.md#changing-them).** The start window has a page for them: click a field and press the key, the mouse button or the gamepad button that you want there, also while the game runs.
-- **[The menus with a mouse](docs/controls.md#the-menus).** Point and click everywhere in the game. The right button goes back, and names can be typed. Esc pauses a match and goes back in the menus, instead of quitting.
-- **[Faster than the console](docs/play.md#faster-than-the-console).** 60 pictures a second with three or four players too, where the console had 30, and three seconds from the menus to an arena instead of nine or more.
+- **[A waiting room for online play](docs/online.md#until-everybody-is-there).** See who has joined and who is missing. Copy the address without showing it on screen, or paste a friend's address and port together with **Ctrl+V**. Press **Esc** to go back with your entries intact.
+- **[Hosting over the internet](docs/online.md#connecting-over-the-internet).** Choose **Ask the router** to request a temporary UDP port for this match. This is optional and depends on your network. Friends on the same network can join directly.
+- **[Try 4K for one launch](docs/play.md#optional-enhancements).** With the native player selected, open **Enhancements → Use 4K for one launch → Done → Play 4K**. Your usual settings return next time. You can also set surface filtering, linear light and sharpening separately.
+- **Cleaner edges.** A thin seam across the loading picture is gone.
 
-[![One match on four computers: what each of the four players sees](docs/screenshots/online-own-views.jpg)](docs/online.md#your-own-view)
+[![One match on four computers, showing each player's view](docs/screenshots/online-own-views.jpg)](docs/online.md#your-own-view)
 
-See the [release notes](docs/releases/v0.7.0.md). v0.7.0 plays online with v0.7.0 only.
+[Release notes](docs/releases/v0.8.0.md) · For online play, choose the same version and the same player on every computer.
 
 ### Updating from an earlier version
 
@@ -47,7 +47,7 @@ Moments kept with F5 belong to the version that made them.
 
 ### Build it yourself
 
-**[OpenDemolition-v0.7.0-source.zip](https://github.com/CodaLilitari/OpenDemolition/releases/download/v0.7.0/OpenDemolition-v0.7.0-source.zip)** has the source, the pinned Katana toolkit and a setup window that builds the player on your computer, with [Python, a C compiler and SDL3](docs/play.md#build-it-yourself). GitHub's automatic source archives lack Katana.
+**[OpenDemolition-v0.8.0-source.zip](https://github.com/CodaLilitari/OpenDemolition/releases/download/v0.8.0/OpenDemolition-v0.8.0-source.zip)** has the source, the pinned Katana toolkit and a setup window that builds the player on your computer, with [Python, a C compiler and SDL3](docs/play.md#build-it-yourself). GitHub's automatic source archives lack Katana.
 
 ### Android preview
 
@@ -61,7 +61,7 @@ Install the APK, leave enhancements off and tap **Run startup check**. Select yo
 
 ## Play online
 
-Select **Online** on the main menu below **Multi Player Games**. Each player needs their own US V1.001 disc image, and everybody the same version and [the same of its two games](docs/play.md#the-recompiled-game). Others are refused before a match starts. Older releases had different compatibility rules. The [terminal commands](#optional-command-line-play) also work.
+Select **Online** on the native player's main menu below **Multi Player Games**. Each player needs their own US V1.001 disc image. Use the same release and [the same player](docs/play.md#the-recompiled-game) on every computer. You can also use [terminal commands](#optional-command-line-play).
 
 | Main menu | Online |
 | --- | --- |
@@ -70,7 +70,7 @@ Select **Online** on the main menu below **Multi Player Games**. Each player nee
 | ![Waiting for player 2, with the address for friends on the same network and a button to ask the router](docs/screenshots/online-waiting.png) | ![The router lets them in while you play. The address is hidden, with buttons to copy and to show it](docs/screenshots/online-open.png) |
 
 1. **Player 1** selects **Online → Host Game**. Keep the settings as they are, then select **Host Game** again. The game restarts and shows [the address for the others](docs/online.md#until-everybody-is-there) until they have come.
-2. **Player 1** gives it to Player 2, privately. On the same network it is the upper one. For a friend somewhere else choose **Ask the router**, which lets them in while you play, then **Copy the address**, and send that. [If the router does not do it](docs/online.md#connecting-over-the-internet), there are other ways.
+2. **Player 1** shares the local address privately with friends on the same network. To host over the internet, you can choose **Ask the router** if you have permission to manage the network. If the router accepts, use **Copy the address** and send it to your friend. [More ways to connect](docs/online.md#connecting-over-the-internet)
 3. **Player 2** selects **Online → Join Game**, pastes the address with Ctrl+V or types it, and selects **Join Game**. On a controller, press A to edit digits, move left or right, change digits with up or down and press A to accept.
 4. Once both are there, Player 1 chooses **Yes** to continue without saving, then **2 PLAYER GAMES → Battle Versus**. Each player picks a driver, and has [the whole screen](docs/online.md#your-own-view) for their own view.
 
@@ -118,7 +118,7 @@ The [native build](docs/native.md) links the [game](port/), [library replacement
 
 ## What the build does today
 
-- **The game plays in a window.** Katana's front end draws every frame on the GPU (OpenGL 3.3) at a target of 60 frames per second. The start window offers 1× to 4× the console's 640 × 480 resolution. In the 16 cases compared, 98.7% to 100% of its pixels are within 8/255 of the CPU preview ([play.md](docs/play.md#what-has-been-checked)).
+- **The game plays in a window.** Katana's front end draws every frame on the GPU (OpenGL 3.3) at a target of 60 frames per second. The start window offers 1× to 8× the console's 640 × 480 resolution. In the 16 cases compared, 98.7% to 100% of its pixels are within 8/255 of the CPU preview ([play.md](docs/play.md#what-has-been-checked)).
 - **Widescreen.** You see [more of the arena](docs/play.md#widescreen) at both sides of a wide window or screen, with one to four players. Nothing is stretched, and online each player chooses their own.
 - **The original, too.** The start window also offers the [recompiled game](docs/play.md#the-recompiled-game): the program on your own disc, translated for your computer as it starts. Nothing of it is in the download.
 - **Sound.** The [mixer](docs/sound.md) combines effects, voices, film soundtracks and music from your own disc. Choose the original 44.1 kHz mix or the [optional 48 kHz mode](docs/sound.md#optional-hd-audio).

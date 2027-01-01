@@ -6,11 +6,11 @@ Pour jouer à **Star Wars: Demolition**, il vous faut votre propre image du disq
 
 ## Téléchargement
 
-| Votre système | OpenDemolition v0.7.0 |
+| Votre système | OpenDemolition v0.8.0 |
 | --- | --- |
-| **Windows** 10 ou 11, 64 bits | **[OpenDemolition-v0.7.0-windows-x64.zip](https://github.com/CodaLilitari/OpenDemolition/releases/download/v0.7.0/OpenDemolition-v0.7.0-windows-x64.zip)** |
-| **Linux** 64 bits, à partir de 2022 (Ubuntu 22.04 ou plus récent) | **[OpenDemolition-v0.7.0-linux-x64.tar.gz](https://github.com/CodaLilitari/OpenDemolition/releases/download/v0.7.0/OpenDemolition-v0.7.0-linux-x64.tar.gz)** |
-| **macOS** 11 ou plus récent, puce Apple ou Intel (personne n’y a encore joué) | **[OpenDemolition-v0.7.0-macos-universal.tar.gz](https://github.com/CodaLilitari/OpenDemolition/releases/download/v0.7.0/OpenDemolition-v0.7.0-macos-universal.tar.gz)** |
+| **Windows** 10 ou 11, 64 bits | **[OpenDemolition-v0.8.0-windows-x64.zip](https://github.com/CodaLilitari/OpenDemolition/releases/download/v0.8.0/OpenDemolition-v0.8.0-windows-x64.zip)** |
+| **Linux** 64 bits, à partir de 2022 (Ubuntu 22.04 ou plus récent) | **[OpenDemolition-v0.8.0-linux-x64.tar.gz](https://github.com/CodaLilitari/OpenDemolition/releases/download/v0.8.0/OpenDemolition-v0.8.0-linux-x64.tar.gz)** |
+| **macOS** 11 ou plus récent, puce Apple ou Intel (personne n’y a encore joué) | **[OpenDemolition-v0.8.0-macos-universal.tar.gz](https://github.com/CodaLilitari/OpenDemolition/releases/download/v0.8.0/OpenDemolition-v0.8.0-macos-universal.tar.gz)** |
 
 ## Préparer la première partie
 
@@ -23,26 +23,26 @@ Pour jouer à **Star Wars: Demolition**, il vous faut votre propre image du disq
 
 Ensuite, **OpenDemolition** lance directement le jeu. Pour revenir à cette fenêtre, ouvrez **OpenDemolition-Setup**. Dans **Enhancements**, vous pouvez activer séparément les améliorations de l’image, du son et des vidéos et choisir un pack de textures.
 
-**Vous avez une version compilée sur votre ordinateur (v0.5.0 ou plus ancienne) ?** La nouvelle vous propose de copier vos sauvegardes la première fois que vous cliquez sur **Play**. Vous pouvez aussi continuer comme avant : `Setup.pyw → Check now → Install & play`. Pour [compiler le jeu vous-même](play.md#build-it-yourself), prenez le [ZIP du code source](https://github.com/CodaLilitari/OpenDemolition/releases/download/v0.7.0/OpenDemolition-v0.7.0-source.zip).
+**Vous avez une version compilée sur votre ordinateur (v0.5.0 ou plus ancienne) ?** La nouvelle vous propose de copier vos sauvegardes la première fois que vous cliquez sur **Play**. Vous pouvez aussi continuer comme avant : `Setup.pyw → Check now → Install & play`. Pour [compiler le jeu vous-même](play.md#build-it-yourself), prenez le [ZIP du code source](https://github.com/CodaLilitari/OpenDemolition/releases/download/v0.8.0/OpenDemolition-v0.8.0-source.zip).
 
 **Android.** Il existe un [APK de test (ARM64)](https://github.com/CodaLilitari/OpenDemolition/releases/download/v0.5.0-android-preview.1/OpenDemolition-android-arm64-debug.apk), uniquement hors ligne, pour Android 9 ou une version ultérieure avec OpenGL ES 3.0. Les essais sur téléphone et tablette restent à faire. [Guide d’installation en anglais](https://github.com/CodaLilitari/OpenDemolition/releases/tag/v0.5.0-android-preview.1)
 
-## Nouveautés de la v0.7.0
+## Nouveautés de la v0.8.0
 
-- **Votre propre vue en ligne.** En ligne, vous voyez votre propre vue sur tout l’écran et entendez ce qui vous entoure. **F8** montre les vues de tous. À plusieurs sur un même ordinateur, l’écran reste partagé.
-- **Vos propres commandes.** **Controls**, dans la fenêtre de démarrage, ouvre maintenant une page : cliquez sur un champ, puis appuyez sur la touche, le bouton de la souris ou celui de la manette que vous voulez y mettre, même pendant que le jeu tourne. [Détails en anglais](controls.md#changing-them)
-- **Les menus à la souris.** Pointez pour choisir et cliquez pour valider, partout dans le jeu. Le clic droit revient en arrière, et les noms se tapent au clavier. **Échap** met la partie en pause et, dans les menus, revient en arrière. Cette touche ne quitte le jeu que depuis le titre et le menu principal.
-- **Plus rapide que la console.** 60 images par seconde aussi à trois ou quatre joueurs, et environ trois secondes des menus à l’arène au lieu de neuf ou plus.
+- **Salle d’attente en ligne.** Voyez qui vous a rejoint. Vous pouvez copier l’adresse sans l’afficher et coller l’adresse et le port ensemble avec **Ctrl+V**. **Échap** vous ramène au menu sans effacer votre saisie.
+- **Parties par Internet.** Si vous choisissez **Ask the router**, le jeu demande au routeur d’ouvrir un port temporairement. Sur un même réseau, cette étape est inutile.
+- **Essayez la 4K pour une partie.** Avec la version native, choisissez **Enhancements → Use 4K for one launch → Done → Play 4K**. Vous retrouverez vos réglages au prochain lancement. Vous pouvez aussi régler séparément le filtrage des surfaces, la lumière linéaire et la netteté.
+- **Écran de chargement.** Le fin trait qui traversait l’image a disparu.
 
 ## Jouer à deux en réseau
 
-Tous les joueurs doivent avoir la même version et le même des deux jeux. La v0.7.0 ne joue qu’avec la v0.7.0. À trois ou quatre, réglez **PLAYERS** dans **Host Game**, puis sélectionnez **MULTI PLAYER GAMES** une fois tout le monde connecté. Les [essais en écran partagé](online.md#in-game-online-menu) ont eu lieu sur une même machine. Le jeu entre deux PC reste à confirmer.
+Tous les joueurs doivent avoir la même version et le même des deux jeux. À trois ou quatre, réglez **PLAYERS** dans **Host Game**, puis sélectionnez **MULTI PLAYER GAMES** une fois tout le monde connecté. Les [essais en écran partagé](online.md#in-game-online-menu) ont eu lieu sur une même machine. Le jeu entre deux PC reste à confirmer.
 
 Le jeu donne au joueur 1 (l’hôte) l’adresse à communiquer en privé aux autres. Si vous jouez par Internet, son routeur doit les laisser entrer. Le jeu peut le lui demander.
 
 1. Dans le menu principal, les deux joueurs choisissent [**Online**](screenshots/online-main.png), juste sous **Multi Player Games**.
 2. **Le joueur 1** choisit [**Host Game**](screenshots/online-host.png), laisse les réglages tels quels, puis valide avec **Host Game**. Le jeu redémarre et affiche [une page d’attente](screenshots/online-waiting.png) jusqu’à la connexion du joueur 2.
-3. **Le joueur 1** envoie l’adresse au joueur 2. Sur le même réseau, c’est celle du haut. Pour jouer par Internet, choisissez **Ask the router** : le routeur laisse entrer les autres tant que vous jouez. **Copy the address** copie ensuite l’adresse à envoyer. Si le routeur refuse, activez **UPnP** dans ses réglages ou redirigez vous-même le port UDP `7845` vers votre PC. [Plus de détails en anglais](online.md#connecting-over-the-internet)
+3. **Le joueur 1** communique l’adresse en privé. Sur un même réseau, c’est celle du haut. Pour jouer par Internet, si vous avez l’autorisation de gérer le réseau, vous pouvez choisir **Ask the router**. Si le routeur accepte, utilisez **Copy the address** et envoyez l’adresse avec le port indiqué par le jeu. [Plus de détails en anglais](online.md#connecting-over-the-internet)
 4. **Le joueur 2** choisit [**Join Game**](screenshots/online-join.png), colle l’adresse avec **Ctrl+V** ou la saisit, puis valide avec **Join Game**.
 
 **Rollback** est activé d’office pour les deux joueurs. Le jeu continue sans attendre l’autre PC et se corrige quand l’autre joueur fait quelque chose d’inattendu. Si l’image hésite avec un joueur éloigné, l’hôte peut passer **Input Delay** à 3 ou 4.

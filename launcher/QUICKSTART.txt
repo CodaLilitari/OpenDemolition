@@ -15,6 +15,10 @@ windows|    Not into Program Files: the game keeps its saves in this folder.
 After that {program} starts the game at once. To choose another disc or to change the
 picture and the sound, open {setup}. Widescreen is there too: you see more of the arena then.
 
+To try higher quality on a fast graphics card, choose Native port, Enhancements, Use 4K for one
+launch, Done, then Play 4K. It keeps your screen mode and restores your settings next time.
+If the game slows down, try a lower render scale and less anti-aliasing.
+
 windows| If Windows says that it does not know this program, that is because nobody has paid for a
 windows| certificate. Compare the download with SHA256SUMS.txt on the release page if you like. Then
 windows| choose More info and Run anyway.
@@ -71,9 +75,10 @@ On one screen: choose Controls in {setup} and say who plays under Players here: 
 one of you with the keyboard or everybody with a gamepad. Then start the game again.
 Over a network: choose Online in the main menu. One player hosts, up to three join, and everybody needs
 OpenDemolition {version} and the same of the two games.
-Whoever hosts sees the address for the others until all are there. If they are not on your own network,
-choose Ask the router on that page. It lets them in while you play. Then copy the address and send it.
-Whoever joins can paste it with Ctrl+V.
+The host sees who is missing and can share the local address privately. On different networks,
+choose Ask the router only if you have permission to open a port. If the request succeeds, use
+Copy the address and send it to your friends. They can paste the address and port with Ctrl+V.
+Esc returns to the menu. An internet connection depends on your router and provider.
 Everybody sees their own view then. F8 shows the views of all, and F8 again goes back.
 How to connect: https://github.com/CodaLilitari/OpenDemolition#play-online
 

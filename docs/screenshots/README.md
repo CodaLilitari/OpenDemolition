@@ -20,9 +20,9 @@ The front end at `0x8C069020` uses title index 24 and a last row of 6 for the ma
 
 | [Start window](start.png) | [Enhancements](start-enhancements.png) | [Controls](start-controls.png), since v0.7.0 |
 | --- | --- | --- |
-| [![Disc image, render scale, picture, display mode, enhancements, game and Play](start.png)](start.png) | [![Seven options, four of them on](start-enhancements.png)](start-enhancements.png) | [![Twelve actions with two keys, the mouse and the gamepad](start-controls.png)](start-controls.png) |
+| [![Disc image, render scale, picture, display mode, enhancements, game and Play](start.png)](start.png) | [![Ten options and the one-launch 4K preset](start-enhancements.png)](start-enhancements.png) | [![Twelve actions with two keys, the mouse and the gamepad](start-controls.png)](start-controls.png) |
 
-The [start window](../../launcher/start.c) drew all three itself on 30 December 2026: `OpenDemolition --picture FILE.png`, and the same with `enhancements` or `controls` behind it. The disc image is a local US V1.001 CHD. The banner is the [original artwork](../../play/setup-header.png) of the setup below.
+The [start window](../../launcher/start.c) drew these pictures with SDL. The first two show v0.8.0 on Windows with a selection of optional settings enabled. To reproduce the views, run `OpenDemolition --picture FILE.png`, and the same with `enhancements` or `controls` behind it. The disc image is a local US V1.001 CHD. The banner is the [original artwork](../../play/setup-header.png) of the setup below.
 
 ## The setup window in v0.6.0
 

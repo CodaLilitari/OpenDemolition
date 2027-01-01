@@ -1,6 +1,6 @@
 # OpenDemolition roadmap
 
-[OpenDemolition v0.7.0](https://github.com/CodaLilitari/OpenDemolition/releases/tag/v0.7.0) is the [native C source port](native.md) as a [download that is ready to play](play.md#the-downloads), for Windows, Linux and macOS. The user’s disc supplies the data. The [recompiled reference](play.md#recompiled-reference) is a separate, optional build.
+[OpenDemolition v0.8.0](https://github.com/CodaLilitari/OpenDemolition/releases/tag/v0.8.0) is the [native C source port](native.md) as a [download that is ready to play](play.md#the-downloads), for Windows, Linux and macOS. The user’s disc supplies the data. The [recompiled reference](play.md#recompiled-reference) is a separate, optional build.
 
 **How we got here.** The first builds used [Katana](https://github.com/CodaLilitari/katana-recomp) to recompile the Dreamcast executable. Those builds gave us a way to compare each replacement as the game and its libraries moved to C. The [current build](native.md#what-runs) uses Katana’s native services. The following milestones retain the history of the earlier builds.
 
@@ -91,7 +91,7 @@
 - [x] [Three and four players](controls.md#three-and-four-players) (MULTI PLAYER GAMES), on one screen and [online](online.md#in-game-online-menu): the fourth controller answers, all views are drawn, and the Online menu asks for how many (23 December)
 - [x] [Vibration](controls.md#vibration): the gamepad in a player's hands shakes when the game runs the motor in their controller, and every player can turn that off in the game (v0.6.0)
 - [ ] Whether the vibration feels right on a real gamepad
-- [x] Offer 1× to 4× rendering, [antialiasing, final picture filtering and HD cinematics](play.md#optional-enhancements).
+- [x] Offer 1× to 8× rendering, [antialiasing, final picture filtering and HD cinematics](play.md#optional-enhancements). The native player adds surface filtering, linear-light downsampling, sharpening and a one-launch 4K preset (v0.8.0).
 - [x] [Widescreen](play.md#widescreen): more of an arena at both sides, the display at the edges, for windows of any shape, online each player their own (v0.6.0)
 - [x] [60 pictures a second in every match](play.md#faster-than-the-console). The console had 30 with three or four players, and with two views one above the other (v0.7.0)
 - [ ] More than 60 pictures a second, for displays that show more
@@ -122,7 +122,7 @@
 - [x] The same at full speed on a Windows PC, in a player that setup built there, frame for frame as on Linux; and [steadier pictures](online.md#what-has-been-tested) when both players steer (22 December)
 - [ ] A match between two PCs over the internet, with Andrei
 - [x] Online, each player sees only [their own view](online.md#your-own-view), on the whole screen, and hears what is around them. Players who share a computer [keep the split screen](#phase-3-quality-of-life), as Andrei wishes (v0.7.0)
-- [x] [A page until everybody is there](online.md#until-everybody-is-there), with the address for the others and a button that has the router let them in, and a way back into the game (for v0.8.0). [x] A real router opens the port, renews it and closes it again (31 December)
+- [x] [A page until everybody is there](online.md#until-everybody-is-there), with the address for the others and an optional request to open a port on the router, and a way back into the game (for v0.8.0). [x] A real router opens the port, renews it and closes it again (31 December)
 - [ ] A lobby and relay, for those whose router cannot do that: OpenMKGold has the server and Katana the player's side of the relay; this game's menu has neither yet
 
 ## End state: a true port

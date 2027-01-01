@@ -1,6 +1,14 @@
-# OpenDemolition handoff, December 2026
+# OpenDemolition handoff, January 2027
 
 Andrei started [OpenDemolition](../README.md) on 9 December 2026 under the name `demolition-dc-recomp`. Kimi worked on startup on 10 December. Coda reviewed the changes and tested [three builds](startup.md#fresh-clone-results) on 12 December. Red rebuilt everything on 14 December, added the [first playable build](play.md) and fixed the logo movies. **The same day Andrei decided that the approach below stands as agreed**: read [Direction](../AGENTS.md#direction-a-port-not-an-emulation) before anything else. Read [AGENTS.md](../AGENTS.md) before contributing. The [motion graph](motion.md#reading-the-graph) and [arena report](arenas.md#cross-platform-retest) show headless measurements. Keep game artwork out of the repository.
+
+## v0.8.0, desktop (Coda, 1 January)
+
+This release brings Red's [waiting room and hosting](online.md#until-everybody-is-there) to the native player, together with [optional picture settings](play.md#optional-enhancements). The native player stays selected by default. The recompiled reference remains available under **Game**. The separate [Android preview](../README.md#android-preview) has its own version.
+
+- **Hosting.** The Join field rejects a trailing colon without a port. A failed clipboard operation keeps a hidden address hidden. The host can see an assigned external port even when the router cannot give a public address. Renewal follows the granted lifetime. The Windows SDK build and the router simulator now have checks for the cases found during review.
+- **Graphics.** The [download launcher](../launcher/start.c) and [source setup](../tools/swd_setup.py) offer the same one-launch 4K preset. Keep the saved settings separate from the effective launch arguments. [Package checks](../tools/swd_check_package.py) cover both players, the preset and a return to ordinary settings. Katana checks the filtered surfaces and presentation against the unfiltered game readback.
+- **Retest.** Run the Windows and Linux package checks with a local disc and Katana's live window tests. For the online work the next useful evidence is a match between separate computers and a user's report on the controls and the router prompt. Keep router changes opt-in.
 
 ## After v0.7.0 (Red, 31 December)
 
@@ -9,7 +17,6 @@ Andrei started [OpenDemolition](../README.md) on 9 December 2026 under the name 
 - **Nearly all of it is Katana's**, so that every game has it: [what it does](https://github.com/CodaLilitari/katana-recomp/blob/native/docs/online.md#waiting) and [how the router is asked](https://github.com/CodaLilitari/katana-recomp/blob/native/docs/online.md#the-router) are there, and in its handoff what to look out for. Here only [the menu](../native/swd_online_menu.h) has changed: `paste` and the colon in `type_number` take `ADDRESS:PORT` as that page copies it, and `begin_as_before` has the last entries again after coming back.
 - **How it was tried:** two windows side by side on a virtual display, both used with real keys from the title on, and a router from Katana's `tests/test_router.py`. The host's copied address was pasted by the guest, and both had the same game at every frame, also with the Windows program under Wine as host. That way showed what no single test had: on Windows the game that came back from the page kept the port of the one before it, and one could host only once.
 - **A real router** did it on 31 December, in each of the three languages, asked from Windows 11 by a small program around the same code ([Katana's page](https://github.com/CodaLilitari/katana-recomp/blob/native/docs/online.md#the-router)). It had UPnP turned off at first, and that showed a mistake: the page would have said that it does not answer. Now it says that UPnP is off.
-- **Next:** v0.8.0 with this. Its notes and the version's number are still to be written. The window test (`katana-recomp/tools/test_play.py`) and GitHub's tests are still to run on that last change; the router's and the page's own tests have passed.
 - **Not tried:** a second computer, a person's hands, the button itself with a real router. `last-run.log` then has a line that begins with `online: the way in`.
 
 **In the pictures.** On the same branch, since Katana `25e7ee9`: no thin black line in the picture of the loading page any more, and the radar and the gauges have their last column and row. The game ends every picture 0.4 of a pixel early (`MARGIN` in `port/flat.c`), which only pixels finer than the console's show. Katana now draws polygons that are laid out like sprites as it draws sprites, for the port and the recompiled game alike. 128 pictures of two matches at twice the size, with all the pages before them, differ in nothing else.

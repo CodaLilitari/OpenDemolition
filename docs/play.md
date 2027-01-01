@@ -1,6 +1,6 @@
 # Play it in a window
 
-**[Download v0.7.0](../README.md#start-playing)** for Windows, Linux or macOS, or [build it yourself](#build-it-yourself). Both have the same [native C player](native.md).
+**[Download v0.8.0](../README.md#start-playing)** for Windows, Linux or macOS, or [build it yourself](#build-it-yourself). Both have the same [native C player](native.md).
 
 [Latest release](https://github.com/CodaLilitari/OpenDemolition/releases/latest) · [Controls](controls.md) · [Online play](../README.md#play-online) · [Saves](saves.md) · [Updates](#updates) · [Enhancements](#optional-enhancements)
 
@@ -21,7 +21,7 @@ Unpack the whole of it into a folder that you can write to. On Windows that mean
 **OpenDemolition** shows it the first time, and starts the game at once after that. **OpenDemolition-Setup** always shows it.
 
 - **Disc image.** Choose Browse, or drop the file onto the window. It is looked at with [the game's own reader](../launcher/disc.c), so what is right here is right there. For another disc it says which one that is.
-- **Render scale** is the size of the picture that is drawn, from 1× to 4× the console's 640 × 480. A window has that size, and a full screen is filled from it.
+- **Render scale** sets the internal resolution from 1× to 8× the console's 640 × 480. The initial window uses at most 2×. You can resize it or use full screen independently.
 - **Picture** is 4:3, as on the console, or [widescreen](#widescreen), which fills whatever window or screen it has.
 - **Enhancements** has the [HD options](#optional-enhancements), all of them off to begin with.
 - **Game** is the [native port](native.md) or the [recompiled](#the-recompiled-game) one.
@@ -66,7 +66,7 @@ python3 -B tools/swd_package.py --sdl SDL3-3.4.22 --cc x86_64-w64-mingw32-gcc --
 
 ## Build it yourself
 
-**[The source ZIP](https://github.com/CodaLilitari/OpenDemolition/releases/download/v0.7.0/OpenDemolition-v0.7.0-source.zip)** has the source, the pinned Katana toolkit and a setup window that builds the player on your computer. Older versions [update themselves](#updates) with it.
+**[The source ZIP](https://github.com/CodaLilitari/OpenDemolition/releases/download/v0.8.0/OpenDemolition-v0.8.0-source.zip)** has the source, the pinned Katana toolkit and a setup window that builds the player on your computer. Older versions [update themselves](#updates) with it.
 
 ## One-time setup
 
@@ -190,14 +190,23 @@ That needs no disc. The [recompiled reference](#recompiled-reference) for develo
 
 To keep a player that you built as it is, build in a new empty player folder. Setup reuses an existing executable even if the source changes. On Windows, run `python -B Setup.pyw --data-dir D:\Games\DemolitionHD` for a separate profile, then use the same `--data-dir` with `OpenDemolition.pyw`. Store profiles and texture packs outside Git. Standard setup and the ordinary mix remain the defaults.
 
-Open **Enhancements** in the start window, or in **Setup.pyw** if you built the player yourself, and select any combination. Choose **Done**, then **Play** to save it. **Turn all off** remembers the pack location. Any manual settings in `options.txt` still apply. With a fresh setup, try 3× resolution and 4× MSAA on a fast GPU. Drop MSAA or resolution first if frames arrive late.
+Open **Enhancements** in the start window, or in **Setup.pyw** if you built the player yourself. Choose **Done**, then **Play** to save your selections. **Turn all off** remembers the pack location. Manual settings in `options.txt` still apply.
+
+**Try 4K once.** Select **Native port → Enhancements → Use 4K for one launch → Done → Play 4K**. The next launch uses your usual graphics settings. You can also choose **Restore my settings** before starting. Changing the render scale or one of the preset's options cancels the preset. Your aspect ratio, display mode, audio, texture pack and preload choices stay as you set them.
+
+The preset draws at 8× (5120 × 3840 for a 640 × 480 scene in 4:3), with 4× MSAA, 16× surface filtering, the HD final picture, linear light, 20% sharpening and 2160p cinematics. It fits that picture to your window or screen and leaves the monitor mode alone. You can try it on a smaller display too. This combination needs substantial graphics memory, especially in widescreen. If frames arrive late, try 3× scale with 4× MSAA or turn MSAA off.
+
+**From the command line**, add `--quality-4k` to the downloaded launcher or the source setup tool for one native launch. The individual switches below go to the player. Surface filtering, linear light and sharpening are offered on the native player. The [recompiled reference](#the-recompiled-game) keeps its existing graphics options.
 
 | Control | Command line | Effect |
 | --- | --- | --- |
 | HD texture pack | `--textures FOLDER` | Choose the folder of [replacement PNGs](#texture-packs). Select **Stream** to read images during play. Original art stays visible for missing images and while replacements load. |
 | Preload textures | Add `--preload-textures` | Tap the same control again for **Preload**. Wait at the progress bar to put up to 2 GiB of images and mipmaps in video memory before the first frame. Press **Esc** to stream the rest. |
 | Anti-aliasing | `--msaa 4` | Smooth polygon boundaries. 0, 2, 4 and 8 are accepted. |
+| Surface filter | `--surface-filter 16` | Choose 0, 2, 4, 8 or 16. Anisotropic filtering keeps ground textures clearer at shallow angles. It applies to smooth, mipmapped opaque surfaces using original textures. Pack filtering is independent. |
 | Final picture | `--hd-picture` | Filter the completed image as it fits the window, including corner smoothing at 1:1 and clamped cubic enlargement. The internal render and the game's readback stay separate. |
+| Linear light | `--linear-light` | Average brightness in linear light when reducing the picture. Use `--no-linear-light` to turn it off. |
+| Sharpening | `--sharpen 20` | Add detail after scaling. The player accepts 0–100, with 0 off. This and linear light enable the HD final picture. Turning **Final picture** off or adding `--no-hd-picture` clears both. |
 | HD cinematics | `--hd-cinematics` or `--4k-cinematics` | Cycle through Off, 1080p and 2160p. Reconstruct the movie before the game draws its text and other overlays. |
 | HD audio | `--hd-audio` | Use the [enhanced mixer](sound.md#optional-hd-audio) for effects, voices, movies and disc music. |
 | Pan and level | `--ramp 2` | Smooth abrupt changes to already sounding voices over 2 ms. Starts, stops and game timing are unchanged. |
@@ -275,7 +284,7 @@ The [updater](../tools/swd_release.py) reads the latest stable release and nothi
 ```sh
 git archive --output=../release/game.tar HEAD
 git -C katana-recomp archive --output=../../release/katana.tar HEAD
-python -B tools/swd_bundle.py ../release/game.tar ../release/katana.tar ../release/OpenDemolition-v0.7.0-source.zip
+python -B tools/swd_bundle.py ../release/game.tar ../release/katana.tar ../release/OpenDemolition-v0.8.0-source.zip
 ```
 
 The ZIP must match `VERSION.txt`. Older installers call the bundle's `katana-recomp/tools/play.py` with the arguments of their release. The ZIP places [a compatibility script](../tools/swd_bundle_play.py) there and preserves the original as `katana_play.py`. For recognized installer commands the adapter supplies the [native libraries](../native/player.csv), [game routines](../port/), [entry point](../native/swd_program.c) and their callback tables. On upgrades from older releases it selects `--standalone`, removes obsolete boot, wait and timing arguments and uses the same single compiler worker as Setup. It leaves current standalone commands and custom override sets alone. The separate reference builder uses a different player name and keeps its boot input. [Bundle tests](../tests/test_swd_bundle.py) cover the older installers. GitHub's automatic source archives omit the toolkit.
@@ -443,6 +452,8 @@ On 14 December 2026, with Katana [37f8f3a](https://github.com/CodaLilitari/katan
 - **Agreement is not correctness.** Until 14 December both renderers agreed on logo movies made of flat green blocks. The cause was in the runtime, not in either renderer ([the corrected `logos` reference](preview.md#the-logos-reference-changed-on-14-december) has the story), and it was found by looking at the window.
 
 ## Not there yet
+
+- **OpenGL memory.** During Windows testing on a GeForce RTX 5070 Ti, the driver sometimes refused a small vertex buffer, including in a standalone graphics test. The player now checks that it can upload a triangle before drawing the first frame. If `last-run.log` reports a vertex buffer error `0x505`, close other graphics applications and try again with one player window. Lower the scale and MSAA if a larger frame runs out of memory.
 
 - **Ears on the sound.** Effects, movie soundtracks, voice streams and the music are [mixed](sound.md) and played through SDL3 (`--mute` to switch off). The [Windows comparison](#windows-comparison) exercised device timing. A listening test through speakers is still needed. Please include the two [sound queue lines](https://github.com/CodaLilitari/katana-recomp/blob/main/docs/play.md#sound) at start and exit with what you hear.
 - **Long-term progress.** One complete [Droid Hunt and reload](saves.md#saving-after-a-match) verified the hunt counter. A full tournament and unlocks still need play testing.

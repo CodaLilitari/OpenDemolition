@@ -2,7 +2,7 @@
 
 [Host and join in the game](../README.md#play-online) · [Español](README.es.md) · [Português do Brasil](README.pt-BR.md) · [Français](README.fr.md)
 
-**Use the same version on every computer.** The game, the program and the port's revision are compared before a match starts, and v0.7.0 plays with v0.7.0 only. It does not matter which system it runs on, or whether it was downloaded or built. Earlier test results below describe the versions named in those tests.
+**Use the same version and choose the same player on every computer.** The game, the program and the port's revision are compared before a match starts. Different operating systems are fine. Earlier test results below describe the versions named in those tests.
 
 Two to four players share a match, each on their own computer. Everybody has [the whole screen for their own view](#your-own-view). Up to v0.6.0 all of them saw the same split screen. Each computer runs the game from its own US V1.001 image and sends controller input to the others. OpenDemolition supports direct connections from v0.3.0 on. There is no public room browser.
 
@@ -25,7 +25,7 @@ Select **Online** below **Multi Player Games**. One player hosts, and gives the 
 | ![Waiting for player 2, with 192.168.1.23 and port 7845 for friends on the same network and a button to ask the router](screenshots/online-waiting.png) | ![The router lets them in while you play. The address is hidden, with buttons to copy and to show it](screenshots/online-open.png) |
 
 1. **Player 1** picks **Host Game**. Use the defaults for a first match. Select **Host Game** again. The game restarts and shows [the address for the others](#until-everybody-is-there) until they have come.
-2. **Player 1** gives Player 2 the address on it, privately. On the same network it is the upper one. For a friend elsewhere choose **Ask the router** first, then **Copy the address**, and send that.
+2. **Player 1** shares the address privately. On the same network, use the upper address. For a friend elsewhere, you can choose **Ask the router** if you have permission to manage the network. If the request succeeds, choose **Copy the address** and send it to your friend.
 3. **Player 2** picks **Join Game** and pastes the address with Ctrl+V. Or type it, in **Host IP**, and the number behind the colon in **Port**. The screenshot uses `192.168.1.23` as an example. Choose **Join Game**.
 4. On the fresh start, Player 1 chooses **Yes** to continue without saving, then **2 PLAYER GAMES → Battle Versus**. Choose the arena and drivers. When prompted, press **A** or `J` to start.
 
@@ -49,9 +49,9 @@ The [game-specific menu hooks](../native/swd_online.c) use the disc's own label 
 
 *Since v0.8.0.* Before, the window stayed dark until the last player had joined, and Esc ended the game.
 
-- **Whoever hosts** sees who is missing, the address for friends on the same network, and a button that [has the router let in](#connecting-over-the-internet) those elsewhere.
+- **Whoever hosts** sees who is missing and the address for friends on the same network. **Ask the router** can [request a port](#connecting-over-the-internet) for friends elsewhere.
 - **Whoever joins** sees whether the host has answered. If nobody has for eight seconds, the page says what may be wrong. It goes on asking all the same, so you may be there before the host.
-- **Your address stays hidden** until you choose **Show it**, and so does the one you have typed. It leads to somebody's home, and some play with others looking on. **Copy the address** works without showing it.
+- **Show it** reveals a hidden address. **Copy the address** leaves it hidden, even if copying fails. If the router returns only an external port, share that number with your public address. A friend may need a different port from the one you see on your own network.
 - **Esc or Back to the game** leads back into the game, where the Online menu still has what you entered. Closing the window ends the game.
 - Keys, the mouse and a gamepad all work there.
 
@@ -86,13 +86,13 @@ The following terminal commands are an alternative to the in-game menus. Skip th
 
 Only the host needs this, and nobody does on a network of their own. A router lets nobody in whom nobody has asked for, so somebody has to tell it that friends may come in on UDP port `7845`.
 
-**Ask the router** (*since v0.8.0*) on the [page where the host waits](#until-everybody-is-there) does that. The game asks the router to let that one port through to your PC, for an hour at a time, and has it closed again when you stop playing or leave the page. Nothing is asked before you choose it. From a terminal it is `--open-port` behind `--host 7845`. Katana's page says [exactly what is asked](https://github.com/CodaLilitari/katana-recomp/blob/native/docs/online.md#the-router).
+Choose **Ask the router** on the [waiting page](#until-everybody-is-there) if you have permission to open a port on this network. The game requests a single UDP port for an hour and renews it halfway through the time actually granted. It asks for the port to be closed when you leave the session. Some routers accept only an untimed mapping. If the program stops unexpectedly, check the router for a mapping that needs to be removed. From a terminal, adding `--open-port` to `--host 7845` makes the same request. [Katana describes the details](https://github.com/CodaLilitari/katana-recomp/blob/native/docs/online.md#the-router).
 
 It does not work with every router and every provider. This is what the page can say, and what helps then:
 
 | The page says | What to do |
 | --- | --- |
-| The router says no, has UPnP turned off, or does not answer | Look in the router's settings for **UPnP**, turn it on and choose **Ask again**. Some people keep it off on purpose, since any program in the house can use it. Then forward UDP port 7845 to your PC in the router's settings yourself. The address for that is the upper one on the page. |
+| The router refuses, has UPnP turned off, or does not answer | You can play on the same network or ask a friend to host. If you manage the router, you can also forward just the chosen UDP port to the local address shown on the page for the duration of the game. |
 | There is another router behind it | Most likely your provider shares one address among many customers, or you have two routers in a row. A friend can host instead. |
 | It lets them in, but nobody gets in | If Windows asks whether the game may use the network, say yes. If you have said no before, look for OpenDemolition under *Allow an app through Windows Firewall*. |
 | The port is another number than 7845 | Somebody else in the house has that one. Friends have to use the number that the page shows. It is in the address that you copy. |
@@ -109,6 +109,8 @@ The game speaks with your router and your friends only. There is no server of ou
 - **Out of step?** Confirm that the releases, disc revisions and game options match, then restart both players. Leave saved states and VMU files in place. The game starts a fresh session online.
 
 ## What has been tested
+
+**Windows check for v0.8.0 (1 January 2027).** Two Windows test clients using SDL 3.4.22 and Mesa on one computer matched in all nine host and guest state comparisons, including steering and rollback. [The waiting-room test](https://github.com/CodaLilitari/katana-recomp/blob/bf0880cdf5f41774cbfa73952ac7db2193b27655/tools/test_play.py) checked the host and guest, copying and pasting a simulated address, returning to the menu and releasing the port. It used a loopback router simulator and a test clipboard. The desktop build did not contact a real router in these checks. This was Katana's synthetic test scene. See the separate game test below.
 
 **The page where one waits, and the router (31 December 2026).** Two players went from the game's title to a common match with real keys, on a virtual display: the host chose **Ask the router** and **Copy the address**, the guest pasted it with Ctrl+V and joined, and both had the same game at every frame. With the Windows program under Wine as the host it was the same. The router was one that a test plays: [Katana's page](https://github.com/CodaLilitari/katana-recomp/blob/native/docs/online.md#checks) has the tests with routers that work, refuse, are silent or mean harm. The same day a real one, a home router, was asked from Windows 11 by a small program around the same code. It opened the port, renewed it and closed it again, in each of the three languages that the game has for this. Nobody has used the page by hand yet.
 
