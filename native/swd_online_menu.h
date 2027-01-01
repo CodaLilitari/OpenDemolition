@@ -155,6 +155,7 @@ static void type_number(swd_menu *m, const char *text) {
         /* The host's waiting page has them together, ADDRESS:PORT, and so has whoever is sent that. */
         if (addr && *text == ':' && !m->replace && ipv4(s, NULL, 0)) {
             focus(m, m->page, row_of(m, m->page, PORT));
+            m->port[0] = '\0';                      /* A colon promises a new port. Do not borrow one from an earlier game. */
             continue;
         }
         if (m->replace) s[0] = '\0';

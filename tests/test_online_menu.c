@@ -256,8 +256,8 @@ static void paste_address(void) {
         focus(&m, JOIN_GAME, 0);
         paste(&m, bad[i]);
         assert(!launches);
+        if (!strcmp(bad[i], "203.0.113.7:")) assert(item(&m) == PORT && !m.port[0] && m.error);
         focus(&m, JOIN_GAME, row_of(&m, JOIN_GAME, START));
-        if (!strcmp(bad[i], "203.0.113.7:")) continue;                      /* The port is the one from before. */
         menu_key(&m, KR_OVK_CONFIRM, 0);
         assert(!launches && m.error);
     }
