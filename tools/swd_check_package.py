@@ -218,8 +218,14 @@ def start(folder, system, tag, disc=None):
         run(folder, [window, "--picture", picture, *page])
         data = picture.read_bytes()
         require(data[:8] == b"\x89PNG\r\n\x1a\n" and struct.unpack(">II", data[16:24]) == (864, 658), "the window was not drawn")
+    # Use a real file before the disc-dependent checks. The default bindings alone
+    # cannot tell us whether the player opens the UTF-8 paths the launcher gives it.
+    controls = folder.parent / "controls \u6620 \U0001F3AE.txt"
+    controls.write_text("a = key:LShift\n", encoding="ascii")
     for game in games:
         require("start" in run(folder, [game, "--print-bindings"]), f"{game} does not say its controls")
+        said = run(folder, [game, "--bindings", controls, "--print-bindings"], env=dict(os.environ, KR_PLAY_NO_BOXES="1"))
+        require("a = key:LShift" in said, f"{game} did not read {controls}")
     for settings, arguments in SETTINGS:
         (folder / "settings.txt").write_text(settings.format(folder=folder), encoding="utf-8")
         wanted = arguments.format(folder=folder).split("|")

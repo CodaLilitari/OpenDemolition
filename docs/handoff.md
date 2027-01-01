@@ -8,6 +8,7 @@ This release brings Red's [waiting room and hosting](online.md#until-everybody-i
 
 - **Hosting.** The Join field rejects a trailing colon without a port. A failed clipboard operation keeps a hidden address hidden. The host can see an assigned external port even when the router cannot give a public address. Renewal follows the granted lifetime. The Windows SDK build and the router simulator now have checks for the cases found during review.
 - **Graphics.** The [download launcher](../launcher/start.c) and [source setup](../tools/swd_setup.py) offer the same one-launch 4K preset. Keep the saved settings separate from the effective launch arguments. [Package checks](../tools/swd_check_package.py) cover both players, the preset and a return to ordinary settings. Katana checks the filtered surfaces and presentation against the unfiltered game readback.
+- **Windows paths.** Starting a packaged player in a folder containing an accented letter exposed two failures. The player could miss its controls or continue without a save card. Bindings and VMU files now use the disc reader's UTF-8 path handling. The disc-free package check loads a custom binding, and the live test creates a card and reopens two in a folder with Japanese text and an emoji.
 - **Retest.** Run the Windows and Linux package checks with a local disc and Katana's live window tests. For the online work the next useful evidence is a match between separate computers and a user's report on the controls and the router prompt. Keep router changes opt-in.
 
 ## After v0.7.0 (Red, 31 December)
